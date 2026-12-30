@@ -400,7 +400,7 @@ bool FEvoPathExperiment::RunTest(const FString& Parameters)
 					Carriers += bWithTrait && Arm.Alive > 0 ? Weight * Arm.Carriers / Arm.Alive : 0.;
 					bSaturated |= Arm.Alive >= Catalog->Saturation * Game.Simulation().GetCapacity();
 					AddTelemetryData({ { TEXT("Vivants"), double(Arm.Alive) }, { TEXT("Porteurs"), double(Arm.Carriers) }, { TEXT("Naissances"), double(Arm.Births) }, { TEXT("Morts"), double(Arm.Deaths) } },
-						FString::Printf(TEXT("%s, graine %d, essai %d, %s"), *Place.Name, Seed, Repeat + 1, bWithTrait ? TEXT("avec") : TEXT("sans")));
+						FString::Printf(TEXT("%s / graine %d / essai %d / %s"), bTarget ? TEXT("milieu") : TEXT("temoin"), Seed, Repeat + 1, bWithTrait ? TEXT("avec") : TEXT("sans")));
 				}
 			}
 			Seeds.Add({ Survivors[0], Survivors[1] });

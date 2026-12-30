@@ -7,9 +7,12 @@
 #include "Core/EvoSettings.h"
 #include "Game/EvoGameInstance.h"
 #include "Game/EvoPlayerController.h"
+#include "EngineUtils.h"
 #include "HAL/FileManager.h"
 #include "Narrative/EvoNames.h"
 #include "Objectives/EvoObjective.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoSkyEnvironment.h"
 #include "Powers/EvoPowerAction.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "Save/EvoAlbum.h"
@@ -19,6 +22,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoBirthPageWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoObserveWidget.h"
@@ -186,6 +190,42 @@ void FEvoScreenMomentSpec::Define()
 			TArray<FString> Files;
 			IFileManager::Get().FindFiles(Files, *(Album.GetFolder() / TEXT("*.*")), true, false);
 			return Album.GetPhotos().IsEmpty() && Files.IsEmpty();
+		});
+	});
+
+	It(TEXT("En observation, le cadre et l'heure de la lumière se choisissent, puis tout revient ; la fiche de l'animal garde ses photographies"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		if (!S.OpenPlanet(1000, 4.f, true)) { return; }
+		static auto Sky = []() -> const AEvoSkyEnvironment& { return **TActorIterator<AEvoSkyEnvironment>(FEvoScreen::GetWorld()); };
+		static auto Album = []() -> UEvoAlbumSubsystem& { return *UEvoAlbumSubsystem::Get(FEvoScreen::GetWorld()); };
+		const int32 Animal = S.InGame([]() { const int32 Id = FEvoScreen::GetSimulation()->GetCreatures()[0].Id; FEvoScreen::GetPlayer()->VisitCreature(Id); return Id; });
+		S.ExpectShown(TEXT("WBP_AnimalCard"));
+		const float Sun = S.InGame([]() { return Sky().GetSunAngle(); });
+		const uint32 World = S.InGame([]() { return FEvoScreen::GetSimulation()->ComputeStateChecksum(); });
+		S.Press(EKeys::P);
+		if (!S.ExpectShown(TEXT("WBP_Observe/WideButton"))) { return; }
+		S.ClickIn(TEXT("WBP_Observe/LightTrack"), FVector2D(0.5));
+		S.Expect(TEXT("Il est midi là où regarde la caméra"), []() { return FMath::Abs(Sky().GetHourAt(FEvoScreen::GetPlayer()->GetCameraPawn()->GetFocusDirection()) - 12.f) < 1.f; });
+		struct FFrame { const TCHAR* Button; float Shape; };
+		int32 Kept = 0;
+		for (const FFrame& One : { FFrame{ TEXT("WBP_Observe/WideButton"), 16.f / 9.f }, FFrame{ TEXT("WBP_Observe/SquareButton"), 1.f } })
+		{
+			S.Click(One.Button);
+			S.Click(TEXT("WBP_Observe/ShootButton"));
+			++Kept;
+			if (!S.Expect(TEXT("La photographie est gardée"), [Kept]() { return Album().GetPhotos().Num() == Kept; }, 30.)) { return; }
+			TestNearlyEqual(FString::Printf(TEXT("Largeur sur hauteur avec %s"), One.Button), S.InGame([]() { return float(Album().GetPhotos()[0].Width) / Album().GetPhotos()[0].Height; }), One.Shape, 0.02f);
+		}
+		S.Press(EKeys::P);
+		S.ExpectHidden(TEXT("WBP_Observe"));
+		S.Expect(TEXT("Le soleil de la partie est revenu"), [Sun]() { return !Sky().IsHeld() && FMath::Abs(FMath::FindDeltaAngleDegrees(Sky().GetSunAngle(), Sun)) < 0.5f; });
+		TestEqual(TEXT("Le monde après ces regards"), S.InGame([]() { return FEvoScreen::GetSimulation()->ComputeStateChecksum(); }), World);
+		S.InGame([Animal]() { FEvoScreen::GetHUD()->ShowAnimal(Animal); });
+		S.Expect(TEXT("Ses photographies sont sur sa fiche"), [Animal, Kept]()
+		{
+			const TArray<int32>& Shots = FEvoScreen::GetHUD()->GetPages()->Make<UEvoAnimalPageWidget>()->GetShots();
+			return Shots.Num() == Kept && !Shots.ContainsByPredicate([Animal](int32 One) { return Album().Find(One)->Creature != Animal; });
 		});
 	});
 

@@ -13,6 +13,7 @@
 #include "Save/EvoSaveGame.h"
 #include "Simulation/EvoSimulation.h"
 #include "Tests/EvoTestCompare.h"
+#include "UI/EvoEndTell.h"
 #include "UI/EvoGameTell.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -73,6 +74,41 @@ namespace
 		return Gestures;
 	}
 
+	/** What the page of the verdict says of a challenge that was lost, against the living and against the curves of the species. */
+	void CheckVerdict(FAutomationTestBase& Test, const FEvoTestGame& Game, const UEvoLevelDefinition& Level)
+	{
+		const UEvoSimulation& Sim = Game.Simulation();
+		const FEvoVerdict V = EvoEndTell::ReadVerdict(Game.GetWorld(), Sim);
+		if (!Test.TestTrue(TEXT("Le verdict est lu"), V.bValid && !V.bWon)) { return; }
+		const auto* Endure = Cast<UEvoObjective_Endure>(Level.Objectives[Game.Objectives().GetCurrentObjectiveIndex()].Get());
+		const bool bLineage = Endure && Endure->bFirstLineage;
+		const int32 Root = Sim.GetAllSpecies()[0].LineageId;
+		int32 Alive = 0;
+		for (const FEvoCreature& C : Sim.GetCreatures()) { Alive += !bLineage || Sim.FindSpecies(C.SpeciesId)->LineageId == Root; }
+		if (Endure) { Test.TestTrue(FString::Printf(TEXT("%d sur %d, comme les vivants (%d) et l'objectif (%d)"), V.Have, V.Need, Alive, Endure->MinAnimals), V.Have == Alive && V.Need == Endure->MinAnimals); }
+		Test.TestTrue(TEXT("Il manquait quelque chose, et le verdict dit ce qui s'est passé"), V.Have < V.Need && !V.Title.IsEmpty() && !V.Story.IsEmpty());
+		Test.TestTrue(TEXT("Du premier jour au dernier, trois moments au moins"), V.Points.Num() >= 3 && V.Points[0].Kind == FEvoVerdictPoint::EKind::Start && V.Points.Last().Kind == FEvoVerdictPoint::EKind::End);
+		for (int32 I = 0; I < V.Points.Num(); ++I)
+		{
+			const FEvoVerdictPoint& One = V.Points[I];
+			Test.TestTrue(FString::Printf(TEXT("Moment %d : dans l'ordre, avec ses mots"), I + 1), (I == 0 || One.Time >= V.Points[I - 1].Time) && !One.Title.IsEmpty() && !One.Line.IsEmpty());
+			if (One.Kind != FEvoVerdictPoint::EKind::Worst && One.Kind != FEvoVerdictPoint::EKind::Peak) { continue; }
+			// The curves are sampled now and then: a few animals may come and go between two samples.
+			const int32 Slack = 3 + One.Alive / 12;
+			for (float Time = 40.f; Time < Sim.GetSetup().EndTime - 24.f; Time += 5.f)
+			{
+				int32 Then = 0;
+				for (const FEvoSpecies& S : Sim.GetAllSpecies())
+				{
+					const int32 At = FMath::RoundToInt((Time - S.FoundedTime) / FMath::Max(S.HistorySampleInterval, 0.1f)) - 1;
+					if ((!bLineage || S.LineageId == Root) && S.PopulationHistory.IsValidIndex(At)) { Then += FMath::RoundToInt(S.PopulationHistory[At]); }
+				}
+				const bool bBeyond = Then > 0 && (One.Kind == FEvoVerdictPoint::EKind::Worst ? Then < One.Alive - Slack : Then > One.Alive + Slack);
+				if (bBeyond) { Test.AddError(FString::Printf(TEXT("« %s » dit %d animaux, et il y en avait %d à la seconde %.0f"), *One.Title.ToString(), One.Alive, Then, Time)); break; }
+			}
+		}
+	}
+
 	const TCHAR* Challenges[] = { TEXT("Archipelago"), TEXT("Glaciation"), TEXT("Refuge") };
 }
 
@@ -95,6 +131,7 @@ bool FEvoChallengeAloneTest::RunTest(const FString& Name)
 	TestTrue(TEXT("Les limites sont appliquées"), !Game.Powers().HasFreeEditing() && Game.Simulation().GetResearch().MaxChoices == Level->Challenge.MaxResearchChoices);
 	const FEvoGameSetup End = Game.Simulation().GetSetup();
 	TestLessEqual(TEXT("Fin du défi, contre sa limite (minutes)"), End.EndTime / 60.f, Level->Challenge.MinutesLimit + 0.1f);
+	CheckVerdict(*this, Game, *Level);
 	const TStrongObjectPtr<UEvoSaveGame> Kept(EvoTest::WriteAndRead(Game));
 	TestTrue(TEXT("Une reprise garde l'issue et son heure"), Kept && Game.Simulation().RestoreSnapshot(Level, Kept->Simulation) && Game.Simulation().GetSetup().Outcome == End.Outcome && Game.Simulation().GetSetup().EndTime == End.EndTime);
 	TestEqual(FString::Printf(TEXT("Issue sur la planète du défi, graine %d, %d animaux à la fin"), Level->Seed, End.EndIndividuals), StaticEnum<EEvoGameOutcome>()->GetNameStringByValue(static_cast<int64>(End.Outcome)), FString(TEXT("Lost")));

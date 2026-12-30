@@ -43,10 +43,13 @@ BEGIN_DEFINE_SPEC(FEvoScreenMenuSpec, "Evolution.Interface.Menus", EvoScreen::Fl
 	{
 		FEvoScreen& S = *Screen;
 		if (!S.OpenPlanet(64352, 2.f)) { return false; }
+		S.InGame([]() { FEvoScreen::LookAt(FEvoScreen::GetSimulation()->GetCreatures()[0].Cell, 0.4f); });
+		S.Wait(0.3);
 		const bool bKept = S.InGame([]()
 		{
 			const bool bFirst = Planets().KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Kept);
 			FEvoScreen::GetSimulation()->RunFor(180.f);
+			FEvoScreen::LookAt(FEvoScreen::GetSimulation()->GetCreatures()[0].Cell, 1.5f);
 			return bFirst && Planets().KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Kept);
 		});
 		if (!TestTrue(TEXT("Deux moments sont gardés"), bKept)) { return false; }
@@ -77,13 +80,24 @@ void FEvoScreenMenuSpec::Define()
 {
 	BeforeEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]() { Screen = MakeUnique<FEvoScreen>(*this); });
 
+	It(TEXT("Le menu montre la dernière planète, vivante derrière lui, et rien de ce décor n'est jamais gardé"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		if (!S.OpenPlanet(1000, 3.f) || !TestTrue(TEXT("La planète est gardée"), S.InGame([]() { return Planets().KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Kept); }))) { return; }
+		S.Quit();
+		if (!S.OpenMenu() || !S.ExpectShown(TEXT("WBP_MainMenu/ResumePart"))) { return; }
+		S.Expect(TEXT("Elle est derrière le menu, à la minute où elle a été laissée ou un peu après"), []() { const UEvoSimulation* Sim = FEvoScreen::GetSimulation(); return Sim && Sim->HasWorld() && Sim->GetSeed() == 1000 && Sim->GetSimTime() >= 179.f; });
+		TestTrue(TEXT("Le bouton la nomme"), S.InGame([]() { return FEvoScreen::GetText(TEXT("WBP_MainMenu/ResumeLine")).Contains(Planets().GetName(*Planets().GetLast()).ToString()); }));
+		TestFalse(TEXT("Le décor du menu peut être gardé"), S.InGame([]() { return Planets().CanKeep(FEvoScreen::GetWorld()) || Planets().KeepNow(FEvoScreen::GetWorld(), EEvoMomentKind::Kept); }));
+	});
+
 	Describe(TEXT("Mes planètes"), [this]()
 	{
 		It(TEXT("ramènent à un moment choisi sur la ligne du temps"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 		{
 			FEvoScreen& S = *Screen;
 			if (!OpenKeptPlanets()) { return; }
-			// The line: the first day, two moments, the world of now.
+			// The line: the first day, two moments, the world of now. The first moment was seen from close.
 			const TArray<int32> Marks = S.InGame([]() { return PlanetsPage().GetMarks(); });
 			if (!TestEqual(TEXT("Repères de la ligne"), Marks.Num(), 4)) { return; }
 			S.InGame([Marks]() { PlanetsPage().ChooseMoment(Marks[1]); });
@@ -91,6 +105,7 @@ void FEvoScreenMenuSpec::Define()
 			if (!S.Expect(TEXT("Le monde quitté est remplacé"), []() { return FEvoScreen::GetSimulation() && FEvoScreen::GetSimulation()->GetSimTime() < 200.f; }, 60.) || !S.ExpectPlanet()) { return; }
 			const float Now = S.InGame([]() { return FEvoScreen::GetSimulation()->GetSimTime(); });
 			TestTrue(FString::Printf(TEXT("La partie est à %.0f s, au moment gardé à la deuxième minute"), Now), Now > 119.f && Now < 150.f);
+			TestNearlyEqual(TEXT("Hauteur de la caméra, là où elle a été laissée"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetCameraPawn()->GetPlace().TargetAltitude; }), 0.4f, 0.02f);
 		});
 
 		It(TEXT("se renomment au clavier, se copient, se suppriment et reviennent"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
