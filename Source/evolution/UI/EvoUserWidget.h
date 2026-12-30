@@ -51,8 +51,18 @@ public:
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const { return false; }
 
 	static bool IsUnder(const UWidget* Widget, const FVector2D& ScreenPoint);
+	/** Does this piece stop a click there? A piece that is hidden, faded out or only drawn lets it through. */
+	static bool Answers(const UWidget* Piece, const FVector2D& ScreenPoint);
 
 protected:
+	/** The pieces laid directly on the canvas of this widget: does one of them answer there, and what does the one in front say about itself? */
+	bool CoversAny(const FVector2D& ScreenPoint) const;
+	bool ReadAnyTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const;
+	/** Where a piece stands, in the pixels of this widget (invalid when it is hidden). */
+	FBox2D RectOf(const UWidget* Piece) const;
+	/** Shown in that way, or gone. */
+	static void ShowAs(UWidget* Widget, bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible) { Widget->SetVisibility(bShown ? How : ESlateVisibility::Collapsed); }
+
 	virtual void NativeConstruct() override;
 	/** The player wants larger letters or a stronger contrast, or no longer does: every piece of the tree asks the style again (UI/Kit). */
 	void Restyle();

@@ -13,6 +13,7 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoBookWidget.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -67,7 +68,7 @@ namespace EvoChronicleTests
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud) { return FString(); }
 			Hud->ShowBook(EEvoBookPage::Chronicle, EventId);
-			const FString Text = Hud->GetBook()->GetDetailText();
+			const FString Text = Hud->GetPages()->Make<UEvoBookWidget>()->GetDetailText();
 			Hud->ClosePages();
 			return Text;
 		}

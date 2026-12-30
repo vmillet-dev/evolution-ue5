@@ -19,6 +19,7 @@
 #include "UI/EvoSilencePageWidget.h"
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoChronicleTell.h"
+#include "UI/EvoPagesWidget.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -50,7 +51,7 @@ namespace EvoMomentTests
 		UEvoSimulation* Sim = UEvoSimulation::Get(World);
 		if (!HUD || !Sim) { Why = TEXT("no game"); return false; }
 		auto Fail = [&Why](const FString& What) { Why += What + TEXT("; "); };
-		const UEvoBirthPageWidget* Birth = HUD->GetBirthPage();
+		const UEvoBirthPageWidget* Birth = HUD->GetPages()->Make<UEvoBirthPageWidget>();
 		const FEvoSpecies* Born = Sim->FindSpecies(Birth->GetSubject());
 		const FEvoSpecies* Mother = Born ? Sim->FindSpecies(Born->ParentSpeciesId) : nullptr;
 		if (Mode == TEXT("mark")) { Marked = Sim->ComputeStateChecksum(); }
@@ -125,7 +126,7 @@ namespace EvoMomentTests
 		else if (Mode == TEXT("waiting")) { if (Birth->GetNumWaiting() != FCString::Atoi(*First)) { Fail(FString::Printf(TEXT("%d waiting"), Birth->GetNumWaiting())); } }
 		else if (Mode == TEXT("silence"))
 		{
-			const UEvoSilencePageWidget* Page = HUD->GetSilencePage();
+			const UEvoSilencePageWidget* Page = HUD->GetPages()->Make<UEvoSilencePageWidget>();
 			if (!Page->IsOpen()) { Why = TEXT("no page"); return false; }
 			const FEvoFall& Fall = Page->GetFall();
 			const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
@@ -157,7 +158,7 @@ namespace EvoMomentTests
 		else if (Mode == TEXT("doors"))
 		{
 			// In that order; the first one is the way back when, and only when, this very game was kept before the end with somebody alive.
-			const UEvoSilencePageWidget* Page = HUD->GetSilencePage();
+			const UEvoSilencePageWidget* Page = HUD->GetPages()->Make<UEvoSilencePageWidget>();
 			FString Doors;
 			for (const UEvoSilencePageWidget::EDoor Door : Page->GetDoors()) { Doors += Door == UEvoSilencePageWidget::EDoor::Back ? TEXT("Back,") : Door == UEvoSilencePageWidget::EDoor::Sow ? TEXT("Sow,") : TEXT("Restart,"); }
 			if (Doors != First + TEXT(",")) { Fail(TEXT("doors: ") + Doors); }
@@ -169,7 +170,7 @@ namespace EvoMomentTests
 		}
 		else if (Mode == TEXT("verdict"))
 		{
-			const UEvoVerdictPageWidget* Page = HUD->GetVerdictPage();
+			const UEvoVerdictPageWidget* Page = HUD->GetPages()->Make<UEvoVerdictPageWidget>();
 			const FEvoVerdict& V = Page->GetVerdict();
 			const UEvoLevelDefinition* Level = Sim->GetLevel();
 			if (!Page->IsOpen() || !V.bValid || !Level) { Why = TEXT("no verdict"); return false; }
@@ -275,7 +276,7 @@ namespace EvoMomentTests
 			UEvoHUDWidget* HUD = Player ? Player->GetHUDWidget() : nullptr;
 			const UEvoSimulation* Sim = UEvoSimulation::Get(World);
 			if (!HUD || !Sim || Args.IsEmpty()) { return; }
-			if (Args[0] == TEXT("type")) { HUD->GetBirthPage()->Type(FString::JoinBy(TArrayView<const FString>(Args).RightChop(1), TEXT(" "), [](const FString& S) { return S; })); return; }
+			if (Args[0] == TEXT("type")) { HUD->GetPages()->Make<UEvoBirthPageWidget>()->Type(FString::JoinBy(TArrayView<const FString>(Args).RightChop(1), TEXT(" "), [](const FString& S) { return S; })); return; }
 			// The last species born, the one asked for, or every one that lives.
 			if (Args[0] == TEXT("all")) { for (const FEvoSpecies& One : Sim->GetAllSpecies()) { if (!One.bExtinct) { HUD->ShowBirth(One.Id, INDEX_NONE); } } return; }
 			int32 Id = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : INDEX_NONE;

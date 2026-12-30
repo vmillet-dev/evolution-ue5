@@ -45,6 +45,8 @@ liées par leur nom (`BindWidget`) : le compilateur du Widget Blueprint signale 
 - **Lignes répétées.** Une rangée, une vignette ou un onglet est un `WBP_Row_*` de `Widgets/Rows`, placé autant de fois que nécessaire.
   La page les prend dans l’ordre du Designer sous le panneau qui les tient. S’il en manque, le journal le dit.
 - **Dégradés.** Instances de `M_UIFade`, `M_UIGlow` et `M_UIVeil` dans `Content/UI/Fades`, teintées par le rôle de l’image.
+- **Une page de plus.** Dériver une classe de `UEvoPageWidget`, dessiner son Widget Blueprint, puis l’ajouter à `Classes` dans `WBP_Pages`.
+  Le jeu l’ouvre avec `Pages->Open(*Pages->Make<MaPage>(), Sujet)`.
 - **Un réglage de plus.** Déposer un `WBP_Row_Option` dans l’onglet voulu de `WBP_OptionsPage`, remplir son nom, sa note et ses réponses
   (aucune réponse donne un interrupteur), puis relier son champ `Option` dans `EvoOptionTable`.
 

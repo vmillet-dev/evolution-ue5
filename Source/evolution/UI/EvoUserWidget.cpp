@@ -75,6 +75,38 @@ bool UEvoUserWidget::IsUnder(const UWidget* Widget, const FVector2D& ScreenPoint
 	return Widget && Widget->IsVisible() && Widget->GetCachedGeometry().IsUnderLocation(ScreenPoint);
 }
 
+bool UEvoUserWidget::Answers(const UWidget* Piece, const FVector2D& ScreenPoint)
+{
+	const ESlateVisibility How = Piece->GetVisibility();
+	if ((How != ESlateVisibility::Visible && How != ESlateVisibility::SelfHitTestInvisible) || Piece->GetRenderOpacity() <= 0.f) { return false; }
+	const UEvoUserWidget* Panel = Cast<UEvoUserWidget>(Piece);
+	return Panel ? Panel->CoversPoint(ScreenPoint) : Piece->GetCachedGeometry().IsUnderLocation(ScreenPoint);
+}
+
+bool UEvoUserWidget::CoversAny(const FVector2D& ScreenPoint) const
+{
+	const UPanelWidget* Canvas = Cast<UPanelWidget>(GetRootWidget());
+	for (int32 I = 0; Canvas && I < Canvas->GetChildrenCount(); ++I) { if (Answers(Canvas->GetChildAt(I), ScreenPoint)) { return true; } }
+	return false;
+}
+
+bool UEvoUserWidget::ReadAnyTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const
+{
+	const UPanelWidget* Canvas = Cast<UPanelWidget>(GetRootWidget());
+	for (int32 I = Canvas ? Canvas->GetChildrenCount() - 1 : -1; I >= 0; --I)
+	{
+		const UEvoUserWidget* Piece = Cast<UEvoUserWidget>(Canvas->GetChildAt(I));
+		if (Piece && Piece->IsVisible() && Piece->ReadTip(ScreenPoint, OutTip, OutAnchor)) { return true; }
+	}
+	return false;
+}
+
+FBox2D UEvoUserWidget::RectOf(const UWidget* Piece) const
+{
+	const FGeometry &Place = Piece->GetCachedGeometry(), &Whole = GetCachedGeometry();
+	return Piece->IsVisible() ? FBox2D(Whole.AbsoluteToLocal(Place.GetAbsolutePosition()), Whole.AbsoluteToLocal(Place.LocalToAbsolute(Place.GetLocalSize()))) : FBox2D(ForceInit);
+}
+
 bool UEvoUserWidget::CoversPoint(const FVector2D& ScreenPoint) const
 {
 	return GetCachedGeometry().IsUnderLocation(ScreenPoint);

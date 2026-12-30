@@ -3,8 +3,11 @@
 #include "Debug/EvoFormerNames.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/PanelWidget.h"
+#include "UI/EvoHUDWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoOptionsPageWidget.h"
+#include "UI/EvoPagesWidget.h"
+#include "UI/EvoWorldLayerWidget.h"
 #include "UI/Kit/EvoRows.h"
 
 #if !UE_BUILD_SHIPPING
@@ -269,6 +272,12 @@ namespace EvoFormer
 	UWidget* Find(const UUserWidget& In, const FString& Name)
 	{
 		if (UWidget* Found = In.GetWidgetFromName(*Name)) { return Found; }
+		if (const auto* Hud = Cast<UEvoHUDWidget>(&In))
+		{
+			if (UWidget* Found = Hud->GetLayer()->GetWidgetFromName(*Name)) { return Found; }
+			for (UEvoPageWidget* Page : Hud->GetPages()->GetMade()) { if (Page->GetClass()->GetName() == FString::Printf(TEXT("WBP_%s_C"), *Name)) { return Page; } }
+			return nullptr;
+		}
 		int32 End = Name.Len();
 		while (End > 0 && FChar::IsDigit(Name[End - 1])) { --End; }
 		if (End == Name.Len()) { return nullptr; }

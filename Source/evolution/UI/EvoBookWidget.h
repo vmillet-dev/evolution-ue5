@@ -53,6 +53,7 @@ public:
 	virtual void ShowSubject(int32 Subject) override { Show(static_cast<EEvoBookPage>(FMath::Clamp(Subject, 0, 3))); }
 	virtual FText GetPageName() const override;
 	virtual bool GoBack() override;
+	virtual bool ReadWholeView(float& OutAltitude, float& OutLift) const override;
 	virtual float GetBannerLeft() const override;
 	virtual float GetBannerTop() const override;
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;

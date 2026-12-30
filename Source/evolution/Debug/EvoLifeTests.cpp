@@ -13,6 +13,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoSpeciesPageWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
@@ -44,7 +45,7 @@ namespace EvoLifeTests
 			UEvoHUDWidget* Hud = Player->GetHUDWidget();
 			if (!Hud) { return FString(); }
 			Hud->ShowBook(Page, Subject);
-			return Hud->GetBook()->GetDetailText();
+			return Hud->GetPages()->Make<UEvoBookWidget>()->GetDetailText();
 		}
 	};
 
@@ -87,7 +88,7 @@ namespace EvoLifeTests
 		const FEvoCreature* C = R.Sim->FindCreature(Subject);
 		if (!C) { return; }
 		UEvoHUDWidget* Hud = R.Player->GetHUDWidget();
-		UEvoAnimalPageWidget* Sheet = Hud ? Hud->GetAnimalPage() : nullptr;
+		UEvoAnimalPageWidget* Sheet = Hud ? Hud->GetPages()->Make<UEvoAnimalPageWidget>() : nullptr;
 		R.Check(Sheet != nullptr, TEXT("no sheet"));
 		if (!Sheet) { return; }
 		const FString Mother = EvoNames::Of(C->ParentId).ToString(), Father = EvoNames::Of(C->OtherParentId).ToString();
@@ -146,8 +147,8 @@ namespace EvoLifeTests
 		UEvoHUDWidget* Hud = R.Player->GetHUDWidget();
 		if (!Hud) { return; }
 		Hud->ShowSpecies(Id);
-		Hud->GetSpeciesPage()->SetNumbers(true);
-		const FString Text = Hud->GetSpeciesPage()->Read();
+		Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->SetNumbers(true);
+		const FString Text = Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->Read();
 		const FEvoSpecies* Parent = R.Sim->FindSpecies(Gone->ParentSpeciesId);
 		R.Check(Text.Contains(Gone->Name.ToString()) && (!Parent || Text.Contains(Parent->Name.ToString())), TEXT("the page does not tell the lineage"));
 		const int32 Index = Gone->Specimens.IndexOfByPredicate([](const FEvoSpecimenRecord& X) { return X.Kind == EEvoSpecimenKind::Last; });
@@ -155,12 +156,12 @@ namespace EvoLifeTests
 		{
 			// Its last one is on the page, and its sheet shows the body the records kept.
 			const int32 Last = Gone->Specimens[Index].CreatureId;
-			R.Check(Hud->GetSpeciesPage()->GetHeroes().Contains(Last), TEXT("the last specimen is not shown"));
+			R.Check(Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->GetHeroes().Contains(Last), TEXT("the last specimen is not shown"));
 			Hud->ShowAnimal(Last);
-			Hud->GetAnimalPage()->ShowTab(EEvoAnimalTab::Body);
-			R.Check(Hud->GetAnimalPage()->Read().Contains(EvoNames::Of(Last).ToString()) && !Hud->GetAnimalPage()->GetWidgetFromName(TEXT("LostText"))->IsVisible(), TEXT("its sheet has no body"));
+			Hud->GetPages()->Make<UEvoAnimalPageWidget>()->ShowTab(EEvoAnimalTab::Body);
+			R.Check(Hud->GetPages()->Make<UEvoAnimalPageWidget>()->Read().Contains(EvoNames::Of(Last).ToString()) && !Hud->GetPages()->Make<UEvoAnimalPageWidget>()->GetWidgetFromName(TEXT("LostText"))->IsVisible(), TEXT("its sheet has no body"));
 		}
-		Hud->GetSpeciesPage()->SetNumbers(false);
+		Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->SetNumbers(false);
 		Hud->ClosePages();
 		UE_LOG(LogEvolution, Display, TEXT("  page: %s"), *Text.Replace(TEXT("\n"), TEXT(" | ")));
 	}

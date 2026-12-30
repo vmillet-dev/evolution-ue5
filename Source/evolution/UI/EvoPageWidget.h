@@ -36,6 +36,8 @@ public:
 	/** Where an announcement may pass over the page: beside its way back. */
 	virtual float GetBannerLeft() const { return BackButton ? 236.f : 24.f; }
 	virtual float GetBannerTop() const { return 24.f; }
+	/** The planet stands whole behind the page: how far the camera goes back, and how high the planet stands. */
+	virtual bool ReadWholeView(float& OutAltitude, float& OutLift) const { return false; }
 	/** Announcements wait until it is closed: it is one itself. */
 	virtual bool HoldsNews() const { return false; }
 

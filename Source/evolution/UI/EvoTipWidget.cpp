@@ -2,6 +2,7 @@
 
 #include "UI/EvoTipWidget.h"
 #include "UI/Kit/EvoRows.h"
+#include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 
 void UEvoTipWidget::NativeOnInitialized()
@@ -14,6 +15,29 @@ void UEvoTipWidget::NativeConstruct()
 {
 	SetVisibility(ESlateVisibility::Collapsed);
 	Super::NativeConstruct();
+}
+
+void UEvoTipWidget::Leave()
+{
+	Since = 0.;
+	Appear(false);
+}
+
+void UEvoTipWidget::Follow(const FEvoTip& Tip, const FGeometry& Anchor, const FVector2D& Thing, const FGeometry& Screen)
+{
+	const double Now = FPlatformTime::Seconds();
+	if (Since == 0. || (Thing != LastThing && !HasAppeared())) { Since = Now; }
+	LastThing = Thing;
+	if (Now - Since < Delay) { return; }
+	Explain(Tip);
+	Appear(true);
+	// Above a piece of the lower half, under one of the upper half, and never cut by an edge.
+	const FVector2D A = Screen.AbsoluteToLocal(Anchor.GetAbsolutePosition()), B = Screen.AbsoluteToLocal(Anchor.LocalToAbsolute(Anchor.GetLocalSize())), Size = Screen.GetLocalSize();
+	const bool bAbove = (A.Y + B.Y) * 0.5 > Size.Y * 0.5;
+	const double Half = GetDesiredSize().X * 0.5 + 16.;
+	auto* Frame = CastChecked<UCanvasPanelSlot>(Slot);
+	Frame->SetAlignment(FVector2D(0.5, bAbove ? 1. : 0.));
+	Frame->SetPosition(FVector2D(FMath::Clamp((A.X + B.X) * 0.5, Half, FMath::Max(Half, Size.X - Half)), bAbove ? A.Y - 14. : B.Y + 14.));
 }
 
 FString UEvoTipWidget::GetTitle() const { return TitleText->GetText().ToString(); }

@@ -67,6 +67,8 @@
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoPauseMenuWidget.h"
+#include "UI/EvoPagesWidget.h"
+#include "UI/EvoWorldLayerWidget.h"
 #include "Components/PanelWidget.h"
 #include "Components/BackgroundBlur.h"
 #include "Components/Button.h"
@@ -530,14 +532,14 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("signs"))
 		{
 			// The same planted in the world: on the screen, clear of the edges, and a click leads there.
-			const TArray<FEvoHerdMark>& Signs = Hud.GetSigns()->GetMarks();
+			const TArray<FEvoHerdMark>& Signs = Hud.GetLayer()->GetSigns()->GetMarks();
 			const int32 Wanted = Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : 1;
 			if (Signs.Num() < Wanted) { Why += FString::Printf(TEXT("%d signs on the planet; "), Signs.Num()); }
 			for (const FEvoHerdMark& Sign : Signs)
 			{
-				const FVector2D On = Hud.GetSigns()->GetCachedGeometry().LocalToAbsolute(Sign.Pill.GetCenter());
+				const FVector2D On = Hud.GetLayer()->GetSigns()->GetCachedGeometry().LocalToAbsolute(Sign.Pill.GetCenter());
 				if (Hud.BlocksPlanetAt(On)) { Why += TEXT("a sign is under the interface; "); }
-				if (Hud.GetSigns()->GetHerdAt(On) == INDEX_NONE) { Why += TEXT("a sign does not answer; "); }
+				if (Hud.GetLayer()->GetSigns()->GetHerdAt(On) == INDEX_NONE) { Why += TEXT("a sign does not answer; "); }
 			}
 		}
 		else if (Mode == TEXT("words"))
@@ -601,12 +603,12 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("tree"))
 		{
 			// Every node is on the screen at once, each on its own place, with its pictogram; a node can be chosen as the player does.
-			UEvoResearchViewWidget* View = Hud.GetBook()->GetResearch();
+			UEvoResearchViewWidget* View = Hud.GetPages()->Make<UEvoBookWidget>()->GetResearch();
 			const UEvoResearchTree* Tree = Sim->GetResearchTree();
-			if (!Tree || !Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Research) { Why = TEXT("open the research page of a game with a tree"); }
+			if (!Tree || !Hud.GetPages()->Make<UEvoBookWidget>()->IsOpen() || Hud.GetPages()->Make<UEvoBookWidget>()->GetPage() != EEvoBookPage::Research) { Why = TEXT("open the research page of a game with a tree"); }
 			else
 			{
-				const FGeometry& Page = Hud.GetBook()->GetCachedGeometry();
+				const FGeometry& Page = Hud.GetPages()->Make<UEvoBookWidget>()->GetCachedGeometry();
 				const TArray<TObjectPtr<UEvoResearchNodeWidget>>& All = View->GetNodes();
 				if (All.Num() != Tree->Nodes.Num()) { Why += FString::Printf(TEXT("%d nodes drawn of %d; "), All.Num(), Tree->Nodes.Num()); }
 				int32 Hidden = 0;
@@ -663,7 +665,7 @@ namespace EvoInterfaceTests
 				}
 				UE_LOG(LogEvolution, Display, TEXT("  interface tree: %d nodes, path of %d to Limbs"), All.Num(), Path.Num());
 				}
-				UE_LOG(LogEvolution, Display, TEXT("  tree: %s"), *Hud.GetBook()->Read().Replace(TEXT("\n"), TEXT(" | ")).Left(900));
+				UE_LOG(LogEvolution, Display, TEXT("  tree: %s"), *Hud.GetPages()->Make<UEvoBookWidget>()->Read().Replace(TEXT("\n"), TEXT(" | ")).Left(900));
 			}
 		}
 		else if (Mode == TEXT("inspector"))
@@ -919,7 +921,7 @@ namespace EvoInterfaceTests
 			const TConstArrayView<FEvoHerd> Herds = UEvoHerdSubsystem::Get(&Hud)->GetHerds(Hud.GetChosenSpecies());
 			const FEvoHexGrid& Grid = Sim->GetGrid();
 			const FVector2D Screen = Hud.GetCachedGeometry().GetLocalSize();
-			const TArray<FEvoHerdMark>& Marks = Hud.GetMarks()->GetMarks();
+			const TArray<FEvoHerdMark>& Marks = Hud.GetLayer()->GetMarks()->GetMarks();
 			int32 All = 0, Told = 0, Chosen = 0;
 			for (const FEvoHerd& Herd : Herds) { All += Herd.Count; }
 			// Every herd stands among its animals, and nearly all of them are in a herd: what fills the screen is never told out of sight.
@@ -1003,7 +1005,7 @@ namespace EvoInterfaceTests
 				}
 			}
 			else if (Card->GetCreature() != Animal->Id || (Args.IsValidIndex(1) && Args[1] == TEXT("followed") && Player->GetFollowedCreature() != Animal->Id)) { Why = TEXT("the card speaks of another animal"); }
-			else if (!Hud.LocateAnimal(View, Animal->Id, Body, Reach)) { Why = TEXT("the animal is out of sight"); }
+			else if (!Hud.GetLayer()->LocateAnimal(View, Animal->Id, Body, Reach)) { Why = TEXT("the animal is out of sight"); }
 			else
 			{
 				const FVector2D On = Hud.GetCachedGeometry().LocalToAbsolute(Body);
@@ -1035,7 +1037,7 @@ namespace EvoInterfaceTests
 			const FSlateRect Whole = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect();
 			FVector2D Body = FVector2D::ZeroVector;
 			float Reach = 0.f;
-			const bool bFront = Hud.LocateAnimal(FEvoProjector(*Player, Hud.GetCachedGeometry()), Player->GetSelectedCreature(), Body, Reach);
+			const bool bFront = Hud.GetLayer()->LocateAnimal(FEvoProjector(*Player, Hud.GetCachedGeometry()), Player->GetSelectedCreature(), Body, Reach);
 			const TArray<FEvoAimLine>& Lines = Cast<UEvoAimWidget>(EvoFormer::Find(Hud, TEXT("Aim")))->GetLines();
 			const FEvoAimLine* Thread = Lines.FindByPredicate([](const FEvoAimLine& One) { return One.Points.Num() == 3; });
 			if (!bFront || (Body.X > 0. && Body.X < Screen.X && Body.Y > 0. && Body.Y < Screen.Y - 124.)) { Why = TEXT("the animal is not out of the frame"); }
@@ -1097,7 +1099,7 @@ namespace EvoInterfaceTests
 		else if (Mode == TEXT("place"))
 		{
 			// The place under the mouse: a card tied to it, whole, beside it, that never stops a click; a sentence first, three gauges with their word.
-			const UEvoPlaceCardWidget* Card = Hud.GetPlaceCard();
+			const UEvoPlaceCardWidget* Card = Hud.GetLayer()->GetPlaceCard();
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Place = Card->GetCachedGeometry().GetRenderBoundingRect(), Line = Hud.GetLine()->GetCachedGeometry().GetRenderBoundingRect();
 			auto Said = [Card](const TCHAR* Name) { return TextOf(EvoFormer::Find(*Card, Name)); };
 			if (!Card->HasAppeared() || Card->GetRenderOpacity() < 0.9f || Card->GetCell() != Player->GetHoveredCell()) { Why = TEXT("no reading of this place"); }
@@ -1150,12 +1152,12 @@ namespace EvoInterfaceTests
 		}
 		else if (Mode == TEXT("noplace"))
 		{
-			if (Hud.GetPlaceCard()->IsVisible()) { Why = TEXT("the card is still there"); }
+			if (Hud.GetLayer()->GetPlaceCard()->IsVisible()) { Why = TEXT("the card is still there"); }
 		}
 		else if (Mode == TEXT("life"))
 		{
 			// "Know more": the sheet of the animal of the card, under the same name.
-			if (!Hud.GetAnimalPage()->IsOpen() || Hud.GetAnimalPage()->GetCreature() != Player->GetSelectedCreature()) { Why = TEXT("the sheet is not open on this animal"); }
+			if (!Hud.GetPages()->Make<UEvoAnimalPageWidget>()->IsOpen() || Hud.GetPages()->Make<UEvoAnimalPageWidget>()->GetCreature() != Player->GetSelectedCreature()) { Why = TEXT("the sheet is not open on this animal"); }
 		}
 		else if (Mode == TEXT("pick"))
 		{
@@ -1167,17 +1169,17 @@ namespace EvoInterfaceTests
 			{
 				FVector2D Body, Other;
 				float Reach = 0.f, Reach2 = 0.f;
-				if (!Hud.LocateAnimal(View, C.Id, Body, Reach) || Tried >= 60) { continue; }
+				if (!Hud.GetLayer()->LocateAnimal(View, C.Id, Body, Reach) || Tried >= 60) { continue; }
 				const FVector2D On = Hud.GetCachedGeometry().LocalToAbsolute(Body);
 				const int32 Ground = GroundAt(*Player, Hud, Body);
 				if (Ground == INDEX_NONE || !Hud.GetCachedGeometry().IsUnderLocation(On) || Hud.BlocksPlanetAt(On)) { continue; }
 				Hud.SetTestMouse(On);
 				const double Start = FPlatformTime::Seconds();
-				const int32 Found = Hud.FindAnimal(Ground);
+				const int32 Found = Hud.GetLayer()->FindAnimal(Ground);
 				Seconds += FPlatformTime::Seconds() - Start;
 				++Tried;
 				if (Found == C.Id) { continue; }
-				if (Found != INDEX_NONE && Hud.LocateAnimal(View, Found, Other, Reach2) && FVector2D::Distance(Other, Body) <= FMath::Max(Reach2 * 1.1f, 18.f)) { ++Others; }
+				if (Found != INDEX_NONE && Hud.GetLayer()->LocateAnimal(View, Found, Other, Reach2) && FVector2D::Distance(Other, Body) <= FMath::Max(Reach2 * 1.1f, 18.f)) { ++Others; }
 				else { ++Missed; }
 			}
 			Hud.SetTestMouse({});
@@ -1190,7 +1192,7 @@ namespace EvoInterfaceTests
 		{
 			// The piece under the mouse is explained, whole on the screen, and the card never stands over it.
 			const FSlateRect Screen = Hud.GetCachedGeometry().GetRenderBoundingRect(), Card = Hud.GetTip()->GetCachedGeometry().GetRenderBoundingRect();
-			if (!Hud.GetTip()->HasAppeared() || Hud.GetTip()->GetTitle().IsEmpty()) { Why = TEXT("nothing is explained: ") + Hud.DescribeHover(); }
+			if (!Hud.GetTip()->HasAppeared() || Hud.GetTip()->GetTitle().IsEmpty()) { Why = TEXT("nothing is explained: ") + Hud.GetLayer()->GetHot().ToString(); }
 			else if (Card.Left < Screen.Left || Card.Top < Screen.Top || Card.Right > Screen.Right || Card.Bottom > Screen.Bottom) { Why = TEXT("the card is cut"); }
 			else { UE_LOG(LogEvolution, Display, TEXT("  interface tip: \"%s\""), *Hud.GetTip()->GetTitle()); }
 		}
@@ -1373,14 +1375,14 @@ namespace EvoInterfaceTests
 				const FEvoProjector View(*Player, Whole);
 				FVector2D Best(-1., -1.);
 				double Nearest = MAX_dbl;
-				auto Free = [&](const FVector2D& Point) { return Whole.IsUnderLocation(Whole.LocalToAbsolute(Point)) && Hud->GetSigns()->GetHerdAt(FVector2D(Whole.LocalToAbsolute(Point))) == INDEX_NONE && !Hud->BlocksPlanetAt(Whole.LocalToAbsolute(Point)) && GroundAt(*Player, *Hud, Point) != INDEX_NONE; };
+				auto Free = [&](const FVector2D& Point) { return Whole.IsUnderLocation(Whole.LocalToAbsolute(Point)) && Hud->GetLayer()->GetSigns()->GetHerdAt(FVector2D(Whole.LocalToAbsolute(Point))) == INDEX_NONE && !Hud->BlocksPlanetAt(Whole.LocalToAbsolute(Point)) && GroundAt(*Player, *Hud, Point) != INDEX_NONE; };
 				if (Kind == TEXT("animal"))
 				{
 					for (const FEvoCreature& C : Sim->GetCreatures())
 					{
 						FVector2D Body;
 						float Reach = 0.f;
-						const double Away = Hud->LocateAnimal(View, C.Id, Body, Reach) && Free(Body) ? FVector2D::Distance(Body, View.GetSize() * 0.5) : MAX_dbl;
+						const double Away = Hud->GetLayer()->LocateAnimal(View, C.Id, Body, Reach) && Free(Body) ? FVector2D::Distance(Body, View.GetSize() * 0.5) : MAX_dbl;
 						if (Away < Nearest) { Nearest = Away; Best = Body; }
 					}
 				}
@@ -1391,7 +1393,7 @@ namespace EvoInterfaceTests
 						for (double X = 420.; X < View.GetSize().X - 420. && Best.X < 0.; X += 40.)
 						{
 							Hud->SetTestMouse(FVector2D(Whole.LocalToAbsolute(FVector2D(X, Y))));
-							if (Free(FVector2D(X, Y)) && Hud->FindAnimal(GroundAt(*Player, *Hud, FVector2D(X, Y))) == INDEX_NONE) { Best = FVector2D(X, Y); }
+							if (Free(FVector2D(X, Y)) && Hud->GetLayer()->FindAnimal(GroundAt(*Player, *Hud, FVector2D(X, Y))) == INDEX_NONE) { Best = FVector2D(X, Y); }
 						}
 					}
 				}
@@ -1400,13 +1402,13 @@ namespace EvoInterfaceTests
 			}
 			else if (Kind == TEXT("sign"))
 			{
-				const TArray<FEvoHerdMark>& Signs = Hud->GetSigns()->GetMarks();
+				const TArray<FEvoHerdMark>& Signs = Hud->GetLayer()->GetSigns()->GetMarks();
 				if (Signs.IsEmpty()) { UE_LOG(LogEvolution, Error, TEXT("evo.Hover: no sign in sight")); }
-				else { Hud->SetTestMouse(FVector2D(Hud->GetSigns()->GetCachedGeometry().LocalToAbsolute(Signs[0].Pill.GetCenter()))); }
+				else { Hud->SetTestMouse(FVector2D(Hud->GetLayer()->GetSigns()->GetCachedGeometry().LocalToAbsolute(Signs[0].Pill.GetCenter()))); }
 			}
 			else if (Kind == TEXT("mark"))
 			{
-				const TArray<FEvoHerdMark>& Marks = Hud->GetMarks()->GetMarks();
+				const TArray<FEvoHerdMark>& Marks = Hud->GetLayer()->GetMarks()->GetMarks();
 				const FEvoHerdMark* Mark = Marks.FindByPredicate([](const FEvoHerdMark& One) { return !One.bChosen; });
 				if (Mark) { Hud->SetTestMouse(FVector2D(Whole.LocalToAbsolute(Mark->Pill.GetCenter()))); }
 				else { UE_LOG(LogEvolution, Error, TEXT("evo.Hover: no other mark")); }
@@ -1419,7 +1421,7 @@ namespace EvoInterfaceTests
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
 			auto* Player = PlayerOf(World);
-			if (Player && Player->GetHUDWidget() && !Args.IsEmpty()) { Player->GetHUDWidget()->GetBook()->RunAction(*Args[0], Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : INDEX_NONE); }
+			if (Player && Player->GetHUDWidget() && !Args.IsEmpty()) { Player->GetHUDWidget()->GetPages()->Make<UEvoBookWidget>()->RunAction(*Args[0], Args.IsValidIndex(1) ? FCString::Atoi(*Args[1]) : INDEX_NONE); }
 		}));
 
 	/** Many species at once, far apart in colour and in shape: what the portraits, the marks and the list of species must cope with. */

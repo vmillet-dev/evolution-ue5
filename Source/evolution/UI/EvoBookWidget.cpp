@@ -37,6 +37,13 @@ UEvoBookViewWidget* UEvoBookWidget::GetView() const
 	return PlanetView;
 }
 
+bool UEvoBookWidget::ReadWholeView(float& OutAltitude, float& OutLift) const
+{
+	OutAltitude = PlanetView->WholeAltitude;
+	OutLift = PlanetView->WholeLift;
+	return ShowsPlanet();
+}
+
 int32 UEvoBookWidget::GetEntry() const { return GetView()->GetEntry(); }
 float UEvoBookWidget::GetBannerLeft() const { return float(GetView()->GetBannerPlace().X); }
 float UEvoBookWidget::GetBannerTop() const { return float(GetView()->GetBannerPlace().Y); }

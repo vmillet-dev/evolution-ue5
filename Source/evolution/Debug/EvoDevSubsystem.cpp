@@ -25,6 +25,7 @@
 #include "Planet/EvoAmbientLifeComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "UI/EvoPlaceReading.h"
+#include "UI/EvoPagesWidget.h"
 #include "Misc/App.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "Genetics/EvoInnovationDefinition.h"
@@ -243,7 +244,7 @@ static FAutoConsoleCommandWithWorldAndArgs GEvoGalleryCommand(TEXT("evo.Gallery"
 		if (Args.IsValidIndex(0) && Args[0].Equals(TEXT("close"), ESearchCase::IgnoreCase))
 		{
 			// Whatever led to it: the world again, and nobody waits any more.
-			Controller->GetHUDWidget()->GetBirthPage()->Forget();
+			Controller->GetHUDWidget()->GetPages()->Make<UEvoBirthPageWidget>()->Forget();
 			if (Controller->GetHUDWidget()->IsPageOpen()) { Controller->GetHUDWidget()->ClosePages(); }
 			else { Controller->GetHUDWidget()->CloseDialog(); }
 			return;

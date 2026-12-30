@@ -24,6 +24,7 @@
 #include "UI/EvoVerdictPageWidget.h"
 #include "UI/EvoMainMenuWidget.h"
 #include "UI/EvoNewWorldPageWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/Button.h"
 #include "Engine/GameInstance.h"
@@ -253,7 +254,7 @@ namespace EvoSetupTests
 			const FEvoGameSetup End = R.Sim->GetSetup();
 			R.Check(End.Outcome != EEvoGameOutcome::Running && End.EndTime <= 60.f * Level->Challenge.MinutesLimit + 5.f, TEXT("the challenge never ends"));
 			// The page of the verdict opens by itself: which challenge, and out of how many.
-			const UEvoVerdictPageWidget* Verdict = R.Player && R.Player->GetHUDWidget() ? R.Player->GetHUDWidget()->GetVerdictPage() : nullptr;
+			const UEvoVerdictPageWidget* Verdict = R.Player && R.Player->GetHUDWidget() ? R.Player->GetHUDWidget()->GetPages()->Make<UEvoVerdictPageWidget>() : nullptr;
 			const FString Report = Verdict && Verdict->IsOpen() ? Verdict->Read().Replace(TEXT("\n"), TEXT(" | ")) : FString();
 			R.Check(Report.Contains(Level->Title.ToString()) && Report.Contains(FString::FromInt(Verdict->GetVerdict().Need)), TEXT("the report does not open"));
 			UE_LOG(LogEvolution, Display, TEXT("    without a player: %s (%d) at %.1f min, %d alive | %s"), End.Outcome == EEvoGameOutcome::Won ? TEXT("won") : TEXT("lost"), int32(End.Reason), End.EndTime / 60.f, R.Sim->GetTotalPopulation(), *Report.Replace(TEXT("\n"), TEXT(" | ")).Left(420));
@@ -299,7 +300,7 @@ namespace EvoSetupTests
 		R.Saves->RecordGame(R.World);
 		TArray<FEvoGameRecord> Found = R.Saves->GetRecords(First);
 		R.Check(Found.Num() == 2 && Found[0].Outcome == EEvoGameOutcome::Won, TEXT("the best game does not come first"));
-		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0), R.Player->GetHUDWidget()->GetBook()->GetDetailText()) : FString();
+		const FString Page = R.Player && R.Player->GetHUDWidget() ? (R.Player->GetHUDWidget()->ShowBook(EEvoBookPage::Planet, 0), R.Player->GetHUDWidget()->GetPages()->Make<UEvoBookWidget>()->GetDetailText()) : FString();
 		const TArray<FEvoGameLine> Lines = EvoGameTell::Games(*R.Sim, *R.Saves, 5);
 		R.Check(Lines.Num() == 2 && Lines[0].bNow && Lines[1].Record.Outcome == EEvoGameOutcome::Won && Page.Contains(Lines[1].Line.ToString()), TEXT("the page does not compare with the best game"));
 		Setup.Seed = 6;

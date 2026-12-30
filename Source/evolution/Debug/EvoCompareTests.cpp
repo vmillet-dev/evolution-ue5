@@ -17,6 +17,7 @@
 #include "UI/EvoComparisonPageWidget.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoTrack.h"
+#include "UI/EvoPagesWidget.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "HAL/IConsoleManager.h"
@@ -48,7 +49,7 @@ namespace EvoCompareTests
 	/** The page says what the simulation measured: its two numbers, every line of the former panel, sorted, one bar on the side it favours; reading changes nothing. */
 	static void CheckPage(UEvoSimulation& Sim, UEvoHUDWidget& Hud, const FString& Wanted, FString& Why)
 	{
-		UEvoComparisonPageWidget& Page = *Hud.GetComparisonPage();
+		UEvoComparisonPageWidget& Page = *Hud.GetPages()->Make<UEvoComparisonPageWidget>();
 		if (!Page.IsOpen()) { Why = TEXT("no comparison on screen"); return; }
 		const uint32 Before = Sim.ComputeStateChecksum();
 		Page.RefreshNow();
@@ -127,7 +128,7 @@ namespace EvoCompareTests
 		else if (Mode == TEXT("result"))
 		{
 			// The result kept is told by the chronicle, once.
-			UEvoComparisonPageWidget& Page = *Hud.GetComparisonPage();
+			UEvoComparisonPageWidget& Page = *Hud.GetPages()->Make<UEvoComparisonPageWidget>();
 			const int32 Before = Sim->GetEvents().Num();
 			Page.HandleKeep();
 			Page.HandleKeep();
@@ -142,7 +143,7 @@ namespace EvoCompareTests
 			const UEvoPowerDefinition* Tool = Player->GetSelectedPower();
 			if (Hud.IsPageOpen()) { Why += TEXT("the page is still open; "); }
 			if (!Tool || !Tool->FindAction<UEvoAction_PairedRelease>()) { Why += TEXT("the tool is not in hand; "); }
-			if (Player->GetInspectedSpecies() != Hud.GetComparisonPage()->GetSpecies()) { Why += TEXT("for another species; "); }
+			if (Player->GetInspectedSpecies() != Hud.GetPages()->Make<UEvoComparisonPageWidget>()->GetSpecies()) { Why += TEXT("for another species; "); }
 		}
 		else { return false; }
 		return true;
@@ -188,7 +189,7 @@ namespace EvoCompareTests
 			auto* Player = World ? Cast<AEvoPlayerController>(World->GetFirstPlayerController()) : nullptr;
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
-			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetComparisonPage()->GetSpecies() : INDEX_NONE, Best = -1;
+			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetPages()->Make<UEvoComparisonPageWidget>()->GetSpecies() : INDEX_NONE, Best = -1;
 			if (Args[0] == TEXT("most") || Args[0] == TEXT("lands"))
 			{
 				for (const FEvoSpecies& S : Sim->GetAllSpecies())
@@ -201,7 +202,7 @@ namespace EvoCompareTests
 			else if (Args[0] == TEXT("root")) { Subject = 0; }
 			if (!Sim->FindSpecies(Subject)) { UE_LOG(LogEvolution, Error, TEXT("evo.Compare: no species like that")); return; }
 			if (Args[0] != TEXT("same")) { Hud->ShowComparison(Subject); }
-			if (Args.IsValidIndex(1) && (Args[1] == TEXT("unfold")) != Hud->GetComparisonPage()->IsUnfolded()) { Hud->GetComparisonPage()->HandleFold(); }
+			if (Args.IsValidIndex(1) && (Args[1] == TEXT("unfold")) != Hud->GetPages()->Make<UEvoComparisonPageWidget>()->IsUnfolded()) { Hud->GetPages()->Make<UEvoComparisonPageWidget>()->HandleFold(); }
 		}));
 }
 

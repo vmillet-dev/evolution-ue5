@@ -43,6 +43,11 @@ public:
 	virtual void ShowSubject(int32 Subject) override { Stage(); }
 	virtual FText GetPageName() const override;
 	virtual bool HoldsNews() const override { return true; }
+	virtual bool ReadWholeView(float& OutAltitude, float& OutLift) const override { OutAltitude = WholeAltitude; OutLift = WholeLift; return ShowsPlanet(); }
+
+	/** The planet behind the page, when no animal bears witness (AEvoOrbitCameraPawn::SetWholeView). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Verdict", meta = (ClampMin = "0.5")) float WholeAltitude = 2.5f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Verdict") float WholeLift = 0.3f;
 	virtual bool GoBack() override { GoOn(); return true; }
 
 	/** What is left of the colours of a defeat (0: all of them, 1: none). */

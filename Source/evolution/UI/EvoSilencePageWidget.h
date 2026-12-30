@@ -40,6 +40,7 @@ public:
 	int32 GetMoment() const { return Moment; }
 
 	virtual void ShowSubject(int32 Subject) override { Present(); }
+	virtual bool ReadWholeView(float& OutAltitude, float& OutLift) const override { OutAltitude = WholeAltitude; OutLift = WholeLift; return true; }
 	virtual FText GetPageName() const override;
 	virtual bool HoldsNews() const override { return true; }
 

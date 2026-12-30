@@ -3,6 +3,7 @@
 #include "UI/EvoPageWidget.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
 #include "Blueprint/WidgetTree.h"
@@ -25,7 +26,7 @@ void UEvoPageWidget::Open()
 	const bool bFirst = !bOpen;
 	bOpen = true;
 	if (bFirst) { OnOpened(); }
-	if (const AEvoPlayerController* Controller = GetEvoController(); BackText && Controller && Controller->GetHUDWidget()) { SetText(BackText, Controller->GetHUDWidget()->GetBackName()); }
+	if (const AEvoPlayerController* Controller = GetEvoController(); BackText && Controller && Controller->GetHUDWidget()) { SetText(BackText, Controller->GetHUDWidget()->GetPages()->GetBackName()); }
 	RefreshNow();
 	Appear(true);
 	if (IsInMenu()) { SetIsFocusable(true); SetKeyboardFocus(); }
@@ -66,7 +67,7 @@ void UEvoPageWidget::HandleBack()
 	const AEvoPlayerController* Controller = GetEvoController();
 	UEvoHUDWidget* Hud = Controller ? Controller->GetHUDWidget() : nullptr;
 	// A page of the pause is not one of the HUD's, which would look for it among its own and close nothing, or the book behind.
-	if (!Hud || !Hud->GetPages().Contains(this)) { Close(); return; }
+	if (!Hud || !Hud->GetPages()->Holds(this)) { Close(); return; }
 	Hud->CloseDialog(true);
 }
 

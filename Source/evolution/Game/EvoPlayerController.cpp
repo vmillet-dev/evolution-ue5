@@ -20,6 +20,7 @@
 #include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoWorldLayerWidget.h"
 #include "UI/EvoObserveWidget.h"
 #include "UI/EvoKeys.h"
 #include "UI/EvoPauseMenuWidget.h"
@@ -549,7 +550,7 @@ void AEvoPlayerController::HandleUsePowerStarted(const FInputActionValue& Value)
 	LastClickTime = Now;
 	LastClickCell = HoveredCell;
 	// The animal under the mouse, as it is drawn. A check aims at a cell, without a mouse: the closest one then.
-	auto Pick = [&]() { return TestCell != INDEX_NONE ? Simulation->FindCreatureNearCell(HoveredCell, 1) : HUDWidget ? HUDWidget->FindAnimal(HoveredCell) : INDEX_NONE; };
+	auto Pick = [&]() { return TestCell != INDEX_NONE ? Simulation->FindCreatureNearCell(HoveredCell, 1) : HUDWidget ? HUDWidget->GetLayer()->FindAnimal(HoveredCell) : INDEX_NONE; };
 	if (bDoubleClick && !GetSelectedPower())
 	{
 		// The first click opened its card; the animal may have walked on since.

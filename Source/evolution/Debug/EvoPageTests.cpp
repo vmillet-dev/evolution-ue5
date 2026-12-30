@@ -19,6 +19,7 @@
 #include "UI/EvoSpeciesTell.h"
 #include "Narrative/EvoTell.h"
 #include "UI/EvoTimeline.h"
+#include "UI/EvoPagesWidget.h"
 #include "Components/Button.h"
 #include "Components/EditableTextBox.h"
 #include "Components/PanelWidget.h"
@@ -46,7 +47,7 @@ namespace EvoPageTests
 	/** The sheet open tells the truth about its animal: name, kind, dates, relatives, genes; nothing that is shown is empty, and reading changes nothing. */
 	static void CheckSheet(const UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		UEvoAnimalPageWidget& Page = *Hud.GetAnimalPage();
+		UEvoAnimalPageWidget& Page = *Hud.GetPages()->Make<UEvoAnimalPageWidget>();
 		if (!Page.IsOpen()) { Why = TEXT("no sheet on screen"); return; }
 		const uint32 Before = Sim.ComputeStateChecksum();
 		Page.RefreshNow();
@@ -129,7 +130,7 @@ namespace EvoPageTests
 	/** The page of a species: its number is that of the line of the species, its curve ends today, every row says something, the numbers list every gene. */
 	static void CheckKind(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
+		UEvoSpeciesPageWidget& Page = *Hud.GetPages()->Make<UEvoSpeciesPageWidget>();
 		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
 		if (!Page.IsOpen() || !S) { Why = TEXT("no page of a species on screen"); return; }
 		const uint32 Before = Sim.ComputeStateChecksum();
@@ -181,7 +182,7 @@ namespace EvoPageTests
 	/** A name typed, kept, given back by Escape, and never empty. */
 	static void CheckNaming(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		UEvoSpeciesPageWidget& Page = *Hud.GetSpeciesPage();
+		UEvoSpeciesPageWidget& Page = *Hud.GetPages()->Make<UEvoSpeciesPageWidget>();
 		auto* Box = Cast<UEditableTextBox>(EvoFormer::Find(Page, TEXT("NameBox")));
 		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
 		if (!Page.IsOpen() || !S || !Box) { Why = TEXT("no page of a species on screen"); return; }
@@ -255,7 +256,7 @@ namespace EvoPageTests
 	/** The tree of life on the screen: every species of the lineage once, its dates, a name for each of the living, forms at one scale, words on nothing else. */
 	static void CheckTree(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		UEvoLineagePageWidget& Page = *Hud.GetLineagePage();
+		UEvoLineagePageWidget& Page = *Hud.GetPages()->Make<UEvoLineagePageWidget>();
 		const FEvoSpecies* S = Sim.FindSpecies(Page.GetSpecies());
 		if (!Page.IsOpen() || !S) { Why = TEXT("no tree on screen"); return; }
 		const uint32 Before = Sim.ComputeStateChecksum();
@@ -321,7 +322,7 @@ namespace EvoPageTests
 		else if (Mode == TEXT("reference"))
 		{
 			// Another species on the left: picked in the tree, and given back.
-			UEvoLineagePageWidget& Page = *Hud.GetLineagePage();
+			UEvoLineagePageWidget& Page = *Hud.GetPages()->Make<UEvoLineagePageWidget>();
 			const TArray<FEvoBranch>& Branches = Page.GetTree()->GetBranches();
 			if (!Page.IsOpen() || Branches.Num() < 2) { Why = TEXT("needs a tree of two species at least"); }
 			else
@@ -341,7 +342,7 @@ namespace EvoPageTests
 		else if (Mode == TEXT("back"))
 		{
 			// Where the way back leads: "back planet", or the name of the page before.
-			const FString Leads = Hud.GetBackName().ToString();
+			const FString Leads = Hud.GetPages()->GetBackName().ToString();
 			UE_LOG(LogEvolution, Display, TEXT("  back to: %s"), *Leads);
 			const bool bPlanet = Args.IsValidIndex(1) && Args[1] == TEXT("planet");
 			if (!Hud.IsPageOpen()) { Why = TEXT("no page is open"); }
@@ -382,7 +383,7 @@ namespace EvoPageTests
 			auto* Player = PlayerOf(World);
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
-			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetLineagePage()->GetSpecies() : INDEX_NONE;
+			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetPages()->Make<UEvoLineagePageWidget>()->GetSpecies() : INDEX_NONE;
 			float Best = -1.f;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies())
 			{
@@ -393,8 +394,8 @@ namespace EvoPageTests
 			if (Args[0] != TEXT("same")) { Hud->ShowLineage(Subject); }
 			for (int32 I = 1; I < Args.Num(); ++I)
 			{
-				if (Args[I] == TEXT("numbers") || Args[I] == TEXT("words")) { Hud->GetLineagePage()->SetNumbers(Args[I] == TEXT("numbers")); }
-				else { Hud->GetLineagePage()->SetFilter(Args[I] == TEXT("living") ? EEvoTreeFilter::Living : Args[I] == TEXT("gone") ? EEvoTreeFilter::Gone : EEvoTreeFilter::All); }
+				if (Args[I] == TEXT("numbers") || Args[I] == TEXT("words")) { Hud->GetPages()->Make<UEvoLineagePageWidget>()->SetNumbers(Args[I] == TEXT("numbers")); }
+				else { Hud->GetPages()->Make<UEvoLineagePageWidget>()->SetFilter(Args[I] == TEXT("living") ? EEvoTreeFilter::Living : Args[I] == TEXT("gone") ? EEvoTreeFilter::Gone : EEvoTreeFilter::All); }
 			}
 		}));
 
@@ -406,7 +407,7 @@ namespace EvoPageTests
 			auto* Player = PlayerOf(World);
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
-			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetSpeciesPage()->GetSpecies() : INDEX_NONE;
+			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->GetSpecies() : INDEX_NONE;
 			float Best = -1.f;
 			for (const FEvoSpecies& S : Sim->GetAllSpecies())
 			{
@@ -418,10 +419,10 @@ namespace EvoPageTests
 			Hud->ShowSpecies(Subject);
 			for (int32 I = 1; I < Args.Num(); ++I)
 			{
-				auto* Scroll = Cast<UScrollBox>(Hud->GetSpeciesPage()->GetWidgetFromName(TEXT("NumberPart")));
+				auto* Scroll = Cast<UScrollBox>(Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->GetWidgetFromName(TEXT("NumberPart")));
 				if (Args[I] == TEXT("middle")) { Scroll->SetScrollOffset(0.42f * Scroll->GetScrollOffsetOfEnd()); }
 				else if (Args[I] == TEXT("end")) { Scroll->ScrollToEnd(); }
-				else { Hud->GetSpeciesPage()->SetNumbers(Args[I] == TEXT("numbers")); }
+				else { Hud->GetPages()->Make<UEvoSpeciesPageWidget>()->SetNumbers(Args[I] == TEXT("numbers")); }
 			}
 		}));
 
@@ -434,7 +435,7 @@ namespace EvoPageTests
 			UEvoHUDWidget* Hud = Player ? Player->GetHUDWidget() : nullptr;
 			if (!Hud || !Sim || !Sim->HasWorld() || Args.IsEmpty()) { return; }
 			const FEvoLifeRegistry& Life = Sim->GetLifeRegistry();
-			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetAnimalPage()->GetCreature() : INDEX_NONE;
+			int32 Subject = Args[0].IsNumeric() ? FCString::Atoi(*Args[0]) : Args[0] == TEXT("same") ? Hud->GetPages()->Make<UEvoAnimalPageWidget>()->GetCreature() : INDEX_NONE;
 			int32 Best = -1;
 			if (Args[0] == TEXT("young") || Args[0] == TEXT("founder"))
 			{
@@ -465,7 +466,7 @@ namespace EvoPageTests
 			}
 			if (Subject == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.Sheet: nobody like that")); return; }
 			Hud->ShowAnimal(Subject);
-			UEvoAnimalPageWidget* Page = Hud->GetAnimalPage();
+			UEvoAnimalPageWidget* Page = Hud->GetPages()->Make<UEvoAnimalPageWidget>();
 			for (int32 I = 1; I < Args.Num(); ++I)
 			{
 				const FString& What = Args[I];

@@ -109,8 +109,9 @@ des découvertes ont des durées de vie différentes. Une suppression de planèt
 
 | Sujet | Responsabilité |
 |---|---|
-| HUD et panneaux | `UEvoHUDWidget` gère le panneau actif, `OpenPage`, le retour et le placement de certaines pièces. `BlocksPlanetAt` protège les clics. `ReadTip` alimente les explications. |
-| Pages | `UEvoPageWidget` et les arbres `WBP_*`. Échap ou `BackButton` revient d’un niveau. `CloseButton` retourne au monde. Les boutons numérotés passent encore par `Named<T>`. |
+| HUD | `UEvoHUDWidget` tient les bords de l’écran : barres, plateau, nouvelles, observation. `BlocksPlanetAt` protège les clics. `UEvoTipWidget` suit la souris et explique la pièce qui répond à `ReadTip`. |
+| Ce qui est accroché au monde | `UEvoWorldLayerWidget` : repères des troupeaux, signes, viseur, cartes d’un animal, d’un lieu, d’un enjeu. Il lit son état dans `FEvoLayerState` et prévient le HUD par des délégués. |
+| Pages | `UEvoPagesWidget` ouvre une page à la fois, la construit à sa première ouverture et garde le chemin du retour. Échap ou `BackButton` revient d’un niveau. `CloseButton` retourne au monde. |
 | Saisie | `EvoKeys` fournit les libellés de touches. Éviter les touches écrites dans les textes. `UEvoOptions` gère les réglages. La vraie pause laisse passer `IA_Cancel`. Espace arrête uniquement la simulation. |
 | Outils | `UEvoToolTrayWidget` lit `Shelf` et `Order`. `UEvoPowerAction::GetSettings` expose les réglages. `DescribeStakes` explique les conséquences. `UEvoAimWidget` projette via `FEvoProjector`. |
 | Animaux et lieux | `UEvoCensusSubsystem` fournit les nombres. `EvoTell` décrit les lieux sans montrer de numéro de case. `EvoTraitWords` traduit chaque nouveau caractère. `EvoNames` ne doit pas consommer le hasard de la simulation. |

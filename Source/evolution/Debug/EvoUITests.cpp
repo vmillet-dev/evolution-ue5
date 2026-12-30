@@ -10,6 +10,8 @@
 #include "UI/EvoLensTrayWidget.h"
 #include "UI/EvoPickWidget.h"
 #include "UI/EvoSpeciesStripWidget.h"
+#include "UI/EvoPagesWidget.h"
+#include "UI/EvoWorldLayerWidget.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -81,7 +83,7 @@ namespace EvoUITests
 			if (EvoFormer::Find(Hud, Name)->IsVisible()) { UE_LOG(LogEvolution, Warning, TEXT("%s is still there behind the page"), Name); bOK = false; }
 		}
 		int32 Words = 0;
-		for (const UEvoPageWidget* Page : Hud.GetPages()) { if (Page->IsOpen()) { bOK &= EvoInterfaceTests::CheckWords(*Page, Screen, Words); } }
+		for (const UEvoPageWidget* Page : Hud.GetPages()->GetMade()) { if (Page->IsOpen()) { bOK &= EvoInterfaceTests::CheckWords(*Page, Screen, Words); } }
 		if (Words < 3) { UE_LOG(LogEvolution, Warning, TEXT("The page says nothing")); bOK = false; }
 		return bOK;
 	}
@@ -107,7 +109,11 @@ namespace EvoUITests
 		{
 			return A == Veil || B == Veil || A == Tip || B == Tip || A == Aim || B == Aim || A == Marks || B == Marks || A == Signs || B == Signs || A == Frame || B == Frame || (A == Line && B == Planet) || (A == Planet && B == Line) || (bDialog && (A == Banner || B == Banner));
 		};
-		for (auto* Panel : Canvas->GetAllChildren())
+		// The pieces of the layer of the world stand among those of the HUD.
+		TArray<UWidget*> Pieces = Canvas->GetAllChildren();
+		Pieces.RemoveAll([&Hud](const UWidget* Piece) { return Piece == Hud.GetLayer() || Piece == Hud.GetPages(); });
+		Pieces.Append(CastChecked<UCanvasPanel>(Hud.GetLayer()->GetRootWidget())->GetAllChildren());
+		for (auto* Panel : Pieces)
 		{
 			if (!Panel->IsVisible() || Panel->GetRenderOpacity() <= 0.f) { continue; }
 			const FSlateRect Rect = Panel->GetCachedGeometry().GetRenderBoundingRect();

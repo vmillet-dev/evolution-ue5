@@ -20,6 +20,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "Narrative/EvoNames.h"
 #include "UI/EvoObserveWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Debug/EvoInterfaceTests.h"
@@ -50,10 +51,10 @@ namespace EvoPhotoTests
 	/** The album inside the collection: whole pictures, words that are neither cut nor lost, sizes, files. */
 	static void CheckAlbum(const UEvoHUDWidget& HUD, const UEvoAlbumSubsystem& Album, const UEvoSimulation& Sim, const FString& Mode, const FString& First, const FString& Second, TFunctionRef<void(const FString&)> Fail)
 	{
-		const UEvoCollectionViewWidget* Collection = HUD.GetBook()->GetCollection();
+		const UEvoCollectionViewWidget* Collection = HUD.GetPages()->Make<UEvoBookWidget>()->GetCollection();
 		const UEvoAlbumViewWidget* View = Collection->GetAlbum();
 		const TArray<FEvoPhotoCard>& All = Album.GetPhotos();
-		if (!HUD.GetBook()->IsOpen() || !Collection->IsVisible() || !Collection->ShowsPhotos() || !View->IsVisible()) { Fail(TEXT("the album is not on the screen")); return; }
+		if (!HUD.GetPages()->Make<UEvoBookWidget>()->IsOpen() || !Collection->IsVisible() || !Collection->ShowsPhotos() || !View->IsVisible()) { Fail(TEXT("the album is not on the screen")); return; }
 		if (EvoFormer::Find(*Collection, TEXT("CasesPart"))->IsVisible()) { Fail(TEXT("the cases are still there")); }
 		auto Is = [View](const TCHAR* Name) { return EvoFormer::Find(*View, Name)->IsVisible(); };
 		auto Said = [View](const TCHAR* Name) { return Cast<UTextBlock>(EvoFormer::Find(*View, Name))->GetText().ToString(); };
@@ -223,7 +224,7 @@ namespace EvoPhotoTests
 		else if (Mode == TEXT("sheet"))
 		{
 			// The photographs of the animal on its sheet, in the order of its life, each with its picture.
-			const UEvoAnimalPageWidget* Sheet = HUD->GetAnimalPage();
+			const UEvoAnimalPageWidget* Sheet = HUD->GetPages()->Make<UEvoAnimalPageWidget>();
 			const TArray<int32>& Shots = Sheet->GetShots();
 			if (!Sheet->IsOpen() || Shots.Num() != FCString::Atoi(*First)) { Fail(FString::Printf(TEXT("%d photographs on the sheet, %s expected"), Sheet->IsOpen() ? Shots.Num() : -1, *First)); return false; }
 			for (int32 I = 0; I < Shots.Num(); ++I)

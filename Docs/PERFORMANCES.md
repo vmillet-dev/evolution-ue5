@@ -98,6 +98,7 @@ N animaux (2 000), C cellules (2 562), S espèces, F nourritures, G gènes, A an
 | **`UEvoPlanetTerrainComponent`** : couleurs | O(C) | 0,35 s | |
 | **`UEvoCellParticlesComponent`** : `Select` | O(C) | 0,3 s | |
 | **Interface** (`UEvoHUDWidget`, livre) | O(N + S + G) | 0,2 s, ou page ouverte | 0,3 ms par image avec 2 000 animaux, et 0,4 à 0,9 ms du fil de jeu (refonte, 12/2026) |
+| Construction du HUD, puis d’une page | pièces de l’écran | au départ, puis à la première ouverture | 1 074 pièces en 19 à 35 ms, au lieu de 4 929 en 62 à 66 ms avec toutes les pages. Une page : 12 ms en moyenne, 29 ms pour le livre (30/12/2026) |
 | **Pouvoirs, édition, relief** | O(C) ou O(C + N) | à l'action du joueur | |
 
 ## Ce qui bloque encore à ×100

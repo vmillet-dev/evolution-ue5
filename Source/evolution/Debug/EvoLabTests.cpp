@@ -18,6 +18,8 @@
 #include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoBookWidget.h"
+#include "UI/EvoPagesWidget.h"
 
 #if !UE_BUILD_SHIPPING
 namespace EvoLabTests
@@ -41,7 +43,7 @@ namespace EvoLabTests
 		if (Stage == TEXT("bookmarks"))
 		{
 			auto* Controller = Cast<AEvoPlayerController>(World->GetFirstPlayerController());
-			UEvoBookWidget* Book = Controller && Controller->GetHUDWidget() ? Controller->GetHUDWidget()->GetBook() : nullptr;
+			UEvoBookWidget* Book = Controller && Controller->GetHUDWidget() ? Controller->GetHUDWidget()->GetPages()->Make<UEvoBookWidget>() : nullptr;
 			const auto* Meal = Sim->GetEvents().FindByPredicate([](const FEvoEvent& Event) { return Event.Type == EEvoEventType::NewFood; });
 			Check(UEvoSimulationSubsystem::Get(Sim)->GetTimeSpeed() == EEvoTimeSpeed::VeryFast, TEXT("no forced pause at x100"));
 			// A new food is told in the chronicle, and its place can be seen from there.

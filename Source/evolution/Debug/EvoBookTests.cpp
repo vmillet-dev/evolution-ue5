@@ -35,6 +35,7 @@
 #include "UI/EvoResearchViewWidget.h"
 #include "UI/EvoTimeline.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/EvoPagesWidget.h"
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "HAL/IConsoleManager.h"
@@ -79,7 +80,7 @@ namespace EvoBookTests
 	/** Three ideas at most, each can be chosen, from as many limbs as possible, the strongest in the middle; a reason points at something that is there; asked twice, the same ones. */
 	static void CheckIdeas(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		UEvoIdeasPageWidget& Page = *Hud.GetIdeasPage();
+		UEvoIdeasPageWidget& Page = *Hud.GetPages()->Make<UEvoIdeasPageWidget>();
 		if (!Page.IsOpen()) { Why = TEXT("no idea on screen"); return; }
 		const uint32 Before = Sim.ComputeStateChecksum();
 		Page.RefreshNow();
@@ -121,7 +122,7 @@ namespace EvoBookTests
 
 	static void CheckOpened(const UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		UEvoOpenedPageWidget& Page = *Hud.GetOpenedPage();
+		UEvoOpenedPageWidget& Page = *Hud.GetPages()->Make<UEvoOpenedPageWidget>();
 		const TArray<FEvoResearchNode>& Nodes = Sim.GetResearchTree()->Nodes;
 		if (!Page.IsOpen() || !Nodes.IsValidIndex(Page.GetSubject())) { Why = TEXT("nothing says what has just opened"); return; }
 		const FEvoResearchNode& Node = Nodes[Page.GetSubject()];
@@ -134,7 +135,7 @@ namespace EvoBookTests
 	static void CheckAsked(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
 		UEvoNewsSubsystem* News = UEvoNewsSubsystem::Get(&Hud);
-		const FName Trait = Hud.GetOpenedPage()->GetWatched();
+		const FName Trait = Hud.GetPages()->Make<UEvoOpenedPageWidget>()->GetWatched();
 		if (!News || Trait.IsNone() || !News->IsWatched(Trait)) { Why = TEXT("nothing is watched"); return; }
 		Hud.ClosePages();
 		News->DismissLarge();
@@ -169,17 +170,17 @@ namespace EvoBookTests
 				if (bThis && Score >= Best) { Best = Score; Id = M.Id; }
 			}
 			if (Id == INDEX_NONE) { UE_LOG(LogEvolution, Error, TEXT("evo.Chronicle: no moment like that")); return; }
-			if (Args.IsValidIndex(1)) { Hud->ShowBook(EEvoBookPage::Chronicle); Hud->GetBook()->RunAction(TEXT("Filter"), Args[1] == TEXT("gestures") ? 1 : Args[1] == TEXT("history") ? 2 : Args[1] == TEXT("life") ? 3 : 0); }
+			if (Args.IsValidIndex(1)) { Hud->ShowBook(EEvoBookPage::Chronicle); Hud->GetPages()->Make<UEvoBookWidget>()->RunAction(TEXT("Filter"), Args[1] == TEXT("gestures") ? 1 : Args[1] == TEXT("history") ? 2 : Args[1] == TEXT("life") ? 3 : 0); }
 			Hud->ShowBook(EEvoBookPage::Chronicle, Id);
 		}));
 
 	/** The hills are the populations, the moments are in the order of time and each can be told, a card is as sure as the simulation says; reading changes nothing. */
 	static void CheckChronicle(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Chronicle) { Why = TEXT("the chronicle is not open"); return; }
-		const UEvoChronicleViewWidget& View = *Hud.GetBook()->GetChronicle();
+		if (!Hud.GetPages()->Make<UEvoBookWidget>()->IsOpen() || Hud.GetPages()->Make<UEvoBookWidget>()->GetPage() != EEvoBookPage::Chronicle) { Why = TEXT("the chronicle is not open"); return; }
+		const UEvoChronicleViewWidget& View = *Hud.GetPages()->Make<UEvoBookWidget>()->GetChronicle();
 		const uint32 Before = Sim.ComputeStateChecksum();
-		Hud.GetBook()->RefreshNow();
+		Hud.GetPages()->Make<UEvoBookWidget>()->RefreshNow();
 		const TArray<FEvoStoryMoment>& Moments = View.GetMoments();
 		float Told = 0.f;
 		for (const FEvoHill& Hill : View.GetHills()) { Told += Hill.Numbers.Last(); if (Hill.Numbers.Num() != UEvoChronicleViewWidget::HillSteps) { Why += TEXT("a hill without its steps; "); } }
@@ -266,8 +267,8 @@ namespace EvoBookTests
 	/** All the planets at once: the living of this one, those the others were kept with, each under the name of its planet; the firsts of all of them. */
 	static void CheckCollectionOfAll(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
-		UEvoCollectionViewWidget& View = *Hud.GetBook()->GetCollection();
+		if (!Hud.GetPages()->Make<UEvoBookWidget>()->IsOpen() || Hud.GetPages()->Make<UEvoBookWidget>()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
+		UEvoCollectionViewWidget& View = *Hud.GetPages()->Make<UEvoBookWidget>()->GetCollection();
 		UEvoPlanetSubsystem* Planets = UEvoPlanetSubsystem::Get(&Hud);
 		UEvoFaceSubsystem* Faces = UEvoFaceSubsystem::Get(&Hud);
 		if (!View.ShowsAll()) { Why = TEXT("it only shows this planet"); return; }
@@ -299,10 +300,10 @@ namespace EvoBookTests
 
 	static void CheckCollection(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		if (!Hud.GetBook()->IsOpen() || Hud.GetBook()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
-		UEvoCollectionViewWidget& View = *Hud.GetBook()->GetCollection();
+		if (!Hud.GetPages()->Make<UEvoBookWidget>()->IsOpen() || Hud.GetPages()->Make<UEvoBookWidget>()->GetPage() != EEvoBookPage::Collection) { Why = TEXT("the collection is not open"); return; }
+		UEvoCollectionViewWidget& View = *Hud.GetPages()->Make<UEvoBookWidget>()->GetCollection();
 		const uint32 Before = Sim.ComputeStateChecksum();
-		Hud.GetBook()->RefreshNow();
+		Hud.GetPages()->Make<UEvoBookWidget>()->RefreshNow();
 		int32 Blank = 0, Signs = 0;
 		for (int32 I = 0; I < View.GetCases().Num(); ++I)
 		{
@@ -323,7 +324,7 @@ namespace EvoBookTests
 		for (int32 P = 0; P < Pages; ++P)
 		{
 			View.ShowEntry(P);
-			Hud.GetBook()->RefreshNow();
+			Hud.GetPages()->Make<UEvoBookWidget>()->RefreshNow();
 			for (const UEvoCollectionViewWidget::FCase& Case : View.GetCases())
 			{
 				if (Case.Species != INDEX_NONE) { Seen.Add(Case.Species); }
@@ -331,7 +332,7 @@ namespace EvoBookTests
 			}
 		}
 		View.ShowEntry(Kept);
-		Hud.GetBook()->RefreshNow();
+		Hud.GetPages()->Make<UEvoBookWidget>()->RefreshNow();
 		if (Seen.Num() != Sim.GetAllSpecies().Num() || TSet<int32>(Seen).Num() != Seen.Num()) { Why += FString::Printf(TEXT("%d cases for %d species; "), Seen.Num(), Sim.GetAllSpecies().Num()); }
 		for (int32 I = 1; I < Seen.Num(); ++I)
 		{
@@ -392,11 +393,11 @@ namespace EvoBookTests
 	/** The page names the planet as everyone else would, says the numbers of the simulation, compares games of this very planet; reading changes nothing. */
 	static void CheckPlanet(UEvoSimulation& Sim, UEvoHUDWidget& Hud, FString& Why)
 	{
-		if (!Hud.GetBook()->ShowsPlanet()) { Why = TEXT("the page of the planet is not open"); return; }
-		const UEvoPlanetViewWidget& View = *Hud.GetBook()->GetPlanetView();
+		if (!Hud.GetPages()->Make<UEvoBookWidget>()->ShowsPlanet()) { Why = TEXT("the page of the planet is not open"); return; }
+		const UEvoPlanetViewWidget& View = *Hud.GetPages()->Make<UEvoBookWidget>()->GetPlanetView();
 		const uint32 Before = Sim.ComputeStateChecksum();
 		if (UEvoCensusSubsystem* Census = UEvoCensusSubsystem::Get(&Hud)) { Census->Recount(); }
-		Hud.GetBook()->RefreshNow();
+		Hud.GetPages()->Make<UEvoBookWidget>()->RefreshNow();
 		const FString Name = Said(View, TEXT("NameText"));
 		if (Name.IsEmpty() || Name != EvoNames::OfPlanet(Sim.GetSeed(), Sim.GetSetup().World, Sim.GetSetup().GetPrint()).ToString()) { Why += FString::Printf(TEXT("the planet is called \"%s\"; "), *Name); }
 		if (Said(View, TEXT("Count1")) != FText::AsNumber(Sim.GetLivingSpeciesCount(1)).ToString() || Said(View, TEXT("Count2")) != FText::AsNumber(Sim.GetTotalPopulation()).ToString())
@@ -475,7 +476,7 @@ namespace EvoBookTests
 		if (!Camera) { Why = TEXT("no camera"); return; }
 		const AEvoOrbitCameraPawn::FPlace Here = Camera->GetPlace();
 		if (What == TEXT("keep")) { Kept = Here; return; }
-		if (What == TEXT("far")) { if (FMath::Abs(Here.Altitude - Hud.GetBook()->GetPlanetView()->WholeAltitude) > 0.1f) { Why = FString::Printf(TEXT("the camera is at %.2f"), Here.Altitude); } return; }
+		if (What == TEXT("far")) { if (FMath::Abs(Here.Altitude - Hud.GetPages()->Make<UEvoBookWidget>()->GetPlanetView()->WholeAltitude) > 0.1f) { Why = FString::Printf(TEXT("the camera is at %.2f"), Here.Altitude); } return; }
 		const float Turned = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(Here.Orientation.GetAxisX() | Kept.Orientation.GetAxisX()), -1.f, 1.f)));
 		if (Here.Followed != Kept.Followed || FMath::Abs(Here.TargetAltitude - Kept.TargetAltitude) > 0.02f * Kept.TargetAltitude || (Kept.Followed == INDEX_NONE && Turned > 3.f))
 		{
@@ -508,14 +509,14 @@ namespace EvoBookTests
 		else if (Mode == TEXT("planet")) { CheckPlanet(*Sim, Hud, Why); }
 		else if (Mode == TEXT("planetnames")) { CheckNames(Why); }
 		else if (Mode == TEXT("whole")) { CheckWhole(Args.IsValidIndex(1) ? Args[1] : FString(), Hud, Why); }
-		else if (Mode == TEXT("answered")) { if (!Hud.GetBook()->ShowsPlanet() || Hud.GetBook()->GetPlanetView()->GetAnswer().IsEmpty()) { Why = TEXT("no answer"); } }
+		else if (Mode == TEXT("answered")) { if (!Hud.GetPages()->Make<UEvoBookWidget>()->ShowsPlanet() || Hud.GetPages()->Make<UEvoBookWidget>()->GetPlanetView()->GetAnswer().IsEmpty()) { Why = TEXT("no answer"); } }
 		else if (Mode == TEXT("pictures")) { CheckPictures(Args.IsValidIndex(1) ? Args[1] : FString(), Hud, Why); }
 		else if (Mode == TEXT("book"))
 		{
 			const FString Tab = Args.IsValidIndex(1) ? Args[1] : FString();
 			const TCHAR* const Names[] = { TEXT("research"), TEXT("chronicle"), TEXT("collection"), TEXT("planet") };
-			if (!Hud.GetBook()->IsOpen()) { Why = TEXT("the book is closed"); }
-			else if (!Tab.IsEmpty() && Tab != Names[static_cast<int32>(Hud.GetBook()->GetPage())]) { Why = FString::Printf(TEXT("it is open at %s"), Names[static_cast<int32>(Hud.GetBook()->GetPage())]); }
+			if (!Hud.GetPages()->Make<UEvoBookWidget>()->IsOpen()) { Why = TEXT("the book is closed"); }
+			else if (!Tab.IsEmpty() && Tab != Names[static_cast<int32>(Hud.GetPages()->Make<UEvoBookWidget>()->GetPage())]) { Why = FString::Printf(TEXT("it is open at %s"), Names[static_cast<int32>(Hud.GetPages()->Make<UEvoBookWidget>()->GetPage())]); }
 		}
 		else { return false; }
 		return true;

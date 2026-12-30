@@ -3,6 +3,7 @@
 #include "UI/EvoComparisonPageWidget.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
+#include "UI/EvoPagesWidget.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
@@ -106,7 +107,7 @@ void UEvoComparisonPageWidget::Refresh()
 	SetShown(EmptyPart, !bReady);
 	SetShown(Cover, bReady);
 	const AEvoPlayerController* Controller = GetEvoController();
-	SetShown(BackButton ? BackButton->GetParent() : nullptr, Controller && Controller->GetHUDWidget() && Controller->GetHUDWidget()->HasWayBack());
+	SetShown(BackButton ? BackButton->GetParent() : nullptr, Controller && Controller->GetHUDWidget() && Controller->GetHUDWidget()->GetPages()->HasWayBack());
 	if (bReady) { ReadPair(); TakePictures(); }
 	else { ReadOffer(); }
 }
