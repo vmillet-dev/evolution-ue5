@@ -1,6 +1,7 @@
 // Evolution — reading of a place.
 
 #include "UI/EvoPlaceCardWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoPlaceReading.h"
@@ -15,12 +16,11 @@
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 
-void UEvoPlaceCardWidget::NativeOnInitialized()
+void UEvoPlaceCardWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(GaugePart, 3, GaugeRows);
-	EvoRows::Collect(FoodPart, 4, FoodRows);
-	EvoRows::Collect(PortraitPart, 5, Portraits);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, GaugePart), 3, GaugeRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FoodPart), 4, FoodRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PortraitPart), 5, Portraits);
 }
 
 void UEvoPlaceCardWidget::NativeConstruct()

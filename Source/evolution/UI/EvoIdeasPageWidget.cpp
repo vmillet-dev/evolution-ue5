@@ -1,6 +1,7 @@
 // Evolution — three ideas for this planet, today.
 
 #include "UI/EvoIdeasPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
@@ -19,10 +20,9 @@
 
 #define LOCTEXT_NAMESPACE "EvoResearchWords"
 
-void UEvoIdeasPageWidget::NativeOnInitialized()
+void UEvoIdeasPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(CardPart, 3, CardRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, CardPart), 3, CardRows);
 }
 
 void UEvoIdeasPageWidget::NativeConstruct()

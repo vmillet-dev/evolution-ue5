@@ -46,6 +46,7 @@ qu’un test y a touché.
 | Un outil, un prodige, un objectif, la recherche | `Gameplay` et `Interface.Outils` |
 | Une donnée enregistrée | `Sauvegardes` et `Regression` |
 | Un écran | `Interface` |
+| Un Widget Blueprint, ses rangées, sa classe | `Interface.Gabarits` (secondes), puis `Interface.MiseEnPage` |
 | Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps` |
 | Avant de livrer | Le groupe **Evolution** entier, puis les tests longs |
 

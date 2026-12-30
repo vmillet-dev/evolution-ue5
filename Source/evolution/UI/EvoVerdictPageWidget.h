@@ -54,7 +54,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Verdict", meta = (ClampMin = "0", ClampMax = "1")) float Evening = 0.62f;
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Cull, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bParentEnabled) const override;

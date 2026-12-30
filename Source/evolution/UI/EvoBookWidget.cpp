@@ -1,6 +1,7 @@
 // Evolution — the book of the planet: its tabs.
 
 #include "UI/EvoBookWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoChronicleViewWidget.h"
 #include "UI/EvoCollectionViewWidget.h"
@@ -13,10 +14,9 @@
 
 #define LOCTEXT_NAMESPACE "EvoBook"
 
-void UEvoBookWidget::NativeOnInitialized()
+void UEvoBookWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(TabBar, 4, TabRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, TabBar), 4, TabRows);
 }
 
 void UEvoBookWidget::NativeConstruct()

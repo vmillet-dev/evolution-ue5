@@ -1,6 +1,7 @@
 // Evolution — the collection.
 
 #include "UI/EvoCollectionViewWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoAlbumViewWidget.h"
@@ -38,13 +39,12 @@ namespace EvoCollectionLayout
 	constexpr int32 DiscsPerRow = 7;
 }
 
-void UEvoCollectionViewWidget::NativeOnInitialized()
+void UEvoCollectionViewWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(CasesPart, 14, CaseRows);
-	EvoRows::Collect(SidePart, 6, HeroRows);
-	EvoRows::Collect(SidePart, 28, FirstRows);
-	EvoRows::Collect(WherePart, 3, WhereRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, CasesPart), 14, CaseRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, SidePart), 6, HeroRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, SidePart), 28, FirstRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, WherePart), 3, WhereRows);
 }
 
 void UEvoCollectionViewWidget::NativeConstruct()

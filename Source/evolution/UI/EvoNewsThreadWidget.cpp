@@ -9,6 +9,7 @@
 #include "UI/Kit/EvoStyled.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 
@@ -85,6 +86,12 @@ bool UEvoNewsThreadWidget::ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip
 	OutTip.Body = LOCTEXT("LastMinute", "Over the last minute of the planet.");
 	OutAnchor = LinePart->GetCachedGeometry();
 	return true;
+}
+
+double UEvoNewsThreadWidget::GetWidth() const
+{
+	const USizeBox* Box = Cards.IsEmpty() ? nullptr : Cast<USizeBox>(Cards[0]->GetRootWidget());
+	return FMath::Max(Box ? double(Box->GetWidthOverride()) : 0., GetDesiredSize().X);
 }
 
 void UEvoNewsThreadWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)

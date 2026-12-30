@@ -1,6 +1,7 @@
 // Evolution — the end of a challenge.
 
 #include "UI/EvoVerdictPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/Kit/EvoPane.h"
 #include "UI/EvoHUDWidget.h"
@@ -23,10 +24,9 @@
 
 #define LOCTEXT_NAMESPACE "EvoEnd"
 
-void UEvoVerdictPageWidget::NativeOnInitialized()
+void UEvoVerdictPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(PointPart, 4, PointRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PointPart), 4, PointRows);
 }
 
 void UEvoVerdictPageWidget::NativeConstruct()

@@ -1,6 +1,7 @@
 // Evolution — a new planet, before its first day.
 
 #include "UI/EvoNewWorldPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoGameTell.h"
@@ -48,10 +49,9 @@ namespace EvoNewWorld
 	static float Notch(float Value) { return FMath::RoundToFloat(FMath::Clamp(Value, 0.f, 1.f) * 100.f) / 100.f; }
 }
 
-void UEvoNewWorldPageWidget::NativeOnInitialized()
+void UEvoNewWorldPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(TilePart, 7, TileRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, TilePart), 7, TileRows);
 }
 
 void UEvoNewWorldPageWidget::NativeConstruct()

@@ -51,7 +51,7 @@ public:
 	static constexpr int32 MaxThumbs = 24;
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;

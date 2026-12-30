@@ -1,6 +1,7 @@
 // Evolution — card of an animal.
 
 #include "UI/EvoAnimalCardWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "Narrative/EvoNames.h"
@@ -15,11 +16,10 @@
 
 #define LOCTEXT_NAMESPACE "EvoFind"
 
-void UEvoAnimalCardWidget::NativeOnInitialized()
+void UEvoAnimalCardWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(NeedPart, 3, NeedRows);
-	EvoRows::Collect(KinPart, 3, KinRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, NeedPart), 3, NeedRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, KinPart), 3, KinRows);
 }
 
 void UEvoAnimalCardWidget::NativeConstruct()

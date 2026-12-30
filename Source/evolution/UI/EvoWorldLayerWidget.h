@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/EvoUserWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "EvoWorldLayerWidget.generated.h"
 
 class UEvoAimWidget;
@@ -38,6 +39,9 @@ struct FEvoLayerState
 	TArray<FBox2D> Edges;
 	/** Those a card must not cover. */
 	TArray<FBox2D> Kept;
+	/** Highest pixel of the bottom line, and of the trays that open above it: the cards leave them their place, open or not. */
+	double LineTop = 0.;
+	double TrayTop = 0.;
 	/** Advice or answer above the bottom line, and the thread of the news. */
 	FBox2D Words = FBox2D(ForceInit);
 	FBox2D Thread = FBox2D(ForceInit);
@@ -68,8 +72,8 @@ public:
 	bool ReadWorld(const FVector2D& Mouse, bool bOnWorld, FEvoTip& OutTip, FGeometry& OutAnchor);
 	/** What ReadWorld found last: the same thing keeps its number while it moves. */
 	FIntVector GetHot() const { return FIntVector(HotAnimal, HotHerd, HotNews); }
-	/** Room the year ahead takes on the right (0: not shown). */
-	float GetYearWidth() const;
+	/** Left edge of the year ahead, in the pixels of the HUD. Unset: not shown. */
+	TOptional<double> GetYearLeft() const;
 
 	const UEvoMarksWidget* GetMarks() const { return Marks; }
 	const UEvoMarksWidget* GetSigns() const { return Signs; }
@@ -86,6 +90,8 @@ public:
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override { return ReadAnyTip(ScreenPoint, OutTip, OutAnchor); }
 
 protected:
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 
 	/** Ring, thread and card of the tool in hand, or the axis of the planet. */
@@ -93,6 +99,8 @@ protected:
 	/** Ring at the feet of the animal met, thread and card; closes them when it dies or is out of sight. */
 	void UpdateAnimal(const FEvoProjector& View, float InDeltaTime, TArray<FEvoAimLine>& Lines);
 	void UpdateMarks(const FEvoProjector& View, float InDeltaTime);
+	/** The way to the largest herd out of sight, on the side it stands. */
+	void PlaceEdgeCard();
 	/** The news planted where they happened, and the way of those who moved on. */
 	void UpdateSigns(const FEvoProjector& View, TArray<FEvoAimLine>& Lines);
 	/** Circle under the mouse, thread and card of the place it is on. */
@@ -131,9 +139,12 @@ protected:
 
 	/** Marks with a portrait at the same time, the largest herds first; the others are dots. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "1")) int32 MaxMarks = 14;
+	/** Where the stakes of a tool that holds the whole planet are told: its card has no zone to stand beside. From the right and from the top of the screen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface") FVector2D GlobalStakesPlace = FVector2D(48., 190.);
 
 private:
 	FEvoLayerState State;
+	FEvoRestingPlaces Rest;
 	/** Stakes told by the card (AEvoPlayerController::GetStakesSerial). */
 	int32 ToldStakes = INDEX_NONE;
 	/** Rings on the ground, worked out when the zone changes: only their place on the screen follows the camera. */

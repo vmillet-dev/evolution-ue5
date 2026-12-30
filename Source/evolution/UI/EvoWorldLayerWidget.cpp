@@ -32,6 +32,19 @@
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
+void UEvoWorldLayerWidget::DeclareLayout(FEvoLayoutReader& Layout)
+{
+	Layout.OnCanvas({ GET_MEMBER_NAME_CHECKED(ThisClass, AnimalCard), GET_MEMBER_NAME_CHECKED(ThisClass, StakesCard), GET_MEMBER_NAME_CHECKED(ThisClass, LabCard),
+		GET_MEMBER_NAME_CHECKED(ThisClass, PlaceCard), GET_MEMBER_NAME_CHECKED(ThisClass, EdgeCard), GET_MEMBER_NAME_CHECKED(ThisClass, YearCard),
+		GET_MEMBER_NAME_CHECKED(ThisClass, AxisHandle), GET_MEMBER_NAME_CHECKED(ThisClass, AxisPill) });
+}
+
+void UEvoWorldLayerWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	Rest.Read({ EdgeCard, YearCard });
+}
+
 void UEvoWorldLayerWidget::NativeConstruct()
 {
 	AxisHandle->OnDragged.AddUniqueDynamic(this, &ThisClass::HandleAxis);
@@ -42,7 +55,15 @@ void UEvoWorldLayerWidget::NativeConstruct()
 
 int32 UEvoWorldLayerWidget::GetHerdAt(const FVector2D& Mouse) const { return Marks->GetHerdAt(Mouse); }
 int32 UEvoWorldLayerWidget::GetNewsAt(const FVector2D& Mouse) const { return Signs->GetHerdAt(Mouse); }
-float UEvoWorldLayerWidget::GetYearWidth() const { return YearCard->HasAppeared() ? float(YearCard->GetDesiredSize().X) : 0.f; }
+
+TOptional<double> UEvoWorldLayerWidget::GetYearLeft() const
+{
+	if (!YearCard->HasAppeared())
+	{
+		return {};
+	}
+	return GetCachedGeometry().GetLocalSize().X + Rest.Of(YearCard).X - YearCard->GetDesiredSize().X;
+}
 
 void UEvoWorldLayerWidget::Update(FEvoLayerState&& InState, float InDeltaTime)
 {
@@ -69,7 +90,7 @@ bool UEvoWorldLayerWidget::LocateGround(const FEvoProjector& View, const FVector
 	const AEvoPlanet* Planet = GetEvoController()->GetPlanet();
 	const FVector World = Planet->GetActorTransform().TransformPosition(FVector(Direction) * Planet->GetGroundOrWaterRadius(FVector(Direction), GetSimulation()->GetGrid().FindNearestCell(Direction, Cell)));
 	// On the very rim of the planet a place is seen from its side: it counts as hidden.
-	const FBox2D Room(FVector2D(12., 96.), FVector2D(View.GetSize().X - 12., View.GetSize().Y - 124. - 114. - 8.));
+	const FBox2D Room(FVector2D(12., 96.), FVector2D(View.GetSize().X - 12., State.TrayTop - 8.));
 	if (((World - Planet->GetPlanetCenter()).GetSafeNormal() | (View.GetCamera() - World).GetSafeNormal()) <= 0.08 || !View.Project(World, Out) || !Room.IsInside(Out)) { return false; }
 	const FBox2D Whole(Out - FVector2D(44., 108.), Out + FVector2D(44., 4.));
 	return !Edges.ContainsByPredicate([&Whole](const FBox2D& Edge) { return Edge.Intersect(Whole); });
@@ -223,7 +244,7 @@ void UEvoWorldLayerWidget::PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone,
 	auto Lowest = [&](double X)
 	{
 		const bool bOverWords = Said.bIsValid && X < Said.Max.X + 12. && X + Size.X > Said.Min.X - 12.;
-		return FMath::Max(Top, FMath::Min(Screen.Y - 124. - 114. - 16., bOverWords ? Said.Min.Y - 12. : Screen.Y) - Size.Y);
+		return FMath::Max(Top, FMath::Min(State.TrayTop - 16., bOverWords ? Said.Min.Y - 12. : Screen.Y) - Size.Y);
 	};
 	// What is already there keeps its place: this card goes above or under it, or to the other side.
 	TArray<FBox2D> Kept;
@@ -257,10 +278,9 @@ void UEvoWorldLayerWidget::PlaceBeside(UEvoUserWidget* Card, const FBox2D& Zone,
 	if (bNew) { bCardOnLeft = false; }
 	if (!Fits(bCardOnLeft, bCardOnLeft ? Left : Right) && Fits(!bCardOnLeft, bCardOnLeft ? Right : Left)) { bCardOnLeft = !bCardOnLeft; }
 	const FVector2D Wanted = bCardOnLeft ? Left : Right;
-	auto* Frame = CastChecked<UCanvasPanelSlot>(Card->Slot);
 	// It follows the zone without jumping from cell to cell; it appears where it must be.
-	const FVector2D Place = bNew ? Wanted : FMath::Vector2DInterpTo(Frame->GetPosition(), Wanted, InDeltaTime, 14.f);
-	Frame->SetPosition(Place);
+	const FVector2D Place = bNew ? Wanted : FMath::Vector2DInterpTo(EvoCanvas::GetPlace(Card), Wanted, InDeltaTime, 14.f);
+	EvoCanvas::Move(Card, Place);
 	const FLinearColor Ink = UEvoUIStyle::WithAlpha(UEvoUIStyle::Get().Ivory, Card->GetRenderOpacity());
 	if (Body)
 	{
@@ -339,11 +359,11 @@ void UEvoWorldLayerWidget::DrawAxis(const FEvoProjector& View, TArray<FEvoAimLin
 	const bool bReach = End.X > 40. && End.X < Screen.X - 40. && End.Y > 40. && End.Y < Screen.Y - 300.;
 	ShowAs(AxisHandle, bReach, ESlateVisibility::Visible);
 	ShowAs(AxisPill, bReach, ESlateVisibility::HitTestInvisible);
-	CastChecked<UCanvasPanelSlot>(AxisHandle->Slot)->SetPosition(End);
+	EvoCanvas::Move(AxisHandle, End);
 	SetText(AxisText, EvoPowerWords::Degrees(Tilt));
 	// On the side where there is room before the year ahead.
-	const double Wide = AxisPill->GetDesiredSize().X, Free = Screen.X - 48. - YearCard->GetDesiredSize().X - 16.;
-	CastChecked<UCanvasPanelSlot>(AxisPill->Slot)->SetPosition(End + FVector2D(End.X + 34. + Wide <= Free ? 34. : -34. - Wide, 20.));
+	const double Wide = AxisPill->GetDesiredSize().X, Free = GetYearLeft().Get(Screen.X) - 16.;
+	EvoCanvas::Move(AxisPill, End + FVector2D(End.X + 34. + Wide <= Free ? 34. : -34. - Wide, 20.));
 }
 
 void UEvoWorldLayerWidget::HandleAxis(FVector2D ScreenPoint)
@@ -414,7 +434,7 @@ void UEvoWorldLayerWidget::UpdateAim(const FEvoProjector& View, float InDeltaTim
 	if (bGlobal && bTells)
 	{
 		// No zone to stand beside: always at the right, above the small planet.
-		CastChecked<UCanvasPanelSlot>(StakesCard->Slot)->SetPosition(FVector2D(View.GetSize().X - 48. - StakesCard->GetDesiredSize().X, 190.));
+		EvoCanvas::Move(StakesCard, FVector2D(View.GetSize().X - GlobalStakesPlace.X - StakesCard->GetDesiredSize().X, GlobalStakesPlace.Y));
 	}
 }
 
@@ -462,7 +482,7 @@ void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDelta
 	const FVector2D Screen = View.GetSize();
 	FVector2D Body = FVector2D::ZeroVector, Top;
 	const bool bFront = View.IsReady() && (Up | (View.GetCamera() - Met.Feet)) > 0. && View.Project(Met.Feet + Up * Met.Middle, Body) && View.Project(Met.Feet + Up * (2. * Met.Middle), Top);
-	const bool bInside = bFront && Body.X > 0. && Body.X < Screen.X && Body.Y > 0. && Body.Y < Screen.Y - 124.;
+	const bool bInside = bFront && Body.X > 0. && Body.X < Screen.X && Body.Y > 0. && Body.Y < State.LineTop;
 	// On the way to it, the card waits for the camera to arrive.
 	const AEvoOrbitCameraPawn* Camera = Controller->GetCameraPawn();
 	Met.bSeen |= bInside && !(Camera && Camera->IsFlying());
@@ -496,7 +516,7 @@ void UEvoWorldLayerWidget::UpdateAnimal(const FEvoProjector& View, float InDelta
 	if (!AnimalCard->IsVisible()) { return; }
 	if (!bInside)
 	{
-		Body = FVector2D(FMath::Clamp(Body.X, 0., Screen.X), FMath::Clamp(Body.Y, 0., Screen.Y - 124.));
+		Body = FVector2D(FMath::Clamp(Body.X, 0., Screen.X), FMath::Clamp(Body.Y, 0., State.LineTop));
 		PlaceBeside(AnimalCard, FBox2D(Body, Body), Screen, InDeltaTime, Lines, &Body);
 		return;
 	}
@@ -583,17 +603,33 @@ void UEvoWorldLayerWidget::UpdateMarks(const FEvoProjector& View, float InDeltaT
 			const FVector Way = Globe.TransformVectorNoScale(FVector(Herds[EdgeHerd].Middle));
 			const double Aside = Way | FRotationMatrix(Controller->PlayerCameraManager->GetCameraRotation()).GetUnitAxis(EAxis::Y);
 			if (FMath::Abs(Aside) > 0.15 || !EdgeCard->HasAppeared()) { bEdgeLeft = Aside < 0.; }
-			auto* Frame = CastChecked<UCanvasPanelSlot>(EdgeCard->Slot);
-			Frame->SetAnchors(FAnchors(bEdgeLeft ? 0.f : 1.f, 0.f));
-			Frame->SetAlignment(FVector2D(bEdgeLeft ? 0. : 1., 0.));
-			// On the right, above the news.
-			const FBox2D& Thread = State.Thread;
-			const bool bNews = !bEdgeLeft && Thread.bIsValid && Thread.GetSize().Y > 1.;
-			Frame->SetPosition(FVector2D(bEdgeLeft ? 56. : -56., bNews ? Thread.Min.Y - 12. - EdgeCard->GetDesiredSize().Y : 420.));
+			PlaceEdgeCard();
 		}
 	}
 	EdgeCard->Tell(State.Species, Hidden, bBehind, bEdgeLeft);
 	Marks->SetMarks(State.Species, MoveTemp(List), MoveTemp(Dots), MoveTemp(Kept));
+}
+
+void UEvoWorldLayerWidget::PlaceEdgeCard()
+{
+	// The designer has put it on the right edge; on the left, it stands as far from the other one.
+	FVector2D Place = Rest.Of(EdgeCard);
+	if (UCanvasPanelSlot* Frame = Cast<UCanvasPanelSlot>(EdgeCard->Slot))
+	{
+		Frame->SetAnchors(FAnchors(bEdgeLeft ? 0.f : 1.f, 0.f));
+		Frame->SetAlignment(FVector2D(bEdgeLeft ? 0. : 1., 0.));
+	}
+	const FBox2D& Thread = State.Thread;
+	if (bEdgeLeft)
+	{
+		Place.X = -Place.X;
+	}
+	else if (Thread.bIsValid && Thread.GetSize().Y > 1.)
+	{
+		// Above the news.
+		Place.Y = Thread.Min.Y - 12. - EdgeCard->GetDesiredSize().Y;
+	}
+	EvoCanvas::Move(EdgeCard, Place);
 }
 
 // ------------------------------------------------------------------------------------------------ Places and news

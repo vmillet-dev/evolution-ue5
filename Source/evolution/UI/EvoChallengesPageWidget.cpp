@@ -1,6 +1,7 @@
 // Evolution — the challenges.
 
 #include "UI/EvoChallengesPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoGameTell.h"
 #include "UI/EvoGlobeDisc.h"
@@ -22,10 +23,9 @@
 
 // ------------------------------------------------------------------------------------------------ A poster
 
-void UEvoChallengeCardWidget::NativeOnInitialized()
+void UEvoChallengeCardWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(RootCanvas, 3, FactRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, RootCanvas), 3, FactRows);
 }
 
 void UEvoChallengeCardWidget::NativeConstruct()

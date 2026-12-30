@@ -30,7 +30,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interface", meta = (ClampMin = "0")) float Delay = 0.4f;
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	void Explain(const FEvoTip& Tip);
 

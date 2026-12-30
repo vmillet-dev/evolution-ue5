@@ -1,6 +1,7 @@
 // Evolution — the album.
 
 #include "UI/EvoAlbumViewWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
@@ -31,10 +32,9 @@ namespace EvoAlbumLayout
 	constexpr float Arrows = 104.f, High = 118.f, Orders = 94.f;
 }
 
-void UEvoAlbumViewWidget::NativeOnInitialized()
+void UEvoAlbumViewWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(ListPart, 24, PhotoRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, ListPart), 24, PhotoRows);
 }
 
 void UEvoAlbumViewWidget::NativeConstruct()

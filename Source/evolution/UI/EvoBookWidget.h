@@ -62,7 +62,7 @@ public:
 	void RunAction(FName Command, int32 Value);
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	virtual void OnClosed() override;

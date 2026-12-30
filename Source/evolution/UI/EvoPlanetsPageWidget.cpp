@@ -2,6 +2,7 @@
 
 #include "UI/EvoPlanetsPageWidget.h"
 #include "UI/Kit/EvoPane.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "Core/EvoOptions.h"
 #include "UI/EvoFaceSubsystem.h"
@@ -33,10 +34,9 @@ namespace EvoPlanetsWords
 
 // ------------------------------------------------------------------------------------------------ One planet
 
-void UEvoPlanetTileWidget::NativeOnInitialized()
+void UEvoPlanetTileWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(PortraitPart, 5, Portraits);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PortraitPart), 5, Portraits);
 }
 
 void UEvoPlanetTileWidget::Show(uint32 InPlanet, bool bInChosen, bool bInNaming)
@@ -112,11 +112,16 @@ TArray<FName> UEvoPlanetsPageWidget::GetSigns()
 	return { TEXT("Young"), TEXT("Research"), TEXT("Night"), TEXT("Wings"), TEXT("Play"), TEXT("Hourglass"), TEXT("Star"), TEXT("Sun"), TEXT("Sea"), TEXT("Undo"), TEXT("Heart"), TEXT("Globe") };
 }
 
+void UEvoPlanetsPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
+{
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, LineArea), MaxMarks, MarkRows);
+	// At least one place for a planet, wherever the designer puts it.
+	Layout.Rows(NAME_None, 1, TileWidgets);
+}
+
 void UEvoPlanetsPageWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	EvoRows::Collect(LineArea, MaxMarks, MarkRows);
-	EvoRows::Find(WidgetTree->RootWidget, TileWidgets);
 	Tiles = TileWidgets.Num();
 }
 

@@ -1,6 +1,7 @@
 // Evolution — page of a species.
 
 #include "UI/EvoSpeciesPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoAnimalPageWidget.h"
 #include "UI/EvoCensusSubsystem.h"
@@ -35,14 +36,13 @@
 
 #define LOCTEXT_NAMESPACE "EvoSpecies"
 
-void UEvoSpeciesPageWidget::NativeOnInitialized()
+void UEvoSpeciesPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(WordPart, 3, WeightRows);
-	EvoRows::Collect(WordPart, 3, MealRows);
-	EvoRows::Collect(WordPart, 3, ChangeRows);
-	EvoRows::Collect(FactPart, 7, FactRows);
-	EvoRows::Collect(HeroList, 6, HeroRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, WordPart), 3, WeightRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, WordPart), 3, MealRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, WordPart), 3, ChangeRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FactPart), 7, FactRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, HeroList), 6, HeroRows);
 }
 
 bool UEvoSpeciesPageWidget::bNumbers = false;

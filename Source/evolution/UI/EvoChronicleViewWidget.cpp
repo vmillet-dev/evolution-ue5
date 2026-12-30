@@ -1,6 +1,7 @@
 // Evolution — the chronicle.
 
 #include "UI/EvoChronicleViewWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoFigure.h"
@@ -34,12 +35,11 @@ namespace EvoChronicleLayout
 
 using EvoChronicleLayout::Numbered;
 
-void UEvoChronicleViewWidget::NativeOnInitialized()
+void UEvoChronicleViewWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(StoryPart, 9, CardRows);
-	EvoRows::Collect(FacePart, 48, Faces);
-	EvoRows::Collect(FilterList, 4, FilterPicks);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, StoryPart), 9, CardRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FacePart), 48, Faces);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FilterList), 4, FilterPicks);
 }
 
 void UEvoChronicleViewWidget::NativeConstruct()

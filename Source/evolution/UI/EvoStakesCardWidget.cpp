@@ -1,6 +1,7 @@
 // Evolution — card of what is at stake.
 
 #include "UI/EvoStakesCardWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
@@ -10,10 +11,9 @@
 
 #define LOCTEXT_NAMESPACE "EvoTray"
 
-void UEvoStakesCardWidget::NativeOnInitialized()
+void UEvoStakesCardWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(GroupPart, 3, GroupRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, GroupPart), 3, GroupRows);
 }
 
 void UEvoStakesCardWidget::NativeConstruct()

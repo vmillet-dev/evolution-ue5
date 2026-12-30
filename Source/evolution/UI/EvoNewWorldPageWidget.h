@@ -75,7 +75,7 @@ public:
 	virtual bool GoBack() override;
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;

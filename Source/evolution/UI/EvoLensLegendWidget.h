@@ -40,7 +40,7 @@ public:
 	int32 GetRows() const { return Rows; }
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	UFUNCTION() void HandleClose();

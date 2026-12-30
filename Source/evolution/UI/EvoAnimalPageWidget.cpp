@@ -1,6 +1,7 @@
 // Evolution — sheet of an animal.
 
 #include "UI/EvoAnimalPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "Save/EvoAlbum.h"
 #include "UI/EvoObserveWidget.h"
@@ -34,22 +35,21 @@
 
 #define LOCTEXT_NAMESPACE "EvoAnimal"
 
-void UEvoAnimalPageWidget::NativeOnInitialized()
+void UEvoAnimalPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(TabBar, 4, TabRows);
-	EvoRows::Collect(NeedPart, 3, NeedRows);
-	EvoRows::Collect(ShotsPart, 3, ShotRows);
-	EvoRows::Collect(NearPart, 5, NearRows);
-	EvoRows::Collect(BodyPart, 5, SkillRows);
-	EvoRows::Collect(BodyPart, 3, AssetRows);
-	EvoRows::Collect(OriginWords, 3, OriginRows);
-	EvoRows::Collect(FamilyPart, 16, KinRows);
-	EvoRows::Collect(PlacePart, 3, FactorRows);
-	EvoRows::Collect(PlacePart, 6, LandRows);
-	EvoRows::Collect(PlacePart, 3, FoodRows);
-	EvoRows::Collect(TabArea, 4, Tabs);
-	EvoRows::Collect(OriginBars, 3, OriginSlices);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, TabBar), 4, TabRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, NeedPart), 3, NeedRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, ShotsPart), 3, ShotRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, NearPart), 5, NearRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, BodyPart), 5, SkillRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, BodyPart), 3, AssetRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, OriginWords), 3, OriginRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FamilyPart), 16, KinRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PlacePart), 3, FactorRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PlacePart), 6, LandRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PlacePart), 3, FoodRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, TabArea), 4, Tabs);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, OriginBars), 3, OriginSlices);
 }
 
 bool UEvoAnimalPageWidget::bNumbers = false;
@@ -660,7 +660,7 @@ void UEvoAnimalPageWidget::ReadPlaces(const FSubject& One)
 		{
 			Disc->ShowCreature(Creature);
 			const float Width = float(Track->GetCachedGeometry().GetLocalSize().X);
-			if (auto* Frame = Cast<UCanvasPanelSlot>(Disc->Slot); Frame && Width > 1.f) { Frame->SetPosition(FVector2D(Cast<UCanvasPanelSlot>(Track->Slot)->GetPosition().X + Place(Fit.Value) * Width, Frame->GetPosition().Y)); }
+			if (auto* Frame = Cast<UCanvasPanelSlot>(Disc->Slot); Frame && Width > 1.f) { Frame->SetPosition(FVector2D(EvoCanvas::GetPlace(Track).X + Place(Fit.Value) * Width, Frame->GetPosition().Y)); }
 		}
 		++Shown;
 	}

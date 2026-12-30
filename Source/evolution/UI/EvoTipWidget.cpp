@@ -1,14 +1,14 @@
 // Evolution — card of explanation.
 
 #include "UI/EvoTipWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/TextBlock.h"
 
-void UEvoTipWidget::NativeOnInitialized()
+void UEvoTipWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(KeyPart, 2, KeyRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, KeyPart), 2, KeyRows);
 }
 
 void UEvoTipWidget::NativeConstruct()
@@ -35,9 +35,11 @@ void UEvoTipWidget::Follow(const FEvoTip& Tip, const FGeometry& Anchor, const FV
 	const FVector2D A = Screen.AbsoluteToLocal(Anchor.GetAbsolutePosition()), B = Screen.AbsoluteToLocal(Anchor.LocalToAbsolute(Anchor.GetLocalSize())), Size = Screen.GetLocalSize();
 	const bool bAbove = (A.Y + B.Y) * 0.5 > Size.Y * 0.5;
 	const double Half = GetDesiredSize().X * 0.5 + 16.;
-	auto* Frame = CastChecked<UCanvasPanelSlot>(Slot);
-	Frame->SetAlignment(FVector2D(0.5, bAbove ? 1. : 0.));
-	Frame->SetPosition(FVector2D(FMath::Clamp((A.X + B.X) * 0.5, Half, FMath::Max(Half, Size.X - Half)), bAbove ? A.Y - 14. : B.Y + 14.));
+	if (UCanvasPanelSlot* Frame = Cast<UCanvasPanelSlot>(Slot))
+	{
+		Frame->SetAlignment(FVector2D(0.5, bAbove ? 1. : 0.));
+		Frame->SetPosition(FVector2D(FMath::Clamp((A.X + B.X) * 0.5, Half, FMath::Max(Half, Size.X - Half)), bAbove ? A.Y - 14. : B.Y + 14.));
+	}
 }
 
 FString UEvoTipWidget::GetTitle() const { return TitleText->GetText().ToString(); }

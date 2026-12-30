@@ -43,10 +43,15 @@ liées par leur nom (`BindWidget`) : le compilateur du Widget Blueprint signale 
   Elles portent un rôle, par exemple « secondaire » ou « danger ». `DA_UIStyle` dit à quoi ce rôle ressemble. Changer le style
   change tous les écrans, y compris en grand texte et en contraste renforcé. Le rôle `Own` garde une couleur propre à la pièce.
 - **Lignes répétées.** Une rangée, une vignette ou un onglet est un `WBP_Row_*` de `Widgets/Rows`, placé autant de fois que nécessaire.
-  La page les prend dans l’ordre du Designer sous le panneau qui les tient. S’il en manque, le journal le dit.
+  La page les prend dans l’ordre du Designer sous le panneau qui les tient, et déclare dans `DeclareLayout` combien elle en attend.
+  S’il en manque, la compilation du Widget Blueprint échoue et dit sous quel panneau les remettre. Une partie déjà lancée continue
+  sans elles, et le journal le dit.
+- **Pièces que le code déplace.** Le HUD et la couche du monde partent de la place donnée dans le Designer, et ne s’en écartent que pour
+  laisser la place à une autre pièce : déplacer `Banner` ou `News` dans `WBP_HUD` les déplace dans le jeu. Ces pièces restent posées sur un
+  `Canvas Panel`, sinon la compilation le dit. Les écarts laissés entre elles sont dans la catégorie **Layout** des réglages de `WBP_HUD`.
 - **Dégradés.** Instances de `M_UIFade`, `M_UIGlow` et `M_UIVeil` dans `Content/UI/Fades`, teintées par le rôle de l’image.
 - **Une page de plus.** Dériver une classe de `UEvoPageWidget`, dessiner son Widget Blueprint, puis l’ajouter à `Classes` dans `WBP_Pages`.
-  Le jeu l’ouvre avec `Pages->Open(*Pages->Make<MaPage>(), Sujet)`.
+  Le jeu l’ouvre avec `Pages->Open(Pages->Make<MaPage>(), Sujet)`.
 - **Un réglage de plus.** Déposer un `WBP_Row_Option` dans l’onglet voulu de `WBP_OptionsPage`, remplir son nom, sa note et ses réponses
   (aucune réponse donne un interrupteur), puis relier son champ `Option` dans `EvoOptionTable`.
 - **Clavier et manette.** Dans un menu ou une page, cocher `Is Focusable` sur les boutons et choisir le premier dans `Desired Focus Widget`.

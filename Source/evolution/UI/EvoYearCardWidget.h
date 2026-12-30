@@ -46,7 +46,7 @@ public:
 	static float GetGrowth(const class UEvoSimulation& Simulation, int32 Month, float Side, float Tilt);
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 

@@ -1,6 +1,7 @@
 // Evolution — a species is born.
 
 #include "UI/EvoBirthPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
 #include "UI/EvoHUDWidget.h"
@@ -30,10 +31,9 @@
 
 #define LOCTEXT_NAMESPACE "EvoBirth"
 
-void UEvoBirthPageWidget::NativeOnInitialized()
+void UEvoBirthPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(GapPart, 3, GapRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, GapPart), 3, GapRows);
 }
 
 void UEvoBirthPageWidget::NativeConstruct()

@@ -1,6 +1,7 @@
 // Evolution — the year ahead.
 
 #include "UI/EvoYearCardWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
@@ -74,10 +75,9 @@ namespace
 	constexpr FBand YearBands[] = { { 0.95f, 0.8f }, { 0.6f, 0.35f }, { 0.12f, 0.f } };
 }
 
-void UEvoYearCardWidget::NativeOnInitialized()
+void UEvoYearCardWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(BandPart, 3, BandRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, BandPart), 3, BandRows);
 }
 
 void UEvoYearCardWidget::NativeConstruct()

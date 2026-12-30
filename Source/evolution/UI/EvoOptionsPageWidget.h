@@ -53,6 +53,7 @@ public:
 	static TArray<FName> GetSigns() { return { TEXT("Screen"), TEXT("Keyboard"), TEXT("Gamepad"), TEXT("Reading") }; }
 
 protected:
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;

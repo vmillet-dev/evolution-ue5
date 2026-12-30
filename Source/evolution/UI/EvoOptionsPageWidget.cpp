@@ -1,6 +1,7 @@
 // Evolution — the options.
 
 #include "UI/EvoOptionsPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/Kit/EvoIdButton.h"
 #include "Narrative/EvoNames.h"
@@ -63,14 +64,18 @@ namespace EvoOptionTable
 	static FText Pace(float Slider) { return Slider < 0.35f ? LOCTEXT("PaceSlow", "gently") : Slider > 0.65f ? LOCTEXT("PaceFast", "quickly") : LOCTEXT("PaceNormal", "at the usual pace"); }
 }
 
+void UEvoOptionsPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
+{
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, TabPart), NumTabs, TabRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PageArea), NumTabs, Pages);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, SwatchPart), NumSwatches, Swatches);
+}
+
 void UEvoOptionsPageWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	EvoRows::Collect(TabPart, NumTabs, TabRows);
 	EvoRows::Find(KeyPart, KeyRows);
-	EvoRows::Collect(PageArea, NumTabs, Pages);
 	EvoRows::Find(PageArea, OptionRows);
-	EvoRows::Collect(SwatchPart, NumSwatches, Swatches);
 }
 
 void UEvoOptionsPageWidget::NativeConstruct()

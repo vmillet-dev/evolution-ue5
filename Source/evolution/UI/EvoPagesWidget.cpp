@@ -3,6 +3,7 @@
 #include "UI/EvoPagesWidget.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Editor/WidgetCompilerLog.h"
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
@@ -35,22 +36,41 @@ UEvoPageWidget* UEvoPagesWidget::GetOpen() const
 	return Found ? *Found : nullptr;
 }
 
-void UEvoPagesWidget::Open(UEvoPageWidget& Page, int32 Subject)
+#if WITH_EDITOR
+void UEvoPagesWidget::ValidateCompiledDefaults(IWidgetCompilerLog& CompileLog) const
 {
+	Super::ValidateCompiledDefaults(CompileLog);
+	if (Classes.Contains(nullptr))
+	{
+		CompileLog.Error(INVTEXT("Classes has an empty place: name the page that goes there, or take the place away."));
+	}
+}
+#endif
+
+bool UEvoPagesWidget::Open(UEvoPageWidget* Page, int32 Subject)
+{
+	if (!Page)
+	{
+		return false;
+	}
 	UEvoPageWidget* Behind = GetOpen();
-	const bool bKeys = Behind && Behind != &Page && Behind->HasFocusInside(), bWalking = EvoKit::IsWalking();
+	const bool bKeys = Behind && Behind != Page && Behind->HasFocusInside(), bWalking = EvoKit::IsWalking();
 	OnOpening.ExecuteIfBound();
 	if (!Behind) { Trail.Reset(); }
-	else if (Behind != &Page)
+	else if (Behind != Page)
 	{
 		// A page already on the way back: the way made since then is forgotten, never a loop.
-		const int32 Known = Trail.IndexOfByPredicate([&Page](const FStep& Step) { return Step.Page == &Page; });
+		const int32 Known = Trail.IndexOfByPredicate([Page](const FStep& Step) { return Step.Page == Page; });
 		if (Known != INDEX_NONE) { Trail.SetNum(Known); }
 		else { Trail.Add({ Behind, Behind->GetSubject(), Behind->GetLastFocus() }); }
 		Behind->Close();
 	}
-	Page.ShowSubject(Subject);
-	if (bKeys) { Page.TakeFocus(bWalking); }
+	Page->ShowSubject(Subject);
+	if (bKeys)
+	{
+		Page->TakeFocus(bWalking);
+	}
+	return true;
 }
 
 void UEvoPagesWidget::CloseAll()

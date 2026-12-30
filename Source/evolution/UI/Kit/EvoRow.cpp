@@ -14,12 +14,6 @@
 #include "Components/OverlaySlot.h"
 #include "Components/SizeBox.h"
 
-void EvoRows::SayShort(const UWidget* Panel, const UClass* Class, int32 Found, int32 Expected)
-{
-	const UUserWidget* Page = Panel ? Panel->GetTypedOuter<UUserWidget>() : nullptr;
-	UE_LOG(LogEvolution, Error, TEXT("%s: %d pieces %s under %s, %d expected"), Page ? *Page->GetClass()->GetName() : TEXT("?"), Found, *Class->GetName(), Panel ? *Panel->GetName() : TEXT("no panel"), Expected);
-}
-
 void UEvoRow::NativePreConstruct()
 {
 	Super::NativePreConstruct();

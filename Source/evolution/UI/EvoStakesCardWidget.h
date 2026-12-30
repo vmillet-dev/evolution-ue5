@@ -25,7 +25,7 @@ public:
 	virtual bool CoversPoint(const FVector2D& ScreenPoint) const override { return false; }
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 
 	/** Headline: a few words, or the first value before and after. */

@@ -1,6 +1,7 @@
 // Evolution — legend of a map.
 
 #include "UI/EvoLensLegendWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoPortraitDisc.h"
 #include "UI/EvoTrack.h"
@@ -18,11 +19,10 @@
 
 #define LOCTEXT_NAMESPACE "EvoLens"
 
-void UEvoLensLegendWidget::NativeOnInitialized()
+void UEvoLensLegendWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	if (RangePart) { EvoRows::Collect(RangePart, MaxRows, RangeRows); }
-	EvoRows::Collect(KindPart, MaxKinds, KindRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, RangePart), MaxRows, RangeRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, KindPart), MaxKinds, KindRows);
 }
 
 void UEvoLensLegendWidget::NativeConstruct()

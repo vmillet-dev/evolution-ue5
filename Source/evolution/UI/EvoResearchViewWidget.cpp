@@ -1,6 +1,7 @@
 // Evolution — the research of life.
 
 #include "UI/EvoResearchViewWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoAimWidget.h"
 #include "UI/EvoFigure.h"
@@ -40,12 +41,12 @@ namespace EvoResearchLayout
 	}
 }
 
-void UEvoResearchViewWidget::NativeOnInitialized()
+void UEvoResearchViewWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(CardWords, 2, WhyRows);
-	EvoRows::Collect(NextPart, 2, NextRows);
-	EvoRows::Collect(LimbPart, 4, LimbTitles);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, CardWords), 2, WhyRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, NextPart), 2, NextRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, LimbPart), 4, LimbTitles);
+	Layout.OnCanvas({ GET_MEMBER_NAME_CHECKED(ThisClass, CardBox), GET_MEMBER_NAME_CHECKED(ThisClass, NextBox), GET_MEMBER_NAME_CHECKED(ThisClass, HorizonText) });
 }
 
 void UEvoResearchViewWidget::NativeConstruct()
@@ -471,8 +472,6 @@ void UEvoResearchViewWidget::Place(float Width)
 	if (auto* Slot_ = Cast<UCanvasPanelSlot>(HorizonText->Slot)) { Slot_->SetPosition(FVector2D(Axis, 1040.f)); }
 
 	// ---- The cards
-	auto* Card = CastChecked<UCanvasPanelSlot>(CardBox->Slot);
-	auto* Next = CastChecked<UCanvasPanelSlot>(NextBox->Slot);
 	auto* NextSize = Cast<USizeBox>(NextBox);
 	// The picture takes 240 pixels, less when the words need the room.
 	const float Natural = CardHeight + 24.f + 240.f;
@@ -480,17 +479,17 @@ void UEvoResearchViewWidget::Place(float Width)
 	{
 		const float Under = NextBox->IsVisible() ? NextHeight + 8.f : 0.f;
 		if (NextSize) { NextSize->SetWidthOverride(430.f); }
-		Next->SetPosition(FVector2D(Width - 470.f, 1056.f - NextHeight));
-		Card->SetPosition(FVector2D(Width - 470.f, 124.f));
-		Card->SetSize(FVector2D(430.f, FMath::Min(Natural, 932.f - Under)));
+		EvoCanvas::Move(NextBox, FVector2D(Width - 470.f, 1056.f - NextHeight));
+		EvoCanvas::Move(CardBox, FVector2D(Width - 470.f, 124.f));
+		EvoCanvas::Resize(CardBox, FVector2D(430.f, FMath::Min(Natural, 932.f - Under)));
 	}
 	else
 	{
 		if (NextSize) { NextSize->SetWidthOverride(296.f); }
-		Next->SetPosition(FVector2D(Width - 320.f, 112.f));
+		EvoCanvas::Move(NextBox, FVector2D(Width - 320.f, 112.f));
 		const bool bAway = Spots.IsValidIndex(Chosen) && Spots[Chosen].Centre.X > 0.5f * Width;
-		Card->SetPosition(FVector2D(bAway ? 40.f : Width - 470.f, 124.f));
-		Card->SetSize(FVector2D(430.f, FMath::Min(Natural, 932.f)));
+		EvoCanvas::Move(CardBox, FVector2D(bAway ? 40.f : Width - 470.f, 124.f));
+		EvoCanvas::Resize(CardBox, FVector2D(430.f, FMath::Min(Natural, 932.f)));
 	}
 	if (bTurned) { Woven = 0; }
 }
@@ -514,12 +513,12 @@ void UEvoResearchViewWidget::WeaveFibres()
 	{
 		if (UWidget* Title = LimbTitles[I])
 		{
-			const float X = Cast<UCanvasPanelSlot>(Title->Slot)->GetPosition().X, Wide = float(Title->GetDesiredSize().X);
+			const float X = float(EvoCanvas::GetPlace(Title).X), Wide = float(Title->GetDesiredSize().X);
 			Title->SetVisibility(Covered(I < 2 ? X - Wide : X, I < 2 ? X : X + Wide) ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
 		}
 	}
 	{
-		const float X = Cast<UCanvasPanelSlot>(HorizonText->Slot)->GetPosition().X, Half = 0.5f * float(HorizonText->GetDesiredSize().X);
+		const float X = float(EvoCanvas::GetPlace(HorizonText).X), Half = 0.5f * float(HorizonText->GetDesiredSize().X);
 		HorizonText->SetVisibility(Covered(X - Half, X + Half) ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
 	}
 

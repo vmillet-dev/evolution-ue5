@@ -25,7 +25,7 @@ public:
 	int32 GetCreature() const { return Creature; }
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 	UFUNCTION() void HandleMore();

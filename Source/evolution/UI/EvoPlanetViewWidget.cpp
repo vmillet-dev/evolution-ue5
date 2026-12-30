@@ -1,6 +1,7 @@
 // Evolution — "Your planet".
 
 #include "UI/EvoPlanetViewWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/Kit/EvoIdButton.h"
@@ -24,14 +25,13 @@
 
 #define LOCTEXT_NAMESPACE "EvoGame"
 
-void UEvoPlanetViewWidget::NativeOnInitialized()
+void UEvoPlanetViewWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(GoalList, 8, GoalRows);
-	EvoRows::Collect(GamesBox, 5, GameRows);
-	EvoRows::Collect(CountPart, 3, CountRows);
-	EvoRows::Collect(GamesBox, 4, NumberRows);
-	EvoRows::Collect(Path, MaxSigns, PathRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, GoalList), 8, GoalRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, GamesBox), 5, GameRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, CountPart), 3, CountRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, GamesBox), 4, NumberRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, Path), MaxSigns, PathRows);
 }
 
 void UEvoPlanetViewWidget::NativeConstruct()

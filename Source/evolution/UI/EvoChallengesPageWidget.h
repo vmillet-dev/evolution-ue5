@@ -39,7 +39,7 @@ public:
 	TFunction<void(UEvoChallengeCardWidget&, bool)> OnGo;
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeConstruct() override;
 	virtual void Refresh() override;
 

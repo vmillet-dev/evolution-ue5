@@ -50,6 +50,22 @@
 
 #define LOCTEXT_NAMESPACE "EvoUI"
 
+void UEvoHUDWidget::DeclareLayout(FEvoLayoutReader& Layout)
+{
+	Layout.OnCanvas({ GET_MEMBER_NAME_CHECKED(ThisClass, Banner), GET_MEMBER_NAME_CHECKED(ThisClass, Tray), GET_MEMBER_NAME_CHECKED(ThisClass, FindTray),
+		GET_MEMBER_NAME_CHECKED(ThisClass, LensTray), GET_MEMBER_NAME_CHECKED(ThisClass, HintPill), GET_MEMBER_NAME_CHECKED(ThisClass, StatusPill),
+		GET_MEMBER_NAME_CHECKED(ThisClass, News), GET_MEMBER_NAME_CHECKED(ThisClass, Legend), GET_MEMBER_NAME_CHECKED(ThisClass, LensKey),
+		GET_MEMBER_NAME_CHECKED(ThisClass, MiniPlanet), GET_MEMBER_NAME_CHECKED(ThisClass, ObjectivePanel), GET_MEMBER_NAME_CHECKED(ThisClass, Line),
+		GET_MEMBER_NAME_CHECKED(ThisClass, Tip) });
+}
+
+void UEvoHUDWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	Rest.Read({ ObjectivePanel, Banner, Tray, FindTray, LensTray, HintPill, StatusPill, News, Legend, LensKey, MiniPlanet });
+	NewsTop = Rest.Of(News).Y;
+}
+
 void UEvoHUDWidget::NativeConstruct()
 {
 	ResearchButton->OnClicked.AddUniqueDynamic(this, &ThisClass::ToggleResearch);
@@ -245,13 +261,19 @@ void UEvoHUDWidget::ApplyEdges()
 
 void UEvoHUDWidget::ShowAnimal(int32 CreatureId)
 {
-	if (CreatureId != INDEX_NONE) { Pages->Open(*Pages->Make<UEvoAnimalPageWidget>(), CreatureId); }
+	if (CreatureId != INDEX_NONE)
+	{
+		Pages->Open(Pages->Make<UEvoAnimalPageWidget>(), CreatureId);
+	}
 }
 
 void UEvoHUDWidget::ShowSpecies(int32 SpeciesId)
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (Simulation && Simulation->FindSpecies(SpeciesId)) { Pages->Open(*Pages->Make<UEvoSpeciesPageWidget>(), SpeciesId); }
+	if (Simulation && Simulation->FindSpecies(SpeciesId))
+	{
+		Pages->Open(Pages->Make<UEvoSpeciesPageWidget>(), SpeciesId);
+	}
 }
 
 void UEvoHUDWidget::ClosePages() { Pages->CloseAll(); }
@@ -260,16 +282,23 @@ void UEvoHUDWidget::ShowLineage(int32 SpeciesId, bool bBirth)
 {
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
-	auto* Page = Pages->Make<UEvoLineagePageWidget>();
-	Pages->Open(*Page, SpeciesId);
-	if (bBirth) { Page->Show(SpeciesId, true); }
+	UEvoLineagePageWidget* Page = Pages->Make<UEvoLineagePageWidget>();
+	Pages->Open(Page, SpeciesId);
+	if (Page && bBirth)
+	{
+		Page->Show(SpeciesId, true);
+	}
 }
 
 void UEvoHUDWidget::ShowBirth(int32 SpeciesId, int32 Cell)
 {
 	const UEvoSimulation* Simulation = GetSimulation();
 	if (!Simulation || !Simulation->FindSpecies(SpeciesId)) { return; }
-	auto* Page = Pages->Make<UEvoBirthPageWidget>();
+	UEvoBirthPageWidget* Page = Pages->Make<UEvoBirthPageWidget>();
+	if (!Page)
+	{
+		return;
+	}
 	if (Page->Shows(SpeciesId) && !Page->IsOpen()) { bObserveAgain |= bObserving; MakeRoom(); }
 	Page->Present(SpeciesId, Cell);
 }
@@ -278,7 +307,10 @@ void UEvoHUDWidget::ShowSilence()
 {
 	MakeRoom();
 	ClosePages();
-	Pages->Make<UEvoSilencePageWidget>()->Present();
+	if (UEvoSilencePageWidget* Page = Pages->Make<UEvoSilencePageWidget>())
+	{
+		Page->Present();
+	}
 }
 
 void UEvoHUDWidget::ShowReport()
@@ -288,14 +320,20 @@ void UEvoHUDWidget::ShowReport()
 	// Whatever was being read, a challenge ends only once.
 	MakeRoom();
 	ClosePages();
-	Pages->Make<UEvoVerdictPageWidget>()->Present();
+	if (UEvoVerdictPageWidget* Page = Pages->Make<UEvoVerdictPageWidget>())
+	{
+		Page->Present();
+	}
 }
 
 void UEvoHUDWidget::ShowBook(EEvoBookPage Page, int32 Subject)
 {
-	auto* Book = Pages->Make<UEvoBookWidget>();
-	Pages->Open(*Book, static_cast<int32>(Page));
-	if (Subject != INDEX_NONE) { Book->Show(Page, Subject); }
+	UEvoBookWidget* Book = Pages->Make<UEvoBookWidget>();
+	Pages->Open(Book, static_cast<int32>(Page));
+	if (Book && Subject != INDEX_NONE)
+	{
+		Book->Show(Page, Subject);
+	}
 }
 
 bool UEvoHUDWidget::ShowIdeas(bool bAnyway)
@@ -306,8 +344,7 @@ bool UEvoHUDWidget::ShowIdeas(bool bAnyway)
 	if (!bAnyway && PutOff == Reached) { return false; }
 	FEvoReasonReader Reader;
 	if (EvoResearchTell::GetIdeas(*Simulation, Reader, 1).IsEmpty()) { return false; }
-	Pages->Open(*Pages->Make<UEvoIdeasPageWidget>(), INDEX_NONE);
-	return true;
+	return Pages->Open(Pages->Make<UEvoIdeasPageWidget>(), INDEX_NONE);
 }
 
 void UEvoHUDWidget::PutIdeasOff()
@@ -321,7 +358,7 @@ void UEvoHUDWidget::ShowOpened(int32 Node)
 {
 	// The way back does not go through a choice already made.
 	ClosePages();
-	Pages->Open(*Pages->Make<UEvoOpenedPageWidget>(), Node);
+	Pages->Open(Pages->Make<UEvoOpenedPageWidget>(), Node);
 }
 
 void UEvoHUDWidget::TakeTool(int32 PowerIndex)
@@ -339,7 +376,10 @@ void UEvoHUDWidget::TakeTool(int32 PowerIndex)
 void UEvoHUDWidget::ShowComparison(int32 SpeciesId)
 {
 	const UEvoSimulation* Simulation = GetSimulation();
-	if (Simulation && Simulation->FindSpecies(SpeciesId)) { Pages->Open(*Pages->Make<UEvoComparisonPageWidget>(), SpeciesId); }
+	if (Simulation && Simulation->FindSpecies(SpeciesId))
+	{
+		Pages->Open(Pages->Make<UEvoComparisonPageWidget>(), SpeciesId);
+	}
 }
 
 bool UEvoHUDWidget::CloseDialog(bool bWholePage)
@@ -438,11 +478,6 @@ void UEvoHUDWidget::UpdateNews()
 	News->Show(bThread, bFolded, GetNewsFloor() - NewsTop);
 }
 
-float UEvoHUDWidget::GetNewsFloor() const
-{
-	return GetCachedGeometry().GetLocalSize().Y - (LensKey->HasAppeared() ? 272.f + float(LensKey->GetDesiredSize().Y) : 27.f + 218.f) - 12.f;
-}
-
 bool UEvoHUDWidget::IsBusy() const
 {
 	const AEvoPlayerController* Controller = GetEvoController();
@@ -462,6 +497,9 @@ FEvoLayerState UEvoHUDWidget::ReadState() const
 	Out.Words = RectOf(StatusPill->IsVisible() ? StatusPill : HintPill);
 	Out.Thread = RectOf(News);
 	Out.Mouse = GetMouse();
+	const double Bottom = GetCachedGeometry().GetLocalSize().Y;
+	Out.LineTop = Bottom + EvoCanvas::GetPlace(Line).Y - EvoCanvas::GetSize(Line).Y;
+	Out.TrayTop = Bottom + Rest.Of(Tray).Y - EvoCanvas::GetSize(Tray).Y;
 	auto Keep = [this](TArray<FBox2D>& List, std::initializer_list<const UWidget*> Pieces) { for (const UWidget* Piece : Pieces) { if (const FBox2D Rect = RectOf(Piece); Rect.bIsValid && Rect.GetSize().Y > 1.) { List.Add(Rect); } } };
 	Keep(Out.Edges, { ObjectivePanel, TimePanel, TopRight, PausedPill, MiniPlanet, Banner, News, Legend, LensKey });
 	Keep(Out.Kept, { ObjectivePanel, Banner, News, PausedPill });
@@ -504,9 +542,11 @@ void UEvoHUDWidget::ShowPhotos(int32 Number)
 	const bool bWatching = bObserving;
 	LeaveObservation();
 	ShowBook(EEvoBookPage::Collection);
-	auto* Book = Pages->Make<UEvoBookWidget>();
-	Book->GetCollection()->ShowPhotos(Number);
-	Book->RefreshNow();
+	if (UEvoBookWidget* Book = Pages->Make<UEvoBookWidget>())
+	{
+		Book->GetCollection()->ShowPhotos(Number);
+		Book->RefreshNow();
+	}
 	bObserveAgain |= bWatching;
 }
 
@@ -642,65 +682,135 @@ void UEvoHUDWidget::RefreshLegends()
 	LensKey->Show(bMap && Shelf != EEvoShelf::Lenses);
 }
 
+// ------------------------------------------------------------------------------------------------ Where each piece stands
+
 void UEvoHUDWidget::Arrange()
 {
-	auto Place = [](UWidget* Widget, float Y)
-	{
-		auto* Frame = CastChecked<UCanvasPanelSlot>(Widget->Slot);
-		Frame->SetPosition(FVector2D(Frame->GetPosition().X, Y));
-	};
-	// Announcements: under the season, or at the very top when a dialog fills the middle.
-	const AEvoPlayerController* Controller = GetEvoController();
-	const bool bDialog = IsPageOpen() || (Controller && Controller->IsPauseMenuOpen());
-	const bool bPage = IsPageOpen();
-	const UEvoPageWidget* Open = Pages->GetOpen();
-	Place(Banner, Open ? Open->GetBannerTop() : IsBusy() ? 108.f : 150.f);
-	// Advice and answers: above the line, or above the tools.
-	const float Above = -140.f - (Shelf != EEvoShelf::None ? 114.f : 0.f);
-	const float Width = GetCachedGeometry().GetLocalSize().X;
-	// Beside the legend of a map when the screen is too narrow for both.
-	auto* Lane = CastChecked<UCanvasPanelSlot>(Banner->Slot);
-	const float Spread = (Width - float(Banner->GetDesiredSize().X)) * 0.5f;
-	// Over a page: above the animal, on the left.
-	if (bPage)
-	{
-		Lane->SetPosition(FVector2D(FMath::Min(0.f, (Open ? Open->GetBannerLeft() : 24.f) - Spread), Lane->GetPosition().Y));
-	}
-	else { Lane->SetPosition(FVector2D(Legend->HasAppeared() ? FMath::Clamp(40.f + float(Legend->GetDesiredSize().X) + 16.f - Spread, 0.f, FMath::Max(0.f, Spread - 24.f)) : 0.f, Lane->GetPosition().Y)); }
-	// Under the goal when a long one, in a large text on a narrow screen, reaches as low as the announcement and as far as its edge.
-	if (!Open && !IsBusy() && Banner->IsVisible() && ObjectivePanel->IsVisible())
-	{
-		const FBox2D Goal = RectOf(ObjectivePanel);
-		if (Goal.bIsValid && Goal.Max.X > Spread + Lane->GetPosition().X && Goal.Max.Y > 150. - 8.) { Place(Banner, float(Goal.Max.Y) + 12.f); }
-	}
-	// On a narrow screen the trays give way to the small planet.
-	for (const UWidget* One : TArray<const UWidget*>{ Tray, FindTray, LensTray })
-	{
-		auto* Frame = CastChecked<UCanvasPanelSlot>(One->Slot);
-		const float Wide = Frame->GetAutoSize() ? float(One->GetDesiredSize().X) : float(Frame->GetSize().X);
-		const float Spare = (Width - Wide) * 0.5f - (218.f + 29.f + 12.f);
-		if (Width > 1.f) { Frame->SetPosition(FVector2D(FMath::Max(FMath::Min(0.f, Spare), FMath::Min(0.f, (Wide - Width) * 0.5f + 8.f)), Frame->GetPosition().Y)); }
-	}
-	for (UWidget* Words : { HintPill.Get(), StatusPill.Get() })
-	{
-		Place(Words, Above);
-		// The year ahead reaches low on the right: the words leave it its place.
-		auto* Frame = CastChecked<UCanvasPanelSlot>(Words->Slot);
-		const FBox2D Cards = RectOf(News);
-		const float Year = Layer->GetYearWidth();
-		const float Limit = Year > 0.f ? Width - 48.f - Year - 16.f
-			: Cards.bIsValid && Cards.Max.Y > GetCachedGeometry().GetLocalSize().Y + Above - Words->GetDesiredSize().Y - 8.f ? float(Cards.Min.X) - 16.f : Width;
-		Frame->SetPosition(FVector2D(FMath::Min(0.f, Limit - 0.5f * (Width + Words->GetDesiredSize().X)), Frame->GetPosition().Y));
-	}
-	// The news under the announcement when a narrow screen brings them together.
-	const FVector2D Said = Banner->GetDesiredSize(), At = Lane->GetPosition();
-	const bool bUnder = Banner->IsVisible() && !IsBusy() && 0.5f * (Width + float(Said.X)) + float(At.X) > Width - 36.f - 390.f - 12.f;
-	NewsTop = bUnder ? FMath::Max(430.f, float(At.Y + Said.Y) + 12.f) : 430.f;
-	// Folded, at the lowest: the cards of the tools and of the animals have the whole height above it.
-	Place(News, News->IsFolded() ? GetNewsFloor() - float(News->GetDesiredSize().Y) : NewsTop);
+	const FVector2D Screen = GetCachedGeometry().GetLocalSize();
+	PlaceBanner(Screen);
+	PlaceTrays(Screen);
+	PlaceWords(Screen);
+	PlaceNews(Screen);
 	// Under the goal, however many lines it takes.
-	Place(Legend, FMath::Max(190.f, 33.f + float(ObjectivePanel->GetDesiredSize().Y)));
+	const double UnderGoal = Rest.Of(ObjectivePanel).Y + ObjectivePanel->GetDesiredSize().Y + GapAbove;
+	EvoCanvas::Move(Legend, FVector2D(Rest.Of(Legend).X, FMath::Max(Rest.Of(Legend).Y, UnderGoal)));
 }
+
+void UEvoHUDWidget::PlaceBanner(const FVector2D& Screen)
+{
+	// Never closer to the right edge of the screen.
+	constexpr double Margin = 24.;
+	const FVector2D Home = Rest.Of(Banner);
+	const double Side = 0.5 * (Screen.X - Banner->GetDesiredSize().X);
+	FVector2D Place = Home;
+	if (const UEvoPageWidget* Page = Pages->GetOpen())
+	{
+		// Beside the way back of the page, above the animal it shows.
+		EvoCanvas::Move(Banner, FVector2D(FMath::Min(Home.X, Page->GetBannerLeft() - Side), Page->GetBannerTop()));
+		return;
+	}
+	if (Legend->HasAppeared())
+	{
+		// Beside the legend of a map when the screen is too narrow for both.
+		const double AfterLegend = Rest.Of(Legend).X + Legend->GetDesiredSize().X + GapBeside;
+		Place.X = FMath::Clamp(AfterLegend - Side, Home.X, FMath::Max(Home.X, Side - Margin));
+	}
+	if (IsBusy())
+	{
+		Place.Y -= BusyRise;
+	}
+	else if (Banner->IsVisible() && ObjectivePanel->IsVisible())
+	{
+		// Under a long goal which, in a large text on a narrow screen, reaches as low as the announcement and as far as its edge.
+		const FBox2D Goal = RectOf(ObjectivePanel);
+		if (Goal.bIsValid && Goal.Max.X > Side + Place.X && Goal.Max.Y > Home.Y - 8.)
+		{
+			Place.Y = Goal.Max.Y + GapAbove;
+		}
+	}
+	EvoCanvas::Move(Banner, Place);
+}
+
+void UEvoHUDWidget::PlaceTrays(const FVector2D& Screen)
+{
+	// Not laid out yet: nothing is known of the screen.
+	if (Screen.X <= 1.)
+	{
+		return;
+	}
+	// On a narrow screen they give way to the small planet, without leaving the screen on the other side.
+	constexpr double Margin = 8.;
+	const double Corner = EvoCanvas::GetSize(MiniPlanet).X - Rest.Of(MiniPlanet).X + GapBeside;
+	for (UWidget* One : TArray<UWidget*>{ Tray, FindTray, LensTray })
+	{
+		const FVector2D Home = Rest.Of(One);
+		const double Side = 0.5 * (Screen.X - EvoCanvas::GetSize(One).X);
+		EvoCanvas::Move(One, FVector2D(FMath::Max(FMath::Min(Home.X, Side - Corner), FMath::Min(Home.X, Margin - Side)), Home.Y));
+	}
+}
+
+const UWidget* UEvoHUDWidget::GetOpenTray() const
+{
+	switch (Shelf)
+	{
+	case EEvoShelf::None: return nullptr;
+	case EEvoShelf::Species: return FindTray;
+	case EEvoShelf::Lenses: return LensTray;
+	default: return Tray;
+	}
+}
+
+void UEvoHUDWidget::PlaceWords(const FVector2D& Screen)
+{
+	const UWidget* Open = GetOpenTray();
+	const TOptional<double> Year = Layer->GetYearLeft();
+	const FBox2D Cards = RectOf(News);
+	for (UWidget* Words : TArray<UWidget*>{ HintPill, StatusPill })
+	{
+		const FVector2D Size = Words->GetDesiredSize();
+		FVector2D Place = Rest.Of(Words);
+		// Above the bottom line, or above the tray.
+		Place.Y -= Open ? EvoCanvas::GetSize(Open).Y : 0.;
+		// The year ahead reaches low on the right, and so do the news sometimes: the words leave them their place.
+		double Limit = Screen.X;
+		if (Year.IsSet())
+		{
+			Limit = *Year - GapBeside;
+		}
+		else if (Cards.bIsValid && Cards.Max.Y > Screen.Y + Place.Y - Size.Y - 8.)
+		{
+			Limit = Cards.Min.X - GapBeside;
+		}
+		Place.X = FMath::Min(Place.X, Limit - 0.5 * (Screen.X + Size.X));
+		EvoCanvas::Move(Words, Place);
+	}
+}
+
+void UEvoHUDWidget::PlaceNews(const FVector2D& Screen)
+{
+	const FVector2D Home = Rest.Of(News);
+	NewsTop = Home.Y;
+	if (Banner->IsVisible() && !IsBusy())
+	{
+		// Under the announcement when a narrow screen brings them together.
+		const FVector2D At = EvoCanvas::GetPlace(Banner), Size = Banner->GetDesiredSize();
+		const double BannerRight = 0.5 * (Screen.X + Size.X) + At.X, NewsLeft = Screen.X + Home.X - News->GetWidth();
+		if (BannerRight + GapBeside > NewsLeft)
+		{
+			NewsTop = FMath::Max(Home.Y, At.Y + Size.Y + GapAbove);
+		}
+	}
+	// Folded, at the lowest: the cards of the tools and of the animals have the whole height above it.
+	EvoCanvas::Move(News, FVector2D(Home.X, News->IsFolded() ? GetNewsFloor() - News->GetDesiredSize().Y : NewsTop));
+}
+
+double UEvoHUDWidget::GetNewsFloor() const
+{
+	const UWidget* Under = LensKey->HasAppeared() ? static_cast<const UWidget*>(LensKey) : MiniPlanet;
+	return GetCachedGeometry().GetLocalSize().Y + Rest.Of(Under).Y - EvoCanvas::GetSize(Under).Y - GapAbove;
+}
+
+// ------------------------------------------------------------------------------------------------ Research
 
 FText UEvoHUDWidget::DescribeNextMilestone() const
 {

@@ -2,6 +2,7 @@
 
 #include "UI/EvoUserWidget.h"
 #include "UI/EvoUIStyle.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRow.h"
 #include "UI/Kit/EvoStyled.h"
 #include "Simulation/EvoSimulation.h"
@@ -16,6 +17,23 @@
 #include "Blueprint/WidgetTree.h"
 #include "Core/EvoOptions.h"
 #include "Framework/Application/SlateApplication.h"
+
+void UEvoUserWidget::NativeOnInitialized()
+{
+	Super::NativeOnInitialized();
+	FEvoLayoutReader Reader(*WidgetTree);
+	DeclareLayout(Reader);
+}
+
+#if WITH_EDITOR
+void UEvoUserWidget::ValidateCompiledWidgetTree(const UWidgetTree& Layout, IWidgetCompilerLog& CompileLog) const
+{
+	Super::ValidateCompiledWidgetTree(Layout, CompileLog);
+	// Asked of the class default: a reader that checks hands nothing over.
+	FEvoLayoutReader Reader(Layout, CompileLog);
+	GetClass()->GetDefaultObject<UEvoUserWidget>()->DeclareLayout(Reader);
+}
+#endif
 
 void UEvoUserWidget::NativeConstruct()
 {

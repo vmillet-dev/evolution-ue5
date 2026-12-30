@@ -1,6 +1,7 @@
 // Evolution — page of the comparison.
 
 #include "UI/EvoComparisonPageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoPagesWidget.h"
@@ -26,12 +27,11 @@
 
 #define LOCTEXT_NAMESPACE "EvoCompare"
 
-void UEvoComparisonPageWidget::NativeOnInitialized()
+void UEvoComparisonPageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(ReadyPart, 2, PlaceRows);
-	EvoRows::Collect(LinePart, 28, LineRows);
-	EvoRows::Collect(OfferPart, 2, OfferRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, ReadyPart), 2, PlaceRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, LinePart), 28, LineRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, OfferPart), 2, OfferRows);
 }
 
 void UEvoComparisonPageWidget::NativeConstruct()

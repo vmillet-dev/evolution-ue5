@@ -7,6 +7,7 @@
 #include "UI/EvoUserWidget.h"
 #include "Narrative/EvoJournalSubsystem.h"
 #include "UI/EvoBookWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "Powers/EvoShelf.h"
 #include "EvoHUDWidget.generated.h"
 
@@ -131,6 +132,8 @@ public:
 	const UEvoBannerWidget* GetBanner() const { return Banner; }
 
 protected:
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
+	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
@@ -156,11 +159,20 @@ protected:
 	void ApplyEdges();
 	/** Legends of the map shown: beside the tray of the lenses, or the small one above the small planet. */
 	void RefreshLegends();
+
+	/** Each piece stands where the designer put it, and moves from there only when another one needs the place. */
 	void Arrange();
+	void PlaceBanner(const FVector2D& Screen);
+	void PlaceTrays(const FVector2D& Screen);
+	/** Advice and answers. */
+	void PlaceWords(const FVector2D& Screen);
+	void PlaceNews(const FVector2D& Screen);
+	/** The tray open above the bottom line (null: none). */
+	const UWidget* GetOpenTray() const;
 	/** Time passes on the news: the announcement of the moment, the thread. */
 	void UpdateNews();
 	/** Lowest pixel of the news: above the small planet, or above the small legend. */
-	float GetNewsFloor() const;
+	double GetNewsFloor() const;
 	/** The planet stands whole behind some pages and some tools. */
 	void UpdateView();
 	/** What the layer of the world has to know of the rest. */
@@ -221,7 +233,17 @@ protected:
 	/** Small, above the small planet, while the tray is closed. */
 	UPROPERTY(meta = (BindWidget)) TObjectPtr<UEvoLensLegendWidget> LensKey;
 
+	// ---------------------------------------------------------------- When the screen brings two pieces together
+
+	/** Left between two pieces, one above the other. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Layout", meta = (ClampMin = "0")) float GapAbove = 12.f;
+	/** Left between two pieces side by side. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Layout", meta = (ClampMin = "0")) float GapBeside = 16.f;
+	/** How much higher an announcement stands while the player is in the middle of something: it is smaller then. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Layout") float BusyRise = 42.f;
+
 private:
+	FEvoRestingPlaces Rest;
 	/** Milestones reached when the ideas were put off. */
 	int32 PutOff = INDEX_NONE;
 	EEvoShelf Shelf = EEvoShelf::None;
@@ -234,5 +256,5 @@ private:
 	/** Real time of the last look at the news. */
 	double NewsClock = 0.;
 	/** Where the thread begins when it is unfolded. */
-	float NewsTop = 430.f;
+	double NewsTop = 0.;
 };

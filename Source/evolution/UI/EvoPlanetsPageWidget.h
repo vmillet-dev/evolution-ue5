@@ -36,7 +36,7 @@ public:
 	UEditableTextBox* GetNameBox() const { return NameBox; }
 
 protected:
-	virtual void NativeOnInitialized() override;
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
 
@@ -116,6 +116,7 @@ public:
 	static FText AgeOf(const FEvoPlanetEntry& Entry);
 
 protected:
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;

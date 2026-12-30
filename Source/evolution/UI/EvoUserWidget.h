@@ -11,6 +11,7 @@ class UEvoPowerSubsystem;
 class UEvoObjectiveSubsystem;
 class UEvoJournalSubsystem;
 class AEvoPlayerController;
+class FEvoLayoutReader;
 class UTextBlock;
 
 /** Card that explains a piece of the interface while the mouse rests on it (UEvoTipWidget). Without a body, only its title is shown, smaller. */
@@ -63,6 +64,15 @@ protected:
 	/** Shown in that way, or gone. */
 	static void ShowAs(UWidget* Widget, bool bShown, ESlateVisibility How = ESlateVisibility::SelfHitTestInvisible) { Widget->SetVisibility(bShown ? How : ESlateVisibility::Collapsed); }
 
+	/**
+	 * What this widget counts on in its layout beyond its named pieces: the rows it writes in, the pieces it moves. Read when its Widget Blueprint is compiled,
+	 * then once when the widget starts, before anything else.
+	 */
+	virtual void DeclareLayout(FEvoLayoutReader& Layout) {}
+	virtual void NativeOnInitialized() override;
+#if WITH_EDITOR
+	virtual void ValidateCompiledWidgetTree(const UWidgetTree& Layout, class IWidgetCompilerLog& CompileLog) const override;
+#endif
 	virtual void NativeConstruct() override;
 	/** The player wants larger letters or a stronger contrast, or no longer does: every piece of the tree asks the style again (UI/Kit). */
 	void Restyle();

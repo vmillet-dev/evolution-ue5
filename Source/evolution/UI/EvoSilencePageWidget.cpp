@@ -1,6 +1,7 @@
 // Evolution — nothing lives any more.
 
 #include "UI/EvoSilencePageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoHUDWidget.h"
 #include "UI/Kit/EvoIdButton.h"
@@ -27,11 +28,10 @@
 
 #define LOCTEXT_NAMESPACE "EvoEnd"
 
-void UEvoSilencePageWidget::NativeOnInitialized()
+void UEvoSilencePageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(RootCanvas, 3, StepRows);
-	EvoRows::Collect(DoorPart, 3, DoorRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, RootCanvas), 3, StepRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, DoorPart), 3, DoorRows);
 }
 
 void UEvoSilencePageWidget::NativeConstruct()

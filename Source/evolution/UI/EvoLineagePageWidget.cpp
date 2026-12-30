@@ -1,6 +1,7 @@
 // Evolution — page of the tree of life.
 
 #include "UI/EvoLineagePageWidget.h"
+#include "UI/Kit/EvoLayout.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoCensusSubsystem.h"
 #include "UI/EvoFigure.h"
@@ -22,16 +23,15 @@
 
 #define LOCTEXT_NAMESPACE "EvoTree"
 
-void UEvoLineagePageWidget::NativeOnInitialized()
+void UEvoLineagePageWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
-	Super::NativeOnInitialized();
-	EvoRows::Collect(RootPart, 8, RootRows);
-	EvoRows::Collect(FilterPart, 3, FilterRows);
-	EvoRows::Collect(RootCanvas, 18, BranchRows);
-	EvoRows::Collect(TraitPart, 3, TraitRows);
-	EvoRows::Collect(FormPart, 3, DateRows);
-	EvoRows::Collect(FormPart, 2, ChangeRows);
-	EvoRows::Collect(FormPart, 3, Figures);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, RootPart), 8, RootRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FilterPart), 3, FilterRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, RootCanvas), 18, BranchRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, TraitPart), 3, TraitRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FormPart), 3, DateRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FormPart), 2, ChangeRows);
+	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, FormPart), 3, Figures);
 }
 
 bool UEvoLineagePageWidget::bNumbers = false;

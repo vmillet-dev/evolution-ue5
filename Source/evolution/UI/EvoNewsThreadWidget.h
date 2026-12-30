@@ -64,6 +64,8 @@ public:
 	bool IsFolded() const { return bFolded; }
 	const TArray<TObjectPtr<UEvoNewsCardWidget>>& GetCards() const { return Cards; }
 	FText GetLine() const;
+	/** Of its cards, as the designer made them: known before the first one is shown. */
+	double GetWidth() const;
 
 	virtual bool CoversPoint(const FVector2D& ScreenPoint) const override;
 	virtual bool ReadTip(const FVector2D& ScreenPoint, FEvoTip& OutTip, FGeometry& OutAnchor) const override;
