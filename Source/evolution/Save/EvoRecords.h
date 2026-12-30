@@ -69,6 +69,9 @@ struct EVOLUTION_API FEvoGameRecord
 	/** Nodes of the research tree in the order they were acquired. */
 	UPROPERTY() TArray<FName> Choices;
 
+	/** Of two games from the same start: a win first, the fastest one, then the most species and the most animals reached. */
+	bool IsBetterThan(const FEvoGameRecord& Other) const;
+
 	bool SameStart(const FEvoGameRecord& Other) const
 	{
 		return Level == Other.Level && World == Other.World && ModelPrint == Other.ModelPrint && Seed == Other.Seed && bFreeEvolution == Other.bFreeEvolution && bWithLife == Other.bWithLife;
@@ -96,7 +99,17 @@ struct EVOLUTION_API FEvoRecordBook
 	GENERATED_BODY()
 
 	UPROPERTY() int32 Version = 1;
+	/** From the oldest to the newest. */
 	UPROPERTY() TArray<FEvoGameRecord> Games;
+
+	static constexpr int32 MaxPerStart = 8;
+	static constexpr int32 MaxGames = 400;
+
+	/**
+	 * Keeps the book small: eight games per start, the best one and the newest others, and four hundred in all. The best game of a start only goes when there are
+	 * more than four hundred other starts to remember.
+	 */
+	void Trim();
 };
 
 /** Former file of the records: read once. */

@@ -71,6 +71,44 @@ void FEvoRecordsSpec::Define()
 		TestTrue(TEXT("Sa seule victoire n'a pas été poussée dehors"), Found.Num() > 0 && Found[0].Outcome == EEvoGameOutcome::Won);
 	});
 
+	It(TEXT("Le livre des résultats reste petit sans jamais oublier la meilleure partie d'un départ, tant qu'il y a moins de quatre cents départs"), [this]()
+	{
+		int64 NextId = 0;
+		auto Write = [&NextId](FEvoRecordBook& Book, int32 Seed, int32 Species)
+		{
+			FEvoGameRecord& Game = Book.Games.AddDefaulted_GetRef();
+			Game.GameId = ++NextId;
+			Game.Seed = Seed;
+			Game.BestSpecies = Species;
+			Book.Trim();
+			return NextId;
+		};
+		auto Holds = [](const FEvoRecordBook& Book, int64 Id) { return Book.Games.ContainsByPredicate([Id](const FEvoGameRecord& One) { return One.GameId == Id; }); };
+
+		// The best game of the first planet is the oldest of all; the others fill the book with eight games each.
+		FEvoRecordBook Book;
+		const int64 Best = Write(Book, 0, 9);
+		for (int32 Seed = 0; Seed < 60; ++Seed)
+		{
+			for (int32 I = 0; I < 9; ++I) { Write(Book, Seed, I == 4 ? 5 : 1); }
+		}
+		TestEqual(TEXT("Parties gardées, après 541"), Book.Games.Num(), FEvoRecordBook::MaxGames);
+		TestTrue(TEXT("La plus ancienne y est encore : c'est la meilleure de sa planète"), Holds(Book, Best));
+		for (int32 Seed = 1; Seed < 60; ++Seed)
+		{
+			const bool bKept = Book.Games.ContainsByPredicate([Seed](const FEvoGameRecord& One) { return One.Seed == Seed && One.BestSpecies == 5; });
+			TestTrue(FString::Printf(TEXT("La meilleure partie de la planète %d"), Seed), bKept);
+		}
+		const int32 Same = Book.Games.FilterByPredicate([](const FEvoGameRecord& One) { return One.Seed == 59; }).Num();
+		TestEqual(TEXT("Parties de la dernière planète"), Same, FEvoRecordBook::MaxPerStart);
+		TestTrue(TEXT("La toute dernière partie est là"), Holds(Book, NextId));
+
+		// Four hundred other planets: something has to go, and it is the oldest.
+		for (int32 Seed = 100; Seed < 100 + FEvoRecordBook::MaxGames; ++Seed) { Write(Book, Seed, 1); }
+		TestEqual(TEXT("Parties gardées, une par planète"), Book.Games.Num(), FEvoRecordBook::MaxGames);
+		TestFalse(TEXT("Au-delà de quatre cents départs, la plus ancienne s'efface"), Holds(Book, Best));
+	});
+
 	AfterEach([this]()
 	{
 		Game.Reset();

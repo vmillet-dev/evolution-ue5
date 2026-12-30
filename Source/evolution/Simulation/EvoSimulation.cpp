@@ -438,7 +438,8 @@ void UEvoSimulation::Step()
 	{
 		EVO_STEP_SYSTEM(Statistics);
 		const bool bHistory = SimTime >= NextHistoryTime;
-		EstablishedSpeciesSeconds += GetLivingSpeciesCount(Config->EstablishedPopulation) * static_cast<double>(Config->StatsInterval);
+		// What they have lived since the last look, or since the first step.
+		EstablishedSpeciesSeconds += GetLivingSpeciesCount(Config->EstablishedPopulation) * (SimTime - FMath::Max(0.0, NextStatsTime - Config->StatsInterval));
 		UpdateStatistics(bHistory);
 		DetectClimateEvent();
 		UpdateResearch(Config->StatsInterval);

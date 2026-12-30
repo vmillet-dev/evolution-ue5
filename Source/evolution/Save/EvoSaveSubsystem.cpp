@@ -204,23 +204,13 @@ void UEvoSaveSubsystem::RecordGame(const UObject* WorldContextObject)
 	if (Known && (Known->Minutes > Now.Minutes || (Known->Outcome != EEvoGameOutcome::Running && Now.Outcome == EEvoGameOutcome::Running))) { return; }
 	if (Known) { *Known = Now; }
 	else { Games.Add(Now); }
-	// Eight games per planet: the best one, whatever its age, and the most recent of the others. The list stays small whatever happens.
-	const int64 Best = GetRecords(Now)[0].GameId;
-	int32 Same = 1;
-	for (int32 I = Games.Num() - 1; I >= 0; --I) { if (Games[I].GameId != Best && Games[I].SameStart(Now) && ++Same > 8) { Games.RemoveAt(I); } }
-	while (Games.Num() > 400) { Games.RemoveAt(0); }
+	Book().Trim();
 	if (auto* Planets = GetGameInstance()->GetSubsystem<UEvoPlanetSubsystem>()) { Planets->WriteAside(RecordsName, EvoPack::Pack(Book())); }
 }
 
 TArray<FEvoGameRecord> UEvoSaveSubsystem::GetRecords(const FEvoGameRecord& SameStart) const
 {
 	TArray<FEvoGameRecord> Out = Book().Games.FilterByPredicate([&SameStart](const FEvoGameRecord& G) { return G.SameStart(SameStart); });
-	Out.StableSort([](const FEvoGameRecord& A, const FEvoGameRecord& B)
-	{
-		const bool bA = A.Outcome == EEvoGameOutcome::Won, bB = B.Outcome == EEvoGameOutcome::Won;
-		if (bA != bB) { return bA; }
-		if (bA) { return A.EndMinutes < B.EndMinutes; }
-		return A.BestSpecies != B.BestSpecies ? A.BestSpecies > B.BestSpecies : A.BestIndividuals > B.BestIndividuals;
-	});
+	Out.StableSort([](const FEvoGameRecord& A, const FEvoGameRecord& B) { return A.IsBetterThan(B); });
 	return Out;
 }

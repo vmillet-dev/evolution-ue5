@@ -9,8 +9,10 @@
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Save/EvoSaveGame.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Tests/EvoTestCompare.h"
 
@@ -110,6 +112,67 @@ void FEvoRulesSpec::Define()
 			if (Reference < 0.f) { Reference = Energy; }
 			TestNearlyEqual(FString::Printf(TEXT("Énergie après quatre minutes, solde arrêté toutes les %.1f secondes"), 0.5f * Every), Energy, Reference, 0.01f);
 		}
+	});
+
+	It(TEXT("Une espèce établie rapporte le temps qu'elle a vécu : dès le premier pas, et plus rien une fois disparue"), [this]()
+	{
+		FEvoTestGame Game;
+		Game.Start(EvoTest::Glaciation);
+		Game.Powers().AddEnergy(-1000.f);
+		UEvoSimulation& Sim = Game.Simulation();
+		const float Dt = Sim.GetStepDuration();
+		auto CountEstablished = [&Sim]() { return Sim.GetLivingSpeciesCount(Sim.GetConfig()->EstablishedPopulation); };
+		// The number of the settled species is looked at several times a second: each arrival and each end may be seen that much late.
+		const double Late = Sim.GetConfig()->StatsInterval + Dt;
+		double Lived = 0.;
+		int32 Changes = 0, Before = CountEstablished();
+		auto Step = [&]()
+		{
+			Sim.RunFor(Dt);
+			const int32 Now = CountEstablished();
+			Lived += Now * double(Dt);
+			Changes += FMath::Abs(Now - Before);
+			Before = Now;
+		};
+
+		Step();
+		TestTrue(TEXT("Une espèce est établie dès le départ"), Before > 0);
+		TestNearlyEqual(TEXT("Temps payé après un seul pas"), Sim.GetEstablishedSpeciesSeconds(), Lived, 1e-4);
+
+		// Another species on another meadow: it takes nothing from the first one.
+		const int32 Home = Game.GetCrowdedCell();
+		int32 Meadow = INDEX_NONE;
+		for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
+		{
+			const bool bGrass = Sim.IsCellLayerOpen(Cell, 0) && Sim.GetFoodAmount(0, Cell) > 15.f;
+			const bool bFar = (Sim.GetGrid().GetCellCenter(Cell) | Sim.GetGrid().GetCellCenter(Home)) < 0.6f;
+			if (bGrass && bFar) { Meadow = Cell; break; }
+		}
+		const FEvoGenome Founder = Sim.MakeFounderGenome(0);
+		const int32 Second = Sim.CreateSpecies(FText::GetEmpty(), Founder);
+		Sim.SpawnCreatures(Second, Founder, Meadow, 30, 3.f);
+		for (int32 I = 0; I < 100; ++I) { Step(); }
+		TestEqual(TEXT("Espèces établies, une fois la seconde arrivée"), CountEstablished(), 2);
+		// Near its end: only what remains of it below the threshold, then nobody.
+		for (int32 Killed = 0; const FEvoCreature* Next = Sim.GetCreatures().FindByPredicate([Second](const FEvoCreature& C) { return C.bAlive && C.SpeciesId == Second; });)
+		{
+			FEvoSimulationLab(Sim).Kill(Next->Id);
+			if (++Killed % 5 == 0) { Step(); }
+		}
+		for (int32 I = 0; I < 6; ++I) { Step(); }
+		TestTrue(TEXT("La seconde espèce a disparu"), Sim.FindSpecies(Second)->bExtinct);
+		TestEqual(TEXT("Espèces établies, la première seule"), CountEstablished(), 1);
+		TestNearlyEqual(TEXT("Temps payé, contre le temps vécu, à l'extinction"), Sim.GetEstablishedSpeciesSeconds(), Lived, Late * (Changes + Before));
+		const double AtTheEnd = Sim.GetEstablishedSpeciesSeconds();
+		for (int32 I = 0; I < 200; ++I) { Step(); }
+		TestEqual(TEXT("La première vit encore"), CountEstablished(), 1);
+		TestNearlyEqual(TEXT("Vingt secondes plus tard, les vingt secondes de la seule espèce qui reste"), Sim.GetEstablishedSpeciesSeconds() - AtTheEnd, 200. * Dt, Late);
+
+		// The balance pays that time and nothing else, however long it was not read.
+		const UEvoLevelDefinition& Rules = *Sim.GetLevel();
+		const double Expected = Rules.EnergyRegenPerSecond * Sim.GetSimTime() + Rules.EnergyPerSpeciesPerMinute * Sim.GetEstablishedSpeciesSeconds() / 60.;
+		TestTrue(TEXT("L'essai ne touche pas le plafond d'énergie"), Game.Powers().GetEnergy() < Game.Powers().GetMaxEnergy());
+		TestNearlyEqual(TEXT("Énergie, lue une seule fois à la fin"), double(Game.Powers().GetEnergy()), Expected, 0.01);
 	});
 
 	AfterEach([this]()
