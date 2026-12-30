@@ -8,7 +8,7 @@
 #include "EvoSelectionTypes.generated.h"
 
 /** What a selection report entry is about. */
-UENUM(BlueprintType)
+UENUM(BlueprintType, meta = (ScriptName = "EvoSelectionPressureKind"))
 enum class EEvoSelectionPressure : uint8
 {
 	/** One environment factor (FactorIndex): energy burnt outside comfort, deaths from stress. */

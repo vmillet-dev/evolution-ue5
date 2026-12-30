@@ -38,7 +38,7 @@ struct EVOLUTION_API FEvoWorldRule
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") bool bEvent = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule", meta = (ScriptName = "UseEvent")) bool bEvent = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule", meta = (EditCondition = "bEvent")) EEvoEventType Event = EEvoEventType::Speciation;
 	/** Gene, module, food, layer, ability or power the event is about. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule", meta = (EditCondition = "bEvent")) FName Subject;

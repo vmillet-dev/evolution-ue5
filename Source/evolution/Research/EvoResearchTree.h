@@ -127,7 +127,7 @@ struct EVOLUTION_API FEvoDiscoveryRule
 	GENERATED_BODY()
 
 	/** An event of this type... */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Discovery") bool bEvent = false;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Discovery", meta = (ScriptName = "UseEvent")) bool bEvent = false;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Discovery", meta = (EditCondition = "bEvent")) EEvoEventType Event = static_cast<EEvoEventType>(0);
 	/** ...in this biome (EEvoBiome value, -1: anywhere)... */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Discovery", meta = (EditCondition = "bEvent")) int32 Biome = -1;

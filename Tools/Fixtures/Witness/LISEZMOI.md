@@ -8,6 +8,13 @@ des règles crée un nouveau dossier, et le test pointe vers lui.
 | `V20` | 30 parties (`bench_s10_m<minutes>_p<minute des chasseurs>.csv`, graines 1000 + 7919 × n) depuis le format de sauvegarde 20 | `Evolution.Regression.Parties` |
 | `7E2` | 139 corps fixes : plan du corps, physiologie, capacités (`bodies.csv`), articulations au repos (`joints.csv`) | `Evolution.Regression.Corps` |
 
+**Écrire de nouveaux témoins**, après un changement voulu d'une règle du vivant :
+
+1. Lancer `Evolution.Regression` en entier (menu des filtres sur **All Tests**). Chaque test écrit ce qu'il obtient dans `Saved/Automation/Temoins`.
+2. Lire les écarts. Rien d'autre que la règle changée ne doit les expliquer.
+3. Copier les fichiers dans un nouveau dossier d'ici, faire pointer `Games` ou `Bodies` vers lui en tête d'`EvoWitnessTests.cpp`, et ajouter une
+   ligne au tableau des archives. Le tout dans le commit qui change la règle.
+
 Les autres dossiers sont des archives. Aucun test ne les lit, elles servent à comprendre d'où viennent les nombres actuels.
 
 | Dossier | Ce qui a changé par rapport au précédent |

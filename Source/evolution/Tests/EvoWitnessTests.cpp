@@ -17,7 +17,7 @@
 
 namespace EvoWitness
 {
-	/** The references in force. A rule changed on purpose: read the new file written beside the report, then put it here in the same commit, saying why. */
+	/** The references in force. A rule changed on purpose: Tools/Fixtures/Witness/LISEZMOI.md says how to write the next ones. */
 	static const TCHAR* const Bodies = TEXT("7E2");
 	static const TCHAR* const Games = TEXT("V20");
 	static const TCHAR* const Benches[] = { TEXT("bench_s10_m10_p0"), TEXT("bench_s10_m12_p3"), TEXT("bench_s10_m30_p5") };
@@ -154,6 +154,25 @@ namespace EvoWitness
 		return Out;
 	}
 
+	/** Where the values of today are written, ready to become the next reference. */
+	static FString GetNewFile(const FString& Name) { return FPaths::ConvertRelativePathToFull(FPaths::AutomationDir() / TEXT("Temoins") / Name + TEXT(".csv")); }
+
+	/** The numbers of a game that are compared, by the name of their column. */
+	static const TCHAR* const Numbers[] = { TEXT("population"), TEXT("living_species"), TEXT("species_total"), TEXT("speciations"), TEXT("extinctions"), TEXT("max_generation"), TEXT("checksum") };
+
+	/** Notes what a game gave today, in place of the line this seed had: a whole run leaves a whole reference. */
+	static void Note(const FString& Bench, const FString& Start, const TMap<FString, FString>& Now)
+	{
+		FString Header = TEXT("seed,minutes,predator_minute"), Line = Start;
+		for (const TCHAR* Column : Numbers) { Header += FString(TEXT(",")) + Column; Line += TEXT(",") + Now.FindRef(Column); }
+		TArray<FString> Lines;
+		FFileHelper::LoadFileToStringArray(Lines, *GetNewFile(Bench));
+		if (Lines.IsEmpty() || Lines[0] != Header) { Lines = { Header }; }
+		const int32 Same = Lines.IndexOfByPredicate([&](const FString& One) { return One.StartsWith(Start + TEXT(",")); });
+		if (Same == INDEX_NONE) { Lines.Add(Line); } else { Lines[Same] = Line; }
+		FFileHelper::SaveStringArrayToFile(Lines, *GetNewFile(Bench), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	}
+
 	struct FGame
 	{
 		int32 Seed = 0;
@@ -189,10 +208,10 @@ BEGIN_DEFINE_SPEC(FEvoBodiesWitnessSpec, "Evolution.Regression.Corps", EvoTest::
 	{
 		const TArray<FString> Differences = EvoWitness::Compare(EvoWitness::Read(EvoWitness::Bodies, Name), Actual, Keys);
 		if (Differences.IsEmpty()) { return; }
-		const FString File = FPaths::AutomationDir() / TEXT("Temoins") / Name + TEXT(".csv");
+		const FString File = EvoWitness::GetNewFile(Name);
 		FFileHelper::SaveStringToFile(Actual, *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 		for (int32 I = 0; I < FMath::Min(Differences.Num(), 10); ++I) { AddError(Differences[I]); }
-		AddError(FString::Printf(TEXT("%d lignes différentes. Le nouveau relevé est dans %s."), Differences.Num(), *FPaths::ConvertRelativePathToFull(File)));
+		AddError(FString::Printf(TEXT("%d lignes différentes. Le nouveau relevé est dans %s."), Differences.Num(), *File));
 	}
 END_DEFINE_SPEC(FEvoBodiesWitnessSpec)
 
@@ -248,7 +267,8 @@ bool FEvoGamesWitnessTest::RunTest(const FString& Command)
 		if (&Checksum != &Checksums[0]) { break; }
 		int32 Split = 0, Gone = 0, Generation = 0;
 		for (const FEvoSpecies& S : Sim.GetAllSpecies()) { Split += S.ParentSpeciesId != INDEX_NONE; Gone += S.bExtinct; Generation = FMath::Max(Generation, S.MaxGeneration); }
-		auto Same = [&](const TCHAR* What, const TCHAR* Column, const FString& Now) { TestEqual(FString::Printf(TEXT("%s après %d minutes"), What, Expected.Minutes), Now, Expected.Numbers.FindRef(Column)); };
+		TMap<FString, FString> Today;
+		auto Same = [&](const TCHAR* What, const TCHAR* Column, const FString& Now) { Today.Add(Column, Now); TestEqual(FString::Printf(TEXT("%s après %d minutes"), What, Expected.Minutes), Now, Expected.Numbers.FindRef(Column)); };
 		Same(TEXT("Animaux"), TEXT("population"), LexToString(Sim.GetTotalPopulation()));
 		Same(TEXT("Espèces vivantes"), TEXT("living_species"), LexToString(Sim.GetLivingSpeciesCount()));
 		Same(TEXT("Espèces depuis le début"), TEXT("species_total"), LexToString(Sim.GetAllSpecies().Num()));
@@ -256,6 +276,8 @@ bool FEvoGamesWitnessTest::RunTest(const FString& Command)
 		Same(TEXT("Extinctions"), TEXT("extinctions"), LexToString(Gone));
 		Same(TEXT("Générations"), TEXT("max_generation"), LexToString(Generation));
 		Same(TEXT("Somme de contrôle du monde"), TEXT("checksum"), FString::Printf(TEXT("%08x"), Checksum));
+		EvoWitness::Note(Command.Left(Command.Find(TEXT(" "))), FString::Printf(TEXT("%d,%d,%d"), Expected.Seed, Expected.Minutes, Expected.HunterMinute), Today);
+		if (HasAnyErrors()) { AddInfo(FString::Printf(TEXT("Les nombres d'aujourd'hui sont dans %s"), *EvoWitness::GetNewFile(Command.Left(Command.Find(TEXT(" ")))))); }
 	}
 	TestEqual(TEXT("La même partie rejouée"), Checksums[1], Checksums[0]);
 	return !HasAnyErrors();

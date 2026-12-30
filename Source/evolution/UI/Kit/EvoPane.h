@@ -9,7 +9,7 @@
 #include "UI/Kit/EvoStyled.h"
 #include "EvoPane.generated.h"
 
-UENUM(BlueprintType)
+UENUM(BlueprintType, meta = (ScriptName = "EvoPaneRole"))
 enum class EEvoPane : uint8
 {
 	/** The panels: night seen through, thin outline (DA_UIStyle > Glass). */

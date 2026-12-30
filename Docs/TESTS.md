@@ -106,8 +106,8 @@ utilisée : la planète vit, et ses images changent avec la carte graphique. Gau
 **Avant de changer le format des sauvegardes** : jouer une partie représentative, l’écrire avec `evo.ExportSave Tools/Fixtures/Saves/EvoV<N>.sav`,
 puis seulement changer le format et `FEvoSimulationSnapshot::CurrentVersion`. Le test des anciennes versions réclame le fichier de chaque version.
 
-**Après un changement voulu d’une règle du vivant**, les parties diffèrent des témoins. Vérifier d’abord que rien d’autre n’a changé, puis
-suivre [la notice des témoins](../Tools/Fixtures/Witness/LISEZMOI.md) pour en écrire de nouveaux dans un dossier à part.
+**Après un changement voulu d’une règle du vivant**, les parties diffèrent des témoins. Vérifier d’abord que rien d’autre n’a changé. Les tests
+écrivent ce qu’ils obtiennent dans `Saved/Automation/Temoins` : [la notice](../Tools/Fixtures/Witness/LISEZMOI.md) dit comment en faire les suivants.
 
 <a id="experiences"></a>
 
@@ -135,8 +135,9 @@ chiffres dans le résultat du test et dans `Saved/Automation/Telemetry`.
 
 ## Mesures
 
-`Evolution.Performances` chronomètre le pas de simulation, une naissance, l’ouverture d’une planète et des pages. Il ne juge pas : comparer
-deux versions sur la même machine, sans autre programme, en suivant [le guide des performances](PERFORMANCES.md#mesurer).
+`Evolution.Performances` chronomètre le pas de simulation, une naissance, l’ouverture d’une planète et des pages. Un test n’y échoue que pour
+un dépassement franc : un pas deux fois plus cher, une image sous 144 par seconde. Pour un vrai verdict, comparer deux versions sur la même
+machine en suivant [le guide des performances](PERFORMANCES.md#mesurer).
 
 Les chiffres partent dans `Saved/Automation/Telemetry/<nom>.csv`. Le moteur y écrit de l’ASCII séparé par des virgules : ni accent ni
 virgule dans les noms des mesures.

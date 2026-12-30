@@ -334,9 +334,9 @@ class EVOLUTION_API UEvoAction_SetClimate : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") bool bTemperature = true;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ScriptName = "UseTemperature")) bool bTemperature = true;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float Temperature = 18.f;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") bool bHumidity = true;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ScriptName = "UseHumidity")) bool bHumidity = true;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1")) float Humidity = 0.6f;
 	/** Share of the gap closed by one pass at strength 1. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1")) float Share = 0.35f;

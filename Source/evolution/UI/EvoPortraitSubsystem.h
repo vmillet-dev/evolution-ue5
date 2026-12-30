@@ -21,7 +21,7 @@ struct FEvoCreature;
 struct FEvoSpecies;
 
 /** How an animal is framed. */
-UENUM(BlueprintType)
+UENUM(BlueprintType, meta = (ScriptName = "EvoPictureFraming"))
 enum class EEvoPicture : uint8
 {
 	/** The head, for a disc. */
