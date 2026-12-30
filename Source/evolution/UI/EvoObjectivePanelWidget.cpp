@@ -6,7 +6,7 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 #include "Game/EvoPlayerController.h"
-#include "Narrative/EvoDirectorSubsystem.h"
+#include "Objectives/EvoDirectorSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"

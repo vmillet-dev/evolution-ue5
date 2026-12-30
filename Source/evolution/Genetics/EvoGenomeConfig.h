@@ -5,10 +5,11 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Genetics/EvoGenome.h"
-#include "Charter/EvoCharterTypes.h"
+#include "Genetics/EvoComplexityBudget.h"
 #include "EvoGenomeConfig.generated.h"
 
 struct FEvoCreatureTuning;
+struct FEvoGeneEffect;
 class UEvoEnvironmentFactor;
 class UEvoPartCatalog;
 class UEvoFormCatalog;
@@ -623,6 +624,9 @@ public:
 
 	/** With a body graph present: the Legs module becomes its projection (bearing pairs, rounded, within the module's range). */
 	void SyncBodyProjection(FEvoGenome& Genome) const;
+
+	/** What an effect is worth in a body: its gene, or the level of its structure above the minimum. */
+	float ReadEffect(const FEvoGenome& Genome, const FEvoGeneEffect& Effect) const;
 
 	/** Genotype to phenotype: traits, then the physiology derived from the core traits (environment factors give the comfort ranges). */
 	FEvoPhenotype ComputePhenotype(const FEvoGenome& Genome, const FEvoCreatureTuning& Tuning, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const;

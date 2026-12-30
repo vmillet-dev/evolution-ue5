@@ -26,11 +26,11 @@ void UEvoSimulation::LoadConfigs(UEvoLevelDefinition* InLevel)
 {
 	const UEvoProjectSettings& Settings = UEvoProjectSettings::Get();
 	Level = InLevel;
-	Config = (InLevel && InLevel->SimulationConfigOverride) ? InLevel->SimulationConfigOverride.Get() : Settings.LoadSimulationConfig();
-	GenomeConfig = Settings.LoadGenomeConfig();
+	Config = (InLevel && InLevel->SimulationConfigOverride) ? InLevel->SimulationConfigOverride.Get() : Settings.LoadRequired(Settings.SimulationConfig);
+	GenomeConfig = Settings.LoadRequired(Settings.GenomeConfig);
 	RawConfig = Config.Get();
 	Calendar.Follow(RawConfig);
-	BiomeSet = Settings.LoadBiomeSet();
+	BiomeSet = Settings.LoadRequired(Settings.BiomeSet);
 
 	Factors.Reset();
 	for (UEvoEnvironmentFactor* Factor : Config->EnvironmentFactors)

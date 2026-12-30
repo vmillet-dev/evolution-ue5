@@ -6,7 +6,7 @@
 #include "UI/EvoPageText.h"
 #include "Narrative/EvoTell.h"
 #include "Core/EvoSettings.h"
-#include "Narrative/EvoDirectorSubsystem.h"
+#include "Objectives/EvoDirectorSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"

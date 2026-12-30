@@ -10,11 +10,9 @@
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "Ecology/EvoFoodResource.h"
-#include "Narrative/EvoJournalSubsystem.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoPlanet.h"
-#include "Save/EvoSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -90,24 +88,28 @@ UEvoPowerDefinition* UEvoPowerSubsystem::FindTool(const FString& Key) const
 	return AvailablePowers.IsValidIndex(Index) ? AvailablePowers[Index] : nullptr;
 }
 
-void UEvoPowerSubsystem::Capture(UEvoSaveGame& Out)
+FEvoPowerState UEvoPowerSubsystem::Capture()
 {
 	// The balance written is the one this game goes on with too: both lives start from the same number.
 	SettleEnergy();
-	Out.DivineEnergy = Energy;
-	Out.UndoStack = UndoStack;
-	Out.RedoStack = RedoStack;
-	if (!Out.UndoStack.IsEmpty()) { Out.UndoStack.Last().UndoLeft = GetUndoTimeRemaining(); }
-	Out.PendingImpacts = PendingImpacts;
+	FEvoPowerState Out = { Energy, UndoStack, RedoStack, PendingImpacts };
+	if (!Out.Undo.IsEmpty())
+	{
+		Out.Undo.Last().UndoLeft = GetUndoTimeRemaining();
+	}
+	return Out;
 }
 
-void UEvoPowerSubsystem::Restore(const UEvoSaveGame& Save)
+void UEvoPowerSubsystem::Restore(FEvoPowerState&& Kept)
 {
-	UndoStack = Save.UndoStack;
-	RedoStack = Save.RedoStack;
-	// The clock of this world is not the one it was saved with.
-	if (!UndoStack.IsEmpty()) { UndoStack.Last().Time = GetWorld()->GetTimeSeconds() - UndoWindow + FMath::Clamp(UndoStack.Last().UndoLeft, 0.f, UndoWindow); }
-	PendingImpacts = Save.PendingImpacts;
+	UndoStack = MoveTemp(Kept.Undo);
+	RedoStack = MoveTemp(Kept.Redo);
+	if (!UndoStack.IsEmpty())
+	{
+		// The clock of this world is not the one it was saved with.
+		UndoStack.Last().Time = GetWorld()->GetTimeSeconds() - UndoWindow + FMath::Clamp(UndoStack.Last().UndoLeft, 0.f, UndoWindow);
+	}
+	PendingImpacts = MoveTemp(Kept.Impacts);
 	const int32 Lost = PendingImpacts.RemoveAll([this](const FEvoPendingImpact& Impact) { return !FindTool(Impact.Tool); });
 	if (Lost > 0) { UE_LOG(LogEvolution, Warning, TEXT("%d impacts on their way belong to tools that no longer exist"), Lost); }
 }

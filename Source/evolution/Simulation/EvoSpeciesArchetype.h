@@ -6,7 +6,7 @@
 #include "Engine/DataAsset.h"
 #include "Core/EvoTypes.h"
 #include "Genetics/EvoGenome.h"
-#include "Simulation/EvoSimulationConfig.h"
+#include "Genetics/EvoCreatureTuning.h"
 #include "EvoSpeciesArchetype.generated.h"
 
 class UEvoCreatureVisualSet;

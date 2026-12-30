@@ -15,6 +15,16 @@ class AEvoPlanet;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEvoPowerUsedEvent, UEvoPowerDefinition*, Power, int32, Cell);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEvoToolUnlockedEvent, UEvoPowerDefinition*, Tool);
 
+/** What a game keeps of the gestures of the player: where it goes in a save is the business of UEvoSaveSubsystem. */
+struct FEvoPowerState
+{
+	float Energy = 0.f;
+	TArray<FEvoTerrainStroke> Undo;
+	TArray<FEvoTerrainStroke> Redo;
+	/** Paid already, and on their way. */
+	TArray<FEvoPendingImpact> Impacts;
+};
+
 /**
  * The Powers module: receives the player's orders (from the UI / player controller), pays them
  * with divine energy, and asks the simulation to apply them. Spawns the visual feedback.
@@ -143,9 +153,9 @@ public:
 
 	int32 GetUndoCount() const { return UndoStack.Num(); }
 	/** What a save keeps of the powers: energy up to this step, gestures that can be undone or redone, impacts on their way. */
-	void Capture(class UEvoSaveGame& Out);
+	FEvoPowerState Capture();
 	/** After InitializeForLevel. */
-	void Restore(const UEvoSaveGame& Save);
+	void Restore(FEvoPowerState&& Kept);
 	const TArray<FEvoPendingImpact>& GetPendingImpacts() const { return PendingImpacts; }
 
 	/** Actions: remember altitudes before a terraform so the stroke can be undone. */

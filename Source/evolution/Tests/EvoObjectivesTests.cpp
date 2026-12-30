@@ -4,7 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-#include "Narrative/EvoDirectorSubsystem.h"
+#include "Objectives/EvoDirectorSubsystem.h"
 #include "Objectives/EvoObjective.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
 #include "Powers/EvoPowerSubsystem.h"

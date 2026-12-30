@@ -1,12 +1,7 @@
 // Evolution — project settings.
 
 #include "Core/EvoSettings.h"
-#include "Simulation/EvoSimulationConfig.h"
-#include "Simulation/EvoBiomeSet.h"
-#include "Genetics/EvoGenomeConfig.h"
 #include "Core/EvoTypes.h"
-#include "Simulation/EvoLevelDefinition.h"
-#include "Planet/EvoLensSet.h"
 
 UEvoProjectSettings::UEvoProjectSettings()
 {
@@ -17,16 +12,9 @@ UEvoProjectSettings::UEvoProjectSettings()
 	LoadingClass = TSoftClassPtr<UEvoLoadingWidget>(FSoftObjectPath(TEXT("/Game/UI/Widgets/WBP_Loading.WBP_Loading_C")));
 }
 
-namespace EvoSettingsPrivate
+void UEvoProjectSettings::ReportMissing(const FSoftObjectPath& Path)
 {
-	/** An asset the game cannot do without: built-in values stand for it, and the log names the one that is missing. */
-	template <typename T>
-	static T* LoadRequired(const TSoftObjectPtr<T>& Asset)
-	{
-		if (T* Loaded = Asset.LoadSynchronous()) { return Loaded; }
-		UE_LOG(LogEvolution, Error, TEXT("Project Settings > Game > Evolution: '%s' cannot be loaded, built-in values stand for it"), *Asset.ToString());
-		return GetMutableDefault<T>();
-	}
+	UE_LOG(LogEvolution, Error, TEXT("Project Settings > Game > Evolution: '%s' cannot be loaded, built-in values stand for it"), *Path.ToString());
 }
 
 TArray<UObject*> UEvoProjectSettings::LoadDefaults() const
@@ -42,7 +30,3 @@ TArray<UObject*> UEvoProjectSettings::LoadDefaults() const
 	}
 	return Out;
 }
-
-UEvoSimulationConfig* UEvoProjectSettings::LoadSimulationConfig() const { return EvoSettingsPrivate::LoadRequired(SimulationConfig); }
-UEvoGenomeConfig* UEvoProjectSettings::LoadGenomeConfig() const { return EvoSettingsPrivate::LoadRequired(GenomeConfig); }
-UEvoBiomeSet* UEvoProjectSettings::LoadBiomeSet() const { return EvoSettingsPrivate::LoadRequired(BiomeSet); }

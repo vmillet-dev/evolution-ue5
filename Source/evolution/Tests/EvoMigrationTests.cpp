@@ -96,7 +96,7 @@ void FEvoMigrationSpec::Define()
 		// The genes in another order, and one more than before.
 		UEvoProjectSettings* Settings = GetMutableDefault<UEvoProjectSettings>();
 		const TGuardValue<TSoftObjectPtr<UEvoGenomeConfig>> KeepConfig(Settings->GenomeConfig, Settings->GenomeConfig);
-		const TStrongObjectPtr<UEvoGenomeConfig> Other(DuplicateObject<UEvoGenomeConfig>(Settings->LoadGenomeConfig(), GetTransientPackage()));
+		const TStrongObjectPtr<UEvoGenomeConfig> Other(DuplicateObject<UEvoGenomeConfig>(UEvoProjectSettings::LoadRequired(Settings->GenomeConfig), GetTransientPackage()));
 		Other->Genes.Swap(Other->FindGene(TEXT("Size")), Other->FindGene(TEXT("Vision")));
 		FEvoGeneDefinition Added = Other->Genes[0];
 		Added.Id = TEXT("GeneOfTomorrow");

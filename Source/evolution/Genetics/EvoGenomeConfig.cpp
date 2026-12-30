@@ -1,8 +1,8 @@
 // Evolution — genome configuration, mutation and stat derivation.
 
 #include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulationConfig.h"
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Genetics/EvoCreatureTuning.h"
 #include "Algo/Sort.h"
 
 UEvoGenomeConfig::UEvoGenomeConfig()
@@ -948,6 +948,16 @@ FEvoGenome UEvoGenomeConfig::Mutate(const FEvoGenome& Parent, FRandomStream& Rng
 	return Child;
 }
 
+float UEvoGenomeConfig::ReadEffect(const FEvoGenome& Genome, const FEvoGeneEffect& Effect) const
+{
+	if (Effect.Module.IsNone())
+	{
+		return Genome.Get(FindGene(Effect.Gene));
+	}
+	const int32 Module = FindModule(Effect.Module);
+	return Module != INDEX_NONE ? static_cast<float>(FMath::Max(0, GetModuleLevel(Genome, Effect.Module) - Modules[Module].MinLevel)) : 0.f;
+}
+
 FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvoCreatureTuning& T, TConstArrayView<TObjectPtr<UEvoEnvironmentFactor>> Factors) const
 {
 	const FCoreIndices& C = GetCore();
@@ -1024,7 +1034,7 @@ FEvoPhenotype UEvoGenomeConfig::ComputePhenotype(const FEvoGenome& G, const FEvo
 	{
 		if (const UEvoEnvironmentFactor* Factor = Factors[Index])
 		{
-			S.Tolerance[Index] = Factor->ComputeComfortRange(G, *this);
+			S.Tolerance[Index] = Factor->ComputeComfortRange([this, &G](const FEvoGeneEffect& Effect) { return ReadEffect(G, Effect); });
 		}
 	}
 	return S;

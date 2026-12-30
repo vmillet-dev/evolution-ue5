@@ -79,7 +79,15 @@ public:
 	 *  middle of a game (UEvoGameInstance holds them for the whole session). */
 	TArray<UObject*> LoadDefaults() const;
 
-	UEvoSimulationConfig* LoadSimulationConfig() const;
-	UEvoGenomeConfig* LoadGenomeConfig() const;
-	UEvoBiomeSet* LoadBiomeSet() const;
+	/** An asset the game cannot do without: built-in values stand for it, and the log names the one that is missing. The caller knows its type, not the settings. */
+	template <typename T>
+	static T* LoadRequired(const TSoftObjectPtr<T>& Asset)
+	{
+		if (T* Loaded = Asset.LoadSynchronous()) { return Loaded; }
+		ReportMissing(Asset.ToSoftObjectPath());
+		return GetMutableDefault<T>();
+	}
+
+private:
+	static void ReportMissing(const FSoftObjectPath& Path);
 };

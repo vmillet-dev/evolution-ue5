@@ -1,12 +1,10 @@
 // Evolution — environment factors.
 
 #include "Environment/EvoEnvironmentFactor.h"
-#include "Genetics/EvoGenomeConfig.h"
-#include "Simulation/EvoSimulation.h"
 
 #define LOCTEXT_NAMESPACE "EvoEnvironment"
 
-void UEvoEnvironmentFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
+void UEvoEnvironmentFactor::ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const
 {
 	for (int32 Cell = 0; Cell < Out.Num(); ++Cell)
 	{
@@ -19,17 +17,7 @@ float UEvoEnvironmentFactor::ComputeCellValue_Implementation(const UEvoSimulatio
 	return 0.f;
 }
 
-float UEvoEnvironmentFactor::EffectValue(const FEvoGeneEffect& Effect, const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig)
-{
-	if (!Effect.Module.IsNone())
-	{
-		const int32 Module = GenomeConfig.FindModule(Effect.Module);
-		return Module != INDEX_NONE ? static_cast<float>(FMath::Max(0, GenomeConfig.GetModuleLevel(Genome, Effect.Module) - GenomeConfig.Modules[Module].MinLevel)) : 0.f;
-	}
-	return Genome.Get(GenomeConfig.FindGene(Effect.Gene));
-}
-
-FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig) const
+FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(TFunctionRef<float(const FEvoGeneEffect&)> Read) const
 {
 	FEvoToleranceWindow Range;
 	if (bHasLowLimit)
@@ -37,7 +25,7 @@ FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(const FEvoGenome&
 		Range.Low = LowLimit;
 		for (const FEvoGeneEffect& Effect : LowLimitGenes)
 		{
-			Range.Low += Effect.Amount * (EffectValue(Effect, Genome, GenomeConfig) - Effect.Centre);
+			Range.Low += Effect.Amount * (Read(Effect) - Effect.Centre);
 		}
 	}
 	if (bHasHighLimit)
@@ -45,7 +33,7 @@ FEvoToleranceWindow UEvoEnvironmentFactor::ComputeComfortRange(const FEvoGenome&
 		Range.High = HighLimit;
 		for (const FEvoGeneEffect& Effect : HighLimitGenes)
 		{
-			Range.High += Effect.Amount * (EffectValue(Effect, Genome, GenomeConfig) - Effect.Centre);
+			Range.High += Effect.Amount * (Read(Effect) - Effect.Centre);
 		}
 	}
 	if (bHasLowLimit && bHasHighLimit && Range.High < Range.Low + MinComfortWidth)
@@ -82,10 +70,9 @@ UEvoTemperatureFactor::UEvoTemperatureFactor()
 	OffsetHalfLife = 0.f;
 }
 
-void UEvoTemperatureFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
+void UEvoTemperatureFactor::ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const
 {
-	const TArray<float>& Temperatures = Simulation.GetTemperatures();
-	FMemory::Memcpy(Out.GetData(), Temperatures.GetData(), FMath::Min(Out.Num(), Temperatures.Num()) * sizeof(float));
+	FMemory::Memcpy(Out.GetData(), Climate.Temperatures.GetData(), FMath::Min(Out.Num(), Climate.Temperatures.Num()) * sizeof(float));
 }
 
 UEvoHumidityFactor::UEvoHumidityFactor()
@@ -103,10 +90,9 @@ UEvoHumidityFactor::UEvoHumidityFactor()
 	OffsetHalfLife = 0.f;
 }
 
-void UEvoHumidityFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
+void UEvoHumidityFactor::ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const
 {
-	const TArray<float>& Humidities = Simulation.GetHumidities();
-	FMemory::Memcpy(Out.GetData(), Humidities.GetData(), FMath::Min(Out.Num(), Humidities.Num()) * sizeof(float));
+	FMemory::Memcpy(Out.GetData(), Climate.Humidities.GetData(), FMath::Min(Out.Num(), Climate.Humidities.Num()) * sizeof(float));
 }
 
 UEvoAltitudeFactor::UEvoAltitudeFactor()
@@ -124,12 +110,11 @@ UEvoAltitudeFactor::UEvoAltitudeFactor()
 	OffsetHalfLife = 0.f;
 }
 
-void UEvoAltitudeFactor::ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const
+void UEvoAltitudeFactor::ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const
 {
-	const TArray<float>& Altitudes = Simulation.GetAltitudes();
-	for (int32 Cell = 0; Cell < Out.Num() && Cell < Altitudes.Num(); ++Cell)
+	for (int32 Cell = 0; Cell < Out.Num() && Cell < Climate.Altitudes.Num(); ++Cell)
 	{
-		Out[Cell] = FMath::Max(0.f, Altitudes[Cell]) * MetersAtMaxAltitude;
+		Out[Cell] = FMath::Max(0.f, Climate.Altitudes[Cell]) * MetersAtMaxAltitude;
 	}
 }
 

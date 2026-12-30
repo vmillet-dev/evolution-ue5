@@ -7,7 +7,7 @@
 #include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoWorldEditTypes.h"
 #include "Narrative/EvoJournalSubsystem.h"
-#include "Narrative/EvoDirectorSubsystem.h"
+#include "Objectives/EvoDirectorSubsystem.h"
 #include "EvoSaveGame.generated.h"
 
 /**

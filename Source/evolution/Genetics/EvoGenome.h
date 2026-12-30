@@ -82,13 +82,6 @@ struct EVOLUTION_API FEvoGeneVector
 
 static_assert(UE_ARRAY_COUNT(((FEvoGeneVector*)nullptr)->Values) == EvoMaxGenes, "FEvoGeneVector::Values must hold EvoMaxGenes values");
 
-/** Comfort range of a creature for one environment factor (in the factor's unit). */
-struct FEvoToleranceWindow
-{
-	float Low = -UE_BIG_NUMBER;
-	float High = UE_BIG_NUMBER;
-};
-
 /** Silhouette family of a body plan, from its number of leg pairs (display and animation only). */
 UENUM(BlueprintType)
 enum class EEvoBodyForm : uint8

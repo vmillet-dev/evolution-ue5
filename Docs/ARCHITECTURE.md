@@ -8,22 +8,22 @@ construit le [contenu](CONTENU.md). Les répertoires ci-dessous sont relatifs à
 
 ## Dossiers et sens des dépendances
 
-Un dossier s’appuie sur ceux placés avant lui dans ce tableau, jamais l’inverse. Seul `Game` inclut des en-têtes de `UI`.
+Un dossier s’appuie sur ceux placés avant lui dans ce tableau, y compris dans une même ligne, jamais l’inverse. Un type partagé vit chez le premier
+qui le lit. Seul `Game` inclut des en-têtes de `UI`.
 
 | Dossiers | Rôle |
 |---|---|
 | `Core` | Types partagés, réglages du projet, profil et options du joueur. |
-| `Genetics`, `Environment`, `Ecology`, `Research`, `Charter` | Définitions lues par la simulation : gènes, facteurs, aliments, recherche, catalogue des corps. |
+| `Environment`, `Genetics`, `Ecology`, `Research`, `Charter` | Définitions lues par la simulation : facteurs, gènes, aliments, recherche, catalogue des corps. |
 | `Simulation` | La planète et son vivant : grille, relief, niveaux, climat, animaux, événements. Ignore le rendu, la caméra et l’interface. |
 | `Planet`, `Creatures` | Rendu de la planète et des animaux, caméra. |
-| `Powers`, `Objectives`, `Narrative`, `Save` | Gestes du joueur, buts, récit et mise en mots, parties conservées. |
+| `Narrative`, `Powers`, `Objectives`, `Save` | Journal et mise en mots, gestes du joueur, buts, parties conservées. |
 | `UI` | Écrans, portraits, style. |
 | `Game` | Cadre d’Unreal qui assemble le reste : instance, modes de jeu, contrôleur, photos. `UI` et `Game` se connaissent mutuellement. |
 | `Debug` | [Commandes de la console](COMMANDES.md). Rien ne l’inclut. Absent de Shipping. |
 | `Tests` | [Tests natifs](TESTS.md) des règles et des parties. Ceux des écrans sont dans `evolutionEditor/Private/Tests`. Absents d’un jeu livré. |
 
-Exceptions limitées aux fichiers `.cpp` : `EvoSettings` charge les assets par défaut, un facteur du milieu lit la simulation
-et les pouvoirs écrivent dans le journal.
+Une seule exception, dans un `.cpp` : l’acteur `AEvoPlanet` crée le composant de `Creatures` qui dessine les animaux.
 
 <a id="etats"></a>
 

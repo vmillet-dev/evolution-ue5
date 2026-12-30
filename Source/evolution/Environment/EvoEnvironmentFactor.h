@@ -5,11 +5,9 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 #include "Core/EvoTypes.h"
-#include "Genetics/EvoGenome.h"
 #include "EvoEnvironmentFactor.generated.h"
 
 class UEvoSimulation;
-class UEvoGenomeConfig;
 
 /** Contribution of a gene to one bound of a comfort range: Bound += Amount * gene value. */
 USTRUCT(BlueprintType)
@@ -30,6 +28,17 @@ struct EVOLUTION_API FEvoGeneEffect
 	/** Gene value where the effect is zero (a gene neutral at its usual value moves the limit both ways). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
 	float Centre = 0.f;
+};
+
+/** What the climate of the planet gives a factor to start from, one value per cell. */
+struct FEvoClimateFields
+{
+	/** Degrees Celsius. */
+	TConstArrayView<float> Temperatures;
+	/** 0..1. */
+	TConstArrayView<float> Humidities;
+	/** Normalised, sea level is 0. */
+	TConstArrayView<float> Altitudes;
 };
 
 /**
@@ -149,8 +158,8 @@ public:
 
 	// ---------------------------------------------------------------- API
 
-	/** Fills Out (one value per cell). Called every climate update. */
-	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const;
+	/** Fills Out (one value per cell). Called every climate update. Simulation: only handed over to ComputeCellValue. */
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const;
 
 	/** True if the simulation adds a decaying offset layer (driven by powers) on top of ComputeLayer. */
 	virtual bool UsesOffsetLayer() const { return true; }
@@ -159,11 +168,8 @@ public:
 	UFUNCTION(BlueprintNativeEvent, BlueprintPure, Category = "Evolution|Environment")
 	float ComputeCellValue(const UEvoSimulation* Simulation, int32 Cell) const;
 
-	/** Comfort range of a genome. */
-	FEvoToleranceWindow ComputeComfortRange(const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig) const;
-
-	/** Value an effect reads: its gene, or the level of its structure above the minimum. */
-	static float EffectValue(const FEvoGeneEffect& Effect, const FEvoGenome& Genome, const UEvoGenomeConfig& GenomeConfig);
+	/** Comfort range of a body. Read: what an effect is worth in it (UEvoGenomeConfig::ReadEffect). */
+	FEvoToleranceWindow ComputeComfortRange(TFunctionRef<float(const FEvoGeneEffect&)> Read) const;
 
 	/** Distance outside the comfort range (0 inside); bOutAbove tells which side. */
 	FORCEINLINE float ComputeStress(const FEvoToleranceWindow& Range, float Value, bool& bOutAbove) const
@@ -207,7 +213,7 @@ class EVOLUTION_API UEvoTemperatureFactor : public UEvoEnvironmentFactor
 
 public:
 	UEvoTemperatureFactor();
-	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const override;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const override;
 	virtual bool UsesOffsetLayer() const override { return false; }
 };
 
@@ -219,7 +225,7 @@ class EVOLUTION_API UEvoHumidityFactor : public UEvoEnvironmentFactor
 
 public:
 	UEvoHumidityFactor();
-	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const override;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const override;
 	virtual bool UsesOffsetLayer() const override { return false; }
 };
 
@@ -231,7 +237,7 @@ class EVOLUTION_API UEvoAltitudeFactor : public UEvoEnvironmentFactor
 
 public:
 	UEvoAltitudeFactor();
-	virtual void ComputeLayer(const UEvoSimulation& Simulation, TArrayView<float> Out) const override;
+	virtual void ComputeLayer(const UEvoSimulation& Simulation, const FEvoClimateFields& Climate, TArrayView<float> Out) const override;
 	virtual bool UsesOffsetLayer() const override { return false; }
 
 	/** Metres represented by the highest altitude (1). */

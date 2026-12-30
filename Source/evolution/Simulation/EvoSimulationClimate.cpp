@@ -226,6 +226,7 @@ void UEvoSimulation::UpdateClimate(float Dt)
 void UEvoSimulation::UpdateFactors(float Dt)
 {
 	const int32 N = Grid->Num();
+	const FEvoClimateFields Climate = { GetTemperatures(), GetHumidities(), GetAltitudes() };
 
 	// Every environment factor refreshes its layer; power offsets fade on top of it.
 	for (int32 F = 0; F < Factors.Num(); ++F)
@@ -236,7 +237,7 @@ void UEvoSimulation::UpdateFactors(float Dt)
 		{
 			continue;
 		}
-		Factor->ComputeLayer(*this, TArrayView<float>(Values));
+		Factor->ComputeLayer(*this, Climate, Values);
 		if (Factor->UsesOffsetLayer())
 		{
 			TArray<float>& Offsets = FactorOffsets[F];

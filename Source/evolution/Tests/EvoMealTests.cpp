@@ -105,7 +105,7 @@ void FEvoMealSpec::Define()
 	{
 		Profile = MakeUnique<FEvoTestProfile>();
 		Level.Reset(DuplicateObject<UEvoLevelDefinition>(EvoTest::FindLevel(EvoTest::Sandbox), GetTransientPackage()));
-		UEvoSimulationConfig* Config = DuplicateObject<UEvoSimulationConfig>(Level->SimulationConfigOverride ? Level->SimulationConfigOverride.Get() : UEvoProjectSettings::Get().LoadSimulationConfig(), Level.Get());
+		UEvoSimulationConfig* Config = DuplicateObject<UEvoSimulationConfig>(Level->SimulationConfigOverride ? Level->SimulationConfigOverride.Get() : UEvoProjectSettings::LoadRequired(UEvoProjectSettings::Get().SimulationConfig), Level.Get());
 		for (TObjectPtr<UEvoSpeciesArchetype>& Kind : Config->Archetypes) { Kind = DuplicateObject<UEvoSpeciesArchetype>(Kind, Config); }
 		Level->SimulationConfigOverride = Config;
 		StartAgain();

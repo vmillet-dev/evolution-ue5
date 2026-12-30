@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Genetics/EvoComplexityBudget.h"
 #include "Genetics/EvoGenome.h"
 #include "Charter/EvoCharterTypes.h"
 

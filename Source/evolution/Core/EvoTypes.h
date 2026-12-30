@@ -280,3 +280,10 @@ struct FEvoCellInfo
 	UPROPERTY(BlueprintReadOnly, Category = "Evolution")
 	TArray<float> FactorValues;
 };
+
+/** Comfort range of a creature for one environment factor (in the factor's unit). */
+struct FEvoToleranceWindow
+{
+	float Low = -UE_BIG_NUMBER;
+	float High = UE_BIG_NUMBER;
+};

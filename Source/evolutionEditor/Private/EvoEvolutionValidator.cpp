@@ -5,7 +5,7 @@
 #include "Charter/EvoCharterCatalog.h"
 #include "Charter/EvoFormCatalog.h"
 #include "Charter/EvoPathCatalog.h"
-#include "Charter/EvoPathSettings.h"
+#include "Simulation/EvoConfigAccess.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Ecology/EvoFoodResource.h"

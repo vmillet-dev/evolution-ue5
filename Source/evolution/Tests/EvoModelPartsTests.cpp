@@ -234,7 +234,7 @@ void FEvoModelPartsSpec::Define()
 
 	It(TEXT("Ce qui sépare deux groupes est mesuré contre les seuils des règles, et eux seuls"), [this]()
 	{
-		const UEvoGenomeConfig& Genome = *UEvoProjectSettings::Get().LoadGenomeConfig();
+		const UEvoGenomeConfig& Genome = *UEvoProjectSettings::LoadRequired(UEvoProjectSettings::Get().GenomeConfig);
 		FEvoPartition Groups;
 		FEvoGroupProfile Same[2];
 		Same[0].Diet[0] = Same[1].Diet[0] = 1.f;

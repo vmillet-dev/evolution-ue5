@@ -7,7 +7,7 @@
 
 #include "Charter/EvoBodyQuantities.h"
 #include "Charter/EvoPathCatalog.h"
-#include "Charter/EvoPathSettings.h"
+#include "Simulation/EvoConfigAccess.h"
 #include "Core/EvoSettings.h"
 #include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -83,7 +83,7 @@ namespace
 
 	const UEvoPathCatalog* LoadCatalog()
 	{
-		const UEvoSimulationConfig* Config = UEvoProjectSettings::Get().LoadSimulationConfig();
+		const UEvoSimulationConfig* Config = UEvoProjectSettings::LoadRequired(UEvoProjectSettings::Get().SimulationConfig);
 		return Config ? Config->PathCatalog.LoadSynchronous() : nullptr;
 	}
 

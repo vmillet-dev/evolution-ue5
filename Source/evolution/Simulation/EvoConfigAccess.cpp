@@ -1,6 +1,6 @@
 // Evolution — settings of the simulation config found by name.
 
-#include "Charter/EvoPathSettings.h"
+#include "Simulation/EvoConfigAccess.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Simulation/EvoSimulationConfig.h"
 #include "UObject/UnrealType.h"

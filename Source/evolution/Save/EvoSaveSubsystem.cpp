@@ -40,7 +40,14 @@ UEvoSaveGame* UEvoSaveSubsystem::Capture(const UObject* WorldContextObject) cons
 	Save->FormatVersion = UEvoSaveGame::CurrentFormatVersion;
 	Save->LevelAsset = FSoftObjectPath(Simulation->GetLevel());
 	Simulation->CaptureSnapshot(Save->Simulation);
-	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject)) { Powers->Capture(*Save); }
+	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
+	{
+		FEvoPowerState Gestures = Powers->Capture();
+		Save->DivineEnergy = Gestures.Energy;
+		Save->UndoStack = MoveTemp(Gestures.Undo);
+		Save->RedoStack = MoveTemp(Gestures.Redo);
+		Save->PendingImpacts = MoveTemp(Gestures.Impacts);
+	}
 	if (const UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject))
 	{
 		Save->ObjectiveIndex = Objectives->GetCurrentObjectiveIndex();
@@ -76,7 +83,7 @@ bool UEvoSaveSubsystem::Restore(const UObject* WorldContextObject, const UEvoSav
 	if (UEvoPowerSubsystem* Powers = UEvoPowerSubsystem::Get(WorldContextObject))
 	{
 		Powers->InitializeForLevel(Level, Save.DivineEnergy);
-		Powers->Restore(Save);
+		Powers->Restore({ Save.DivineEnergy, Save.UndoStack, Save.RedoStack, Save.PendingImpacts });
 	}
 	if (UEvoObjectiveSubsystem* Objectives = UEvoObjectiveSubsystem::Get(WorldContextObject)) { Objectives->StartLevel(Level, Save.ObjectiveIndex, Save.ObjectiveStartTime); }
 	return true;
