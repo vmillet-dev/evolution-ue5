@@ -726,7 +726,7 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 
 | Fait | Lot | Contenu | Unreal nécessaire |
 |---|---|---|---|
-| [ ] | P1 | *En cours.* La branche compile et ses contrôles automatiques passent. Reste à regarder les animations en mouvement (« Les animations des corps », plus bas) | Oui |
+| [x] | P1 | Les animations des corps : contrôlées, regardées en mouvement dans le jeu, corrigées et mesurées le 30/12/2026 (« Les animations des corps », plus bas) | Oui |
 | [ ] | B1 | Le passage de Blender à Unreal en une seule commande, essayé avec un arbre d'`evo_flora.py` et les 35 pièces provisoires d'`evo_pieces.py`, avec leurs mèches repliées sur leur racine. Un modèle retouché dans Blender arrive dans le jeu avec cette seule commande, rien n'écrase la retouche, et une pièce dont le raccord a bougé est refusée | Oui |
 | [ ] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, jusqu'à la densité d'herbe et de fleurs des images de la section 5 : adapter l'essai existant à la section 8 (quatre niveaux, vent de la simulation, ombres figées, Nanite à côté), le lancer, choisir entre nos niveaux et Nanite, fixer le budget de triangles | Oui |
 | [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
@@ -747,18 +747,22 @@ Une session par lot, dans l'ordre de chaque série. Après B1, les séries V et 
 
 ### Les animations des corps (lot P1)
 
-La branche contient l'interface terminée et les animations des corps, préparées sans Unreal puis réunies avec `main` le 30/12/2026. [Comment elles marchent](../PLANS_DU_CORPS.md#mouvement).
+Elles sont dans le jeu, sur la branche. [Comment elles marchent](../PLANS_DU_CORPS.md#mouvement).
+
+**Filmer avant de conclure.** Les défauts les plus visibles échappaient aux contrôles, qui menaient un corps à allure constante, sur un sol plat, devant un grand arbre. Le jeu arrête un animal dans chaque case, sur un
+terrain bosselé, contre des arbres pas plus hauts que lui. Chaque défaut vu à l'image a maintenant son contrôle, aux proportions du jeu.
 
 | Contrôle | Ce qu'on attend | État |
 |---|---|---|
-| `Evolution.Creatures` | Rien ne sursaute quand l'animal part, tourne, s'arrête, mange ou s'alarme ; pieds posés ; gestes des mains, des bras et des ailes | Passe, seize corps, avec des [à-coups mesurés](../PLANS_DU_CORPS.md#mouvement) |
-| `Evolution.Regression`, `Evolution.Interface.Monde` | Les 30 parties et les 139 corps témoins inchangés ; le rendu ne touche pas la simulation | Passe |
-| Portraits de l'interface | Inchangés : hors d'Unreal, ils étaient identiques au bit près sur 16 000 corps | Vérifié dans Unreal : 2 016 corps, immobiles et en marche, identiques au bit près à ceux de `main` |
-| `Evolution.Performances.Mouvement` | Le coût des ressorts et du mouvement des pièces, à 2 000 animaux : de l'orbite, au-dessus d'un troupeau, au milieu de ses animaux | 0,15 ms par image au plus, à peine plus que le bruit ; 229 à 241 images par seconde |
-| À l'œil, en jeu | Suivre un quadrupède, un bipède, un serpent et un nageur qui entre dans l'eau : départ, virage (la tête d'abord, la queue ensuite), arrêt, repas, alarme, mort. Mains, bras et ailes sans à-coup. Contours nets avec `evo.PieceMotion 1`, baveux avec 0 ; des flèches sur les animaux avec `show VisualizeMotionBlur`. `evo.EasedPoses 0` remontre l'ancien mouvement | Vus sur des suites d'images : quadrupède, bipède, serpent, nageur qui sort de l'eau, ailé, mains sur une branche ; contours nets avec, effilochés sans. **Reste à les regarder bouger** |
+| `Evolution.Creatures` | Rien ne sursaute quand l'animal part, tourne, s'arrête, mange, s'alarme ou change de milieu ; pieds posés ; gestes des mains, des bras et des ailes | Passe, seize corps, avec des [à-coups mesurés](../PLANS_DU_CORPS.md#mouvement) |
+| `Evolution.Interface.Animaux` | La même douceur sur les animaux que le jeu dessine | Passe : au plus 12 % de son allure gagnés ou perdus en une image, contre 95 % sans les ressorts ; aucun degré tourné à l'arrêt, contre 116 |
+| `Evolution.Regression`, `Evolution.Interface` | Les 30 parties et les 139 corps témoins inchangés ; le rendu ne touche pas la simulation | Passe |
+| Portraits de l'interface | Inchangés | 2 016 poses immobiles ou en marche, identiques au bit près |
+| `Evolution.Performances` | 144 images par seconde avec 2 000 animaux | 4,2 à 4,9 ms par image à ×1, 6,2 à 6,6 à ×100. Cinq mesures en alternance avec la version d'avant : 0,15 ms de plus au pire, de l'orbite. Les ressorts et le mouvement des pièces coûtent 0,2 ms au plus |
+| À l'œil, en jeu | Départ, virage (la tête d'abord, la queue ensuite), arrêt, repas, alarme, bagarre, mort ; montée, branche et descente d'un arbre ; envol et atterrissage ; vol plané ; entrée dans l'eau et sortie | Vu image par image, à 60 images par seconde : quadrupèdes, bipèdes, serpent, nageur, ailé, planeur, grimpeurs, mains |
+| Contours | Nets avec `evo.PieceMotion 1`, dentelés avec 0 ; des flèches sur les animaux avec `show VisualizeMotionBlur` | Vu |
 
-Pour choisir un corps : `evo.Podium` ([commandes](../COMMANDES.md)). Hors d'Unreal, sur 8 000 poses tirées au hasard, une pose ne diffère de l'ancienne que pendant un départ, un arrêt ou une entrée dans l'eau ; le
-découpage du squelette en couches est identique à l'original sur 124 000 poses.
+Pour choisir un corps : `evo.Podium`. `evo.EasedPoses 0` remontre l'ancien mouvement. Pour en garder une trace : [filmer](../COMMANDES.md#filmer).
 
 **Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 4 pour B1 et A, 8 pour V, 5 pour M.
 

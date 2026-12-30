@@ -85,8 +85,8 @@ Ce qui a compté, et qu’il ne faut pas défaire sans mesurer :
   deux images de 10 à 15 ms de suite. Ses 20 morceaux partent maintenant sur 0,2 s (`ColorRefreshSpread`), et seulement s’ils ont changé.
   Un geste du joueur et un changement de carte s’affichent toujours d’un coup.
 - **Les repas d’un corps sont gardés** (`GetMeals`), et un animal tient dans 1 464 octets : tous passent par les caches du processeur à chaque pas.
-- **Les ressorts des corps et la netteté de leurs pièces** ([d’une chose à l’autre](PLANS_DU_CORPS.md#mouvement)) coûtent au plus 0,15 ms par image : ceux d’un animal
-  au repos ne calculent rien.
+- **Les ressorts des corps et la netteté de leurs pièces** ([d’une chose à l’autre](PLANS_DU_CORPS.md#mouvement)) coûtent au plus 0,2 ms par image : ceux d’un animal
+  au repos ne calculent presque rien.
 - **Les pages naissent à leur première ouverture.** Le HUD fait 1 074 pièces en 19 à 35 ms, au lieu de 4 929 en 62 à 66 ms.
 
 <a id="decisions"></a>

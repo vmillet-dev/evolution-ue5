@@ -29,10 +29,32 @@ struct FEvoSkeletonBead
 	float Slope = 0.f;
 };
 
+/** A value on a spring. */
+struct FEvoSpring
+{
+	float Value = 0.f;
+	float Rate = 0.f;
+
+	void Set(float To) { Value = To; Rate = 0.f; }
+
+	/**
+	 * Critically damped, after something that moves. Behind: how far it is from it, now at the end of the frame if it was at its start. Pace: how fast that thing
+	 * went during the frame, Rate: how fast this goes. Exact at any frame rate for a thing that goes on at one pace, where a spring drawn to a moving target runs ahead of it.
+	 */
+	template <typename T>
+	static void Chase(T& Behind, T& Rate, const T& Pace, float DeltaTime, float Seconds)
+	{
+		T Closing = Rate - Pace;
+		FMath::CriticallyDampedSmoothing(Behind, Closing, T(0.f), T(0.f), DeltaTime, Seconds);
+		Rate = Closing + Pace;
+	}
+};
+
 /**
  * Contacts of one animal kept from frame to frame: the sole of a planted foot stays where it touched the support, in planet
- * coordinates, until it lifts (the ankle turns over it as the body tilts); the swing starts from where the foot really was. Kept by the renderer per creature Id, reset
- * on a jump, a reload, a change of detail or of the number of legs. Without it (probes, far bodies) feet follow the cycle.
+ * coordinates, until it lifts (the ankle turns over it as the body tilts); the swing starts from where the foot really was. The trunk and the tail ride over
+ * the relief, and leave it no faster than they met it. Kept by the renderer per creature Id while it is near the camera. Without it (probes, far bodies) feet
+ * follow the cycle and the body follows the ground as it is.
  */
 struct FEvoFootAnchors
 {
@@ -49,6 +71,13 @@ struct FEvoFootAnchors
 		/** How far into its swing the foot left the ground (late when the animal sets off in the middle of a step), and where its sole was last frame. */
 		float LiftU = 0.f;
 		FVector Drawn = FVector::ZeroVector;
+		bool bDrawn = false;
+		/** On a support last frame, and the point of it the foot was going to (planet coordinates). */
+		bool bHeld = false;
+		FVector Goal = FVector::ZeroVector;
+		/** The support gone, or suddenly another one: how far the foot still is from where it goes (local space), on a spring. */
+		FVector3f Behind = FVector3f::ZeroVector;
+		FVector3f BehindRate = FVector3f::ZeroVector;
 	};
 	FFoot Feet[16];
 	/** Legs drawn when the anchors were set: another count resets them. */
@@ -58,8 +87,28 @@ struct FEvoFootAnchors
 	/** Cycle of the previous frame (quick steps progress with it). */
 	float LastCycle = 0.f;
 	bool bHasCycle = false;
-	/** Feet are only written once Legs is set: anchors never used (far bodies) cost nothing to reset every frame. */
-	void Reset() { if (Legs < 0) { return; } for (FFoot& F : Feet) { F = FFoot(); } Legs = -1; }
+	/** Height of what is under a part of the body as that part rides over it, and that height itself last frame (local Z). */
+	struct FRide
+	{
+		FEvoSpring Height;
+		float Under = 0.f;
+		bool bSet = false;
+	};
+	/** Both ends of a trunk on legs; the points of a body that lies on its belly, from the neck to the tail, as many as last frame. */
+	FRide Front, Rear;
+	static constexpr int32 MaxBellyPoints = 41;
+	FRide Belly[MaxBellyPoints];
+	int32 BellyPoints = 0;
+	/** How far what is under the tail pushes each of its points (local space): on a spring, and as it is. As many points as the tail had last frame. */
+	static constexpr int32 MaxTailPoints = 17;
+	FVector3f TailPush[MaxTailPoints];
+	FVector3f TailRate[MaxTailPoints];
+	FVector3f TailUnder[MaxTailPoints];
+	int32 TailPoints = 0;
+	/** It was drawn from afar the frame before, on no relief: it settles on it rather than appear there. */
+	bool bFromAfar = false;
+	/** The body shrinks around a point of the planet: its contacts go with it. */
+	void Shrink(const FVector& Around, float Ratio);
 };
 
 /** What a body keeps of its own motion (EvoMotion), added to its posture: radians. Nothing for a still, a probe or the far crowd. */
@@ -91,8 +140,9 @@ struct FEvoSkeletonInput
 	float FlyAmount = 0.f;
 	/** Legs stretched fore and aft in a leap between crowns (0..1). */
 	float LeapAmount = 0.f;
-	/** Half width the feet may spread on a narrow support (a trunk); 0: free. */
+	/** Half width the feet may spread on a narrow support (a trunk); 0: free. How much of the hold is taken (0..1): hands and feet close in on it, then let go. */
 	float Grip = 0.f;
+	float ClimbAmount = 1.f;
 	/**
 	 * Free limbs at work, 0..1: the hand reaches out to a stock (ReachHigh +1 up to the tips of the branches, -1
 	 * down to the ground), the digits close on it, the load is held in front of the chest (HeldSize: its radius in body radii,

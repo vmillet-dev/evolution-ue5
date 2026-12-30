@@ -101,6 +101,7 @@ namespace EvoAssemblyPrivate
 		In.FlyAmount = Pose.FlyAmount;
 		In.LeapAmount = Pose.LeapAmount;
 		In.Grip = Pose.Grip;
+		In.ClimbAmount = Pose.ClimbAmount;
 		In.ReachAmount = Pose.ReachAmount;
 		In.ReachHigh = Pose.ReachHigh;
 		In.GraspClose = Pose.GraspClose;
@@ -386,7 +387,10 @@ void EvoAssembly::Append(const FEvoCreatureLook& Look, const FEvoGenome& Genome,
 		{
 			++Out.Detailed;
 			SetOnGround(In, Pose, BodyToPlanet, Motion.LegLength + Motion.Scale, *Planet);
-			// Feet planted where they touched the relief, in the frame of the planet.
+		}
+		if (Pose.bDetail)
+		{
+			// Feet planted where they touched the relief, in the frame of the planet; trunk and tail riding over it.
 			In.Anchors = Pose.Anchors;
 			In.BodyToWorld = BodyToPlanet;
 			In.TurnPerCycle = Pose.TurnPerCycle;

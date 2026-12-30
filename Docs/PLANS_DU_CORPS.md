@@ -106,27 +106,48 @@ que l’on [ajoute sans code](Art/CREATURES.md#7-ajouter-un-geste-sans-code).
 
 ### D’une chose à l’autre
 
-Rien ne commence ni ne s’arrête d’un coup. Ce qui passe d’une image à la suivante est gardé par le rendu, pour chaque animal :
+Rien ne commence ni ne s’arrête d’un coup. La simulation, elle, arrête un animal dans chaque case et le relance aussitôt à pleine vitesse. Ce qui passe
+d’une image à la suivante est gardé par le rendu, pour chaque animal :
 
-- **Des ressorts**, ceux du moteur (`EvoMotion`, [EvoCreatureMotion.h](../Source/evolution/Creatures/EvoCreatureMotion.h), réglages `FEvoMotionLook`). L’animal
-  part et s’arrête en douceur, son cou descend et remonte, sa tête tourne avant le corps et sa queue après lui.
-- **Les appuis des pieds** (`FEvoFootAnchors`). Un pied hors de portée fait un pas de rattrapage au lieu de glisser. Un pied resté en l’air à l’arrêt est reposé.
-- **La place de chaque pièce à l’image d’avant**, donnée à l’anti-crénelage (`AppendTraced`, `UEvoInstancedMeshComponent`). Sans elle, le moteur croit la
+- **Des ressorts**, ceux du moteur (`EvoMotion`, [EvoCreatureMotion.h](../Source/evolution/Creatures/EvoCreatureMotion.h), réglages `FEvoMotionLook`).
+  - *Le corps entier* suit sa place avec son poids (`Carry`), jusqu’à une épaisseur de corps derrière la simulation. La caméra et les marques de l’interface
+    vont où il est dessiné (`GetCreatureLocation`). Arrêté, il garde son cap.
+  - *Chaque chose qu’il fait* vient et s’en va en douceur : son cou descend et remonte, sa tête tourne avant le corps et sa queue après lui.
+  - *D’un milieu à l’autre* (tronc, branches, air, eau, terrier), le chemin d’`EvoLayerMoves` part de l’arrêt et y finit. Le corps prend peu à peu
+    la direction du chemin (`Stand`). En l’air, il ne fait aucun pas, si vite qu’il aille.
+- **Les contacts** (`FEvoFootAnchors`), près de la caméra. Un pied hors de portée fait un pas de rattrapage au lieu de glisser. Un pied resté en l’air à l’arrêt
+  est reposé. Quand son appui change ou disparaît (l’écorce, l’eau, un envol), le pied va de l’un à l’autre sans saut, et pend sous sa hanche si le sol est hors
+  d’atteinte. Le tronc et la queue passent sur les marches du terrain sans les prendre d’un coup. Un corps qui se dresse contre un tronc ne descend pas vers un
+  sol hors de portée de ses pattes : ce sol s’éloigne sans fin à mesure qu’il se dresse.
+- **La place de chaque pièce à l’image d’avant**, donnée à l’anti-crénelage (`FEvoDrawChunks::Append`, `UEvoInstancedMeshComponent`). Sans elle, le moteur croit la
   pièce immobile comme le sol derrière elle, et l’étale.
 
 **Une quantité qui glisse ne multiplie jamais le temps d’une oscillation** : sa phase s’emballerait. La queue balançait ainsi au rythme de l’allure et aurait vibré
 à chaque arrêt. Mélanger deux oscillations, l’une à l’arrêt, l’autre en marche.
 
-La mesure est l’à-coup, le changement de mouvement d’une image à l’autre, dans le repère où il est le plus petit : porté par le corps, ou posé dans le monde.
-`Evolution.Creatures.Passages` fait partir, tourner de 60°, s’arrêter, manger, s’alarmer et repartir chacun des seize corps. À 60 images par seconde :
+Un animal qui meurt repart de là où il est dessiné : il s’arrête sur son élan, quitte son geste et rapetisse sur ses appuis.
 
-| Partie | Seuil | Avec les ressorts | Sans |
+La mesure est l’à-coup, le changement de mouvement d’une image à l’autre. Pour une partie du corps, il se prend dans le repère où il est le plus petit : porté par
+le corps, ou posé dans le monde. Un corps entier qui saute ne s’y voit donc pas : il a sa propre mesure, dans le monde.
+`Evolution.Creatures.Passages` mène chacun des seize corps comme la simulation, de case en case : partir, s’arrêter un instant, tourner de 60°, s’arrêter, manger,
+s’alarmer, repartir, franchir une marche. `Evolution.Creatures.ChangementsDeMilieu` les prend au repos, tournés ailleurs, et leur fait changer de milieu.
+À 60 images par seconde, avec les ressorts puis sans :
+
+| Partie | Seuil | De case en case | D’un milieu à l’autre |
 |---|---|---|---|
-| Tête | 0,15 épaisseur de corps | 0,02 à 0,08 | 0,5 à 2,8 |
-| Bout de la queue | 0,15 épaisseur de corps | 0,04 à 0,10 | 0,3 à 0,8 |
-| Pieds | 0,25 longueur de patte | 0,09 à 0,20 | 0,2 à 0,5 ; 0,8 à 1,3 avant le pas de rattrapage |
+| Tête | 0,15 épaisseur de corps | 0,07 au plus, contre 0,5 à 2,8 | 0,05 au plus, contre 1,2 |
+| Bout de la queue | 0,15 épaisseur de corps | 0,10 au plus, contre 0,3 à 0,8 | 0,08 au plus, contre 2,1 |
+| Pieds | 0,25 longueur de patte | 0,12 au plus, contre 0,4 à 0,5 | 0,17 au plus, contre 2,0 |
+| Bras et ailes | 0,15 longueur de membre | | 0,07 au plus, contre 0,8 |
+| Corps entier | 0,15 de son allure ; 0,5 au pied d’un tronc, où le chemin tourne à angle droit | 0,06, contre 1 | 0,09 ; 0,42 contre 1,6 au pied d’un tronc |
+| Virage | 3 degrés par image | 1,1, contre 6,6 | 1,1 au plus, contre 138 |
 
-Les pieds y restent posés sans glisser, et aucun n’est laissé en l’air à l’arrêt.
+Les pieds restent posés sans glisser, aucun n’est laissé en l’air à l’arrêt. Le même essai se joue aussi aux proportions du jeu, en une seconde : un arbre haut de deux
+épaisseurs, trop près pour se tourner, et un rivage si court que la queue est encore sur l’eau. Tout y va quatre fois plus vite, et a droit au double.
+`Evolution.Interface.Animaux` fait la même mesure du corps entier et du cap sur les animaux que le jeu dessine vraiment.
+
+**Suivre une cible qui bouge** se fait avec `FEvoSpring::Chase`, sur l’écart à cette cible. Un ressort du moteur tiré vers elle la dépasse, d’autant plus que les
+images sont longues.
 
 ### Vérifier
 
@@ -134,6 +155,6 @@ Vérifier sur les mêmes trajectoires la marche en pente, les virages, la reptat
 le passage du sol aux branches, la nage et les gestes de prise. Utiliser des séquences en mouvement pour juger les contacts.
 Les réglages visuels ne doivent changer ni le calcul des appuis ni la suite des tirages.
 
-`Evolution.Creatures` contrôle les poses, les gestes, les passages et seize démarches à plusieurs cadences d’image, `Evolution.Regression.Corps` compare
+`Evolution.Creatures` contrôle les poses, les gestes, les passages, les changements de milieu et seize démarches à plusieurs cadences d’image, `Evolution.Regression.Corps` compare
 139 corps à leurs témoins. Pour regarder un corps en jeu : `evo.Podium <corps>`, puis `evo.PodiumMove <couche>` ; `evo.EasedPoses 0` remontre les
 animaux sans leurs ressorts ([commandes](COMMANDES.md)).

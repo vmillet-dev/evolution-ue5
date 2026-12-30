@@ -162,6 +162,35 @@ EvoSkeletonLayers::FEvoPoseContext::FEvoPoseContext(const FEvoSkeletonLook& InLo
 	Amplitude = Look.UndulationAmplitude * G * (bLegless ? 0.3f + 0.7f * Move : 0.6f * B.Undulation * Move);
 }
 
+void FEvoFootAnchors::Shrink(const FVector& Around, float Ratio)
+{
+	for (FFoot& F : Feet)
+	{
+		for (FVector* P : { &F.World, &F.Lift, &F.Drawn, &F.Goal }) { *P = Around + (*P - Around) * Ratio; }
+		F.Behind *= Ratio;
+	}
+	auto Lower = [Ratio](FRide& Part) { Part.Height.Value *= Ratio; Part.Under *= Ratio; };
+	Lower(Front);
+	Lower(Rear);
+	for (int32 I = 0; I < BellyPoints; ++I) { Lower(Belly[I]); }
+	for (int32 I = 0; I < TailPoints; ++I)
+	{
+		TailPush[I] *= Ratio;
+		TailUnder[I] *= Ratio;
+	}
+}
+
+float EvoSkeletonLayers::FEvoPoseContext::Relief(const FVector& P) const
+{
+	if (!bGround) { return 0.f; }
+	// A body that stands up along a trunk soon has the ground farther and farther away under a part of it: out of the reach of its legs, that part no longer goes
+	// down to it.
+	auto At = [this, Reach = FMath::Max(Leg, G)](const FVector& Q) { const float Height = Ground(Q); return Height < -Reach ? Reach * Reach / Height : Height; };
+	const float Reach = Look.Motion.ReliefReach * G;
+	if (!In.Anchors || Reach <= 0.f) { return At(P); }
+	return 0.5f * At(P) + 0.25f * (At(P + FVector(Reach, 0.f, 0.f)) + At(P - FVector(Reach, 0.f, 0.f)));
+}
+
 float EvoSkeleton::CycleLength(const FEvoSkeletonLook& Look, const FEvoBodyPlan& Body, float Scale)
 {
 	const float Girth = Look.GirthScale * Scale;
@@ -226,4 +255,5 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 		Out.Head.Origin += Down;
 		Out.Tail.Origin += Down;
 	}
+	if (In.Anchors) { In.Anchors->bFromAfar = false; }
 }

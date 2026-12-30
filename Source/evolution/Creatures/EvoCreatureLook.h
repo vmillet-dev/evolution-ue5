@@ -68,6 +68,8 @@ struct EVOLUTION_API FEvoCreatureLook
 
 	bool IsValid() const { return Set.IsValid(); }
 
+	/** A dead body shrinks as it fades. */
+	static float GetFadeScale(float Fade) { return 0.35f + 0.65f * Fade; }
 	/** Size of the animal (world units). Growth: 1 an adult; Fade: 1 alive; Spacing: between two cells. */
 	float GetScale(const FEvoGenome& Genome, float Growth, float Fade, float Spacing) const;
 	/** From the size of a newborn to that of an adult. */

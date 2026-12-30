@@ -9,6 +9,86 @@ namespace EvoSkeletonPosturePrivate
 
 	static float Bump(float X, float Center, float Width) { return FMath::Exp(-FMath::Square((X - Center) / Width)); }
 
+	/** Faster than this, in girths per second, the ground did not slope: the body went from one support to another. */
+	static constexpr float OtherSupport = 20.f;
+
+	/** Height of what is under a point of the body, as the body rides over it on its legs, or lies on it: a belly has no legs to fold, and follows the ground twice as
+	 *  closely. Part: what is kept of it, when contacts are. */
+	static float Ride(const FEvoPoseContext& C, FEvoFootAnchors::FRide* Part, const FVector& P)
+	{
+		const float Under = C.Relief(P), Seconds = C.Look.Motion.ReliefSeconds * (C.bLegless ? 0.5f : 1.f), Dt = C.In.DeltaTime;
+		if (!Part || Seconds <= 0.f) { return Under; }
+		FEvoFootAnchors::FRide& Kept = *Part;
+		if (!Kept.bSet && C.In.Anchors->bFromAfar) { Kept.Height.Set(0.f); }
+		else if (!Kept.bSet || (Dt <= 0.f && !C.IsPaused())) { Kept.Height.Set(Under); }
+		else if (Dt > 0.f)
+		{
+			const float Slope = (Under - Kept.Under) / Dt;
+			const bool bSame = FMath::Abs(Slope) < OtherSupport * C.G;
+			float Behind = Kept.Height.Value - (bSame ? Kept.Under : Under);
+			FEvoSpring::Chase(Behind, Kept.Height.Rate, bSame ? Slope : 0.f, Dt, Seconds);
+			Kept.Height.Value = Under + Behind;
+		}
+		Kept.Under = Under;
+		Kept.bSet = true;
+		return Kept.Height.Value;
+	}
+
+	/**
+	 * A tail laid step after step from its root (the first of Points), out of what is under it: at once without contacts kept between frames, otherwise no
+	 * faster than a tail is lifted.
+	 */
+	static void LayTail(const FEvoPoseContext& C, TConstArrayView<FVector> Steps, TArray<FVector, TInlineAllocator<17>>& Points, TFunctionRef<float(float)> RadiusAt)
+	{
+		const FEvoSkeletonInput& In = C.In;
+		const int32 Count = Steps.Num();
+		float Below = 0.f;
+		for (int32 I = 1; I <= Count; ++I)
+		{
+			// What has lifted a point carries the ones after it.
+			FVector P = Points[I - 1] + Steps[I - 1];
+			const float Radius = RadiusAt(static_cast<float>(I) / Count);
+			if (In.PushOut) { P = In.PushOut(P, Radius); }
+			else
+			{
+				const float Height = C.Relief(P), Run = static_cast<float>(FVector::Dist2D(P, Points[I - 1]));
+				// Against a steep slope the tail stays as far from the ground as it is thick, not only that much above it.
+				const float Slope = In.Anchors && I > 1 && Run > 1e-3f ? FMath::Clamp((Height - Below) / Run, -3.f, 3.f) : 0.f;
+				P.Z = FMath::Max(P.Z, Height + (Slope != 0.f ? Radius * FMath::Sqrt(1.f + Slope * Slope) : Radius));
+				Below = Height;
+			}
+			Points.Add(P);
+		}
+		FEvoFootAnchors* Kept = In.Anchors;
+		const float Seconds = C.Look.Motion.ReliefSeconds;
+		if (!Kept || Seconds <= 0.f || Points.Num() > FEvoFootAnchors::MaxTailPoints) { return; }
+		// Only what the ground adds is on a spring: the tail still swings as it wants.
+		const bool bNew = Kept->TailPoints != Points.Num(), bPaused = C.IsPaused();
+		FVector Free = Points[0];
+		for (int32 I = 1; I <= Count; ++I)
+		{
+			Free += Steps[I - 1];
+			const FVector3f Push(Points[I] - Free);
+			if (bNew || (In.DeltaTime <= 0.f && !bPaused))
+			{
+				Kept->TailPush[I] = bNew && Kept->bFromAfar ? FVector3f::ZeroVector : Push;
+				Kept->TailRate[I] = FVector3f::ZeroVector;
+			}
+			else if (!bPaused)
+			{
+				// It keeps up with a slope, and takes its time from one support to another.
+				const FVector3f Slope = (Push - Kept->TailUnder[I]) / In.DeltaTime;
+				const bool bSame = Slope.SizeSquared() < FMath::Square(OtherSupport * C.G);
+				FVector3f Behind = Kept->TailPush[I] - (bSame ? Kept->TailUnder[I] : Push);
+				FEvoSpring::Chase(Behind, Kept->TailRate[I], bSame ? Slope : FVector3f::ZeroVector, In.DeltaTime, Seconds);
+				Kept->TailPush[I] = Push + Behind;
+			}
+			Kept->TailUnder[I] = Push;
+			Points[I] = Free + FVector(Kept->TailPush[I]);
+		}
+		Kept->TailPoints = Points.Num();
+	}
+
 	/** The tail: from the root back, drooping then lifting (held straight out as a biped's counterweight), swinging. */
 	static void PoseTail(FEvoPoseContext& C, const FVector& Back)
 	{
@@ -31,7 +111,8 @@ namespace EvoSkeletonPosturePrivate
 		const float Swing = (C.Move >= 1.f ? Walking : FMath::Lerp(Standing, Walking, C.Move)) + C.Gesture.TailYaw + In.Sway.Tail;
 		const FVector2D& Slope = C.bBiped ? Look.Gestures.BipedTailSlope : Look.Gestures.TailSlope;
 		const float SlopeRoot = static_cast<float>(Slope.X), SlopeRise = static_cast<float>(Slope.Y) + C.Gesture.TailPitch;
-		TArray<FVector, TInlineAllocator<16>> Positions;
+		TArray<FVector, TInlineAllocator<17>> Positions;
+		TArray<FVector, TInlineAllocator<16>> Steps;
 		Positions.Add(P);
 		for (int32 I = 1; I <= Count; ++I)
 		{
@@ -39,12 +120,9 @@ namespace EvoSkeletonPosturePrivate
 			const float Angle = SlopeRoot + SlopeRise * U;
 			const float Yaw = Swing * U;
 			FVector Dir = -C.Axis * FMath::Cos(Angle) * FMath::Cos(Yaw) + C.TrunkSide * FMath::Sin(Yaw) + FVector::UpVector * FMath::Sin(Angle);
-			P += Dir.GetSafeNormal() * (C.Tail / Count);
-			const float Radius = TailRadiusAt(U);
-			if (In.PushOut) { P = In.PushOut(P, Radius); }
-			else { P.Z = FMath::Max(P.Z, C.Ground(P) + Radius); }
-			Positions.Add(P);
+			Steps.Add(Dir.GetSafeNormal() * (C.Tail / Count));
 		}
+		LayTail(C, Steps, Positions, TailRadiusAt);
 		// The spine runs tail tip -> trunk -> neck.
 		for (int32 I = Positions.Num() - 1; I >= 0; --I)
 		{
@@ -90,6 +168,7 @@ namespace EvoSkeletonPosturePrivate
 
 void EvoSkeletonLayers::PoseCrawling(FEvoPoseContext& C)
 {
+	using namespace EvoSkeletonPosturePrivate;
 	const FEvoSkeletonLook& Look = C.Look;
 	const FEvoSkeletonInput& In = C.In;
 	const FEvoBodyPlan& B = C.B;
@@ -100,7 +179,13 @@ void EvoSkeletonLayers::PoseCrawling(FEvoPoseContext& C)
 	const float Total = Neck + Trunk + Tail;
 	const float Compress = 1.f / FMath::Sqrt(1.f + 0.5f * FMath::Square(C.Amplitude * C.Wave));
 	const float Front = (Neck + 0.5f * Trunk) * Compress;
-	const int32 Count = FMath::Clamp(FMath::CeilToInt(Total / (0.45f * G)), 6, 40);
+	const int32 Count = FMath::Clamp(FMath::CeilToInt(Total / (0.45f * G)), 6, FEvoFootAnchors::MaxBellyPoints - 1);
+	FEvoFootAnchors* Contacts = In.Anchors;
+	if (Contacts && Contacts->BellyPoints != Count + 1)
+	{
+		for (FEvoFootAnchors::FRide& Part : Contacts->Belly) { Part.bSet = false; }
+		Contacts->BellyPoints = Count + 1;
+	}
 	const float Lift = FMath::Max(0.f, (Look.Gestures.CrawlRaise + Look.Gestures.CrawlAlertRaise * In.AlertAmount) * G + C.Gesture.NeckPitch * (Neck + 0.6f * G));
 	// The head turns first and the rear follows: the front third bends one way, the half behind the middle of the trunk the other, both without a kink.
 	const float HeadYaw = C.Gesture.NeckYaw + In.Sway.Head, TailYaw = C.Gesture.TailYaw + In.Sway.Tail;
@@ -111,7 +196,7 @@ void EvoSkeletonLayers::PoseCrawling(FEvoPoseContext& C)
 		FVector P(Front - S * Compress, C.Lateral(S), C.CenterHeight);
 		if (HeadYaw != 0.f && S < FrontBend) { P.Y += 0.5f * HeadYaw * FMath::Square(FrontBend - S) / FrontBend; }
 		if (TailYaw != 0.f && S > RearBend) { P.Y += 0.5f * TailYaw * FMath::Square(S - RearBend) / FMath::Max(Total - RearBend, 1e-3f); }
-		P.Z += Lift * FMath::Square(FMath::Clamp(1.f - S / (Neck + 0.6f * G), 0.f, 1.f)) + C.Ground(P);
+		P.Z += Lift * FMath::Square(FMath::Clamp(1.f - S / (Neck + 0.6f * G), 0.f, 1.f)) + Ride(C, Contacts ? &Contacts->Belly[I] : nullptr, P);
 		float Radius = TrunkRadius;
 		float Section = Depth;
 		float Shade = Look.TrunkShade;
@@ -167,11 +252,13 @@ void EvoSkeletonLayers::PoseStanding(FEvoPoseContext& C)
 	const float Bob = Move * Curve(Look.Gait.BodyBob, Cycle, BobDefault) * (C.bBiped ? 2.f : 1.f) * Leg + C.Gesture.TrunkLift * Leg;
 	float Pitch = 0.f;
 	float Roll = Move * FMath::DegreesToRadians(Curve(Look.Gait.BodyRoll, Cycle, 0.f));
+	FEvoFootAnchors::FRide* const FrontRide = In.Anchors ? &In.Anchors->Front : nullptr;
+	FEvoFootAnchors::FRide* const RearRide = In.Anchors ? &In.Anchors->Rear : nullptr;
 	if (C.bBiped)
 	{
 		Pitch = FMath::DegreesToRadians(Look.BipedPitch) * (3.f * B.Balance - 2.f) - FMath::DegreesToRadians(8.f) * Move;
 		Roll += FMath::DegreesToRadians(Look.BipedSway) * (1.2f - B.Balance) * FMath::Sin(2.f * PI * Cycle) * Move;
-		C.CenterHeight += C.Ground(FVector::ZeroVector);
+		C.CenterHeight += Ride(C, FrontRide, FVector::ZeroVector);
 	}
 	else if (C.bDragged)
 	{
@@ -180,12 +267,13 @@ void EvoSkeletonLayers::PoseStanding(FEvoPoseContext& C)
 		const float Rump = TrunkRadius * 0.85f * C.Depth;
 		const float Slope = (C.CenterHeight - Rump) / FMath::Max(HipX + 0.5f * Trunk, 0.1f * Trunk);
 		Pitch = FMath::Atan(Slope);
-		C.CenterHeight = Rump + Slope * 0.5f * Trunk + C.Ground(FVector::ZeroVector);
+		C.CenterHeight = Rump + Slope * 0.5f * Trunk + Ride(C, FrontRide, FVector::ZeroVector);
 	}
-	else if (C.bGround)
+	else if (C.bGround || In.Anchors)
 	{
+		// Off the ground too, for a body that has just left it.
 		const float FrontX = 0.36f * Trunk, BackX = -0.36f * Trunk;
-		const float FrontZ = C.Ground(FVector(FrontX, 0.f, 0.f)), BackZ = C.Ground(FVector(BackX, 0.f, 0.f));
+		const float FrontZ = Ride(C, FrontRide, FVector(FrontX, 0.f, 0.f)), BackZ = Ride(C, RearRide, FVector(BackX, 0.f, 0.f));
 		Pitch = FMath::Atan2(FrontZ - BackZ, FrontX - BackX);
 		C.CenterHeight += 0.5f * (FrontZ + BackZ);
 	}

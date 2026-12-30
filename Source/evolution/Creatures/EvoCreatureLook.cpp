@@ -139,8 +139,7 @@ float FEvoCreatureLook::GetGrowth(float Age, float MaturityAge) const
 float FEvoCreatureLook::GetScale(const FEvoGenome& Genome, float Growth, float Fade, float Spacing) const
 {
 	const FVector2D& Range = Set->SizeScaleRange;
-	const float FadeScale = 0.35f + 0.65f * Fade;
-	return Set->BodyRadius * Spacing * FMath::Lerp(Range.X, Range.Y, Genome.Get(SizeGene)) * Growth * FadeScale;
+	return Set->BodyRadius * Spacing * FMath::Lerp(Range.X, Range.Y, Genome.Get(SizeGene)) * Growth * GetFadeScale(Fade);
 }
 
 FLinearColor FEvoCreatureLook::GetColour(const FEvoGenome& Genome) const

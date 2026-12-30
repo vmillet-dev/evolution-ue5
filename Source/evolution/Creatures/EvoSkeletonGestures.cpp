@@ -87,8 +87,8 @@ namespace EvoSkeletonGesturesPrivate
 		float Reach = 0.f, Hold = 0.f, Wrestle = 0.f;
 		bool bClosing = false;
 
-		/** The hand goes to a point rather than hanging in a direction. */
-		bool IsAimed() const { return Climb > 0.f || Feed > 0.f || Reach > 0.f || Hold > 0.f || Wrestle > 0.f; }
+		/** How much the hand goes to a point rather than hanging in a direction. */
+		float GetAim() const { return FMath::Max(FMath::Max3(Climb, Feed, Reach), FMath::Max(Hold, Wrestle)); }
 	};
 
 	static FLimb MakeLimb(const FEvoPoseContext& C, int32 Index, bool& bHolderTaken)
@@ -109,15 +109,16 @@ namespace EvoSkeletonGesturesPrivate
 		L.Spread = L.Vane > 0.f ? FMath::Max(In.GlideAmount, In.FlyAmount) : 0.f;
 		L.Beat = In.FlyAmount * FMath::Sin(In.Time * C.Look.WingBeatRate + In.IdHash * 6.f);
 		L.Stroke = L.Webbing > 0.f ? C.SwimMix : 0.f;
-		L.Climb = L.bHand && In.Grip > 0.f ? 1.f : 0.f;
-		L.Feed = L.bHand && L.Climb <= 0.f ? In.EatAmount * (1.f - C.Move) : 0.f;
-		L.bHolder = !bHolderTaken && L.Climb <= 0.f && (L.bHand || B.StubClaw[Index] >= 0.2f);
+		L.Climb = L.bHand && In.Grip > 0.f ? FMath::Clamp(In.ClimbAmount, 0.f, 1.f) : 0.f;
+		L.Feed = L.bHand && L.Climb < 1.f ? In.EatAmount * (1.f - C.Move) * (1.f - L.Climb) : 0.f;
+		L.bHolder = !bHolderTaken && L.Climb < 1.f && (L.bHand || B.StubClaw[Index] >= 0.2f);
 		bHolderTaken |= L.bHolder;
 		if (L.bHolder)
 		{
-			L.Reach = FMath::Clamp(In.ReachAmount, 0.f, 1.f);
-			L.Hold = FMath::Clamp(In.HoldAmount, 0.f, 1.f);
-			L.Wrestle = FMath::Clamp(In.WrestleAmount, 0.f, 1.f);
+			// Taking hold of a trunk, the hand leaves what it was doing little by little.
+			L.Reach = FMath::Clamp(In.ReachAmount, 0.f, 1.f) * (1.f - L.Climb);
+			L.Hold = FMath::Clamp(In.HoldAmount, 0.f, 1.f) * (1.f - L.Climb);
+			L.Wrestle = FMath::Clamp(In.WrestleAmount, 0.f, 1.f) * (1.f - L.Climb);
 			L.bClosing = In.GraspClose > 0.5f || L.Hold > 0.f || L.Wrestle > 0.f;
 		}
 		return L;
@@ -151,8 +152,8 @@ namespace EvoSkeletonGesturesPrivate
 		return Dir;
 	}
 
-	/** Where the hand of a side goes: hanging, up the bark, to a stock, against the chest, forward against a rival, to the mouth. */
-	static FVector AimHand(FEvoPoseContext& C, const FLimb& L, const FVector& Hip, const FVector& Dir, float Sign)
+	/** Where the hand of a side goes from where it hangs: up the bark, to a stock, against the chest, forward against a rival, to the mouth. */
+	static FVector AimHand(FEvoPoseContext& C, const FLimb& L, const FVector& Hip, const FVector& Hanging, float Sign)
 	{
 		const FEvoGestureLook& Gestures = C.Look.Gestures;
 		const FEvoSkeletonInput& In = C.In;
@@ -160,12 +161,13 @@ namespace EvoSkeletonGesturesPrivate
 		const float Length = L.Length;
 		// A point in limb lengths from the shoulder.
 		auto At = [&](const FVector& P) { return Hip + R.Along * (static_cast<float>(P.X) * Length) + R.Up * (static_cast<float>(P.Z) * Length) + L.Side * (Sign * static_cast<float>(P.Y) * Length); };
-		FVector Target = Hip + Dir * Length;
+		FVector Target = Hanging;
 		// Hand over hand up the bark: each hand reaches up the trunk in turn, close to it.
 		if (L.Climb > 0.f)
 		{
 			const float Reach = 0.5f + 0.5f * FMath::Sin(2.f * PI * (C.Cycle + (Sign > 0.f ? 0.f : 0.5f)));
-			Target = Hip + R.Along * ((static_cast<float>(Gestures.ClimbReach.X) + static_cast<float>(Gestures.ClimbReach.Y) * Reach) * Length) + L.Side * (Sign * FMath::Min(In.Grip, 0.6f * Length)) - R.Up * (0.25f * Length);
+			const FVector Bark = Hip + R.Along * ((static_cast<float>(Gestures.ClimbReach.X) + static_cast<float>(Gestures.ClimbReach.Y) * Reach) * Length) + L.Side * (Sign * FMath::Min(In.Grip, 0.6f * Length)) - R.Up * (0.25f * Length);
+			Target = L.Climb < 1.f ? FMath::Lerp(Target, Bark, L.Climb) : Bark;
 		}
 		// Reaching for a stock: out and up to the tips of the branches in a crown, out and down to the ground otherwise. The right limb
 		// holds, the left one helps.
@@ -217,11 +219,11 @@ namespace EvoSkeletonGesturesPrivate
 		const float Length = L.Length, Radius = L.Radius, Vane = L.Vane;
 		const FVector Hip = R.Root + L.Side * (Sign * R.Radius * 0.7f) - R.Up * (R.Radius * 0.25f);
 		const FVector Dir = HangDirection(C, L, Sign);
-		const FVector Target = AimHand(C, L, Hip, Dir, Sign);
-		const bool bAimed = L.IsAimed();
+		const float Aim = L.GetAim();
 		if (!C.In.bDetail)
 		{
-			const FVector Tip = bAimed ? Hip + (Target - Hip).GetClampedToMaxSize(Length) : Hip + Dir * Length;
+			const FVector Hanging = Hip + Dir * Length;
+			const FVector Tip = Aim > 0.f ? Hip + (AimHand(C, L, Hip, Hanging, Sign) - Hip).GetClampedToMaxSize(Length) : Hanging;
 			AddLimb(Out, Hip, Tip, Radius, Look.LegShade, R.Along);
 			if (Vane > 0.f) { AddSheet(Out, Hip, Tip, -R.Along + R.Up * (0.2f * L.Beat), Vane * 0.6f * Length, 0.08f * Radius, Look.TrunkShade); }
 			Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, 0.5f * (Hip + Tip), Tip, Length });
@@ -232,7 +234,14 @@ namespace EvoSkeletonGesturesPrivate
 		// A slight elbow: the second bone bends down towards the ground (or back, towards the body, for a reaching hand).
 		FVector Elbow = Hip + Dir * (0.55f * Length);
 		FVector End = Elbow + (Dir - R.Up * 0.4f * (1.f - L.Spread)).GetSafeNormal() * (0.45f * Length);
-		if (bAimed) { SolveTwoBone(Hip, Target, 0.55f * Length, 0.45f * Length, -R.Along - R.Up * 0.5f + L.Side * (Sign * 0.4f), 0.15f, 0.98f, Elbow, End); }
+		if (Aim > 0.f)
+		{
+			// From the arm as it hangs, elbow included, to the one that works: nothing jumps when a gesture begins.
+			const FVector Target = AimHand(C, L, Hip, End, Sign), Line = (End - Hip).GetSafeNormal(), Bend = (Elbow - Hip) - Line * ((Elbow - Hip) | Line);
+			FVector Pole = -R.Along - R.Up * 0.5f + L.Side * (Sign * 0.4f);
+			if (Aim < 1.f) { Pole = FMath::Lerp(Bend.GetSafeNormal(), Pole.GetSafeNormal(), Aim); }
+			SolveTwoBone(Hip, Target, 0.55f * Length, 0.45f * Length, Pole, 0.15f, 0.98f, Elbow, End);
+		}
 		AddLimb(Out, Hip, Elbow, Radius, Look.LegShade, R.Along);
 		AddLimb(Out, Elbow, End, Radius * 0.8f, Look.LegShade, R.Along);
 		const FVector TipDir = (End - Elbow).GetSafeNormal();

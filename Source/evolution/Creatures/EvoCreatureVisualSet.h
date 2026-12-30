@@ -418,6 +418,22 @@ struct EVOLUTION_API FEvoMotionLook
 	float SettleSeconds = 0.25f;
 
 	// --- Weight ---
+	/** The body sets off, rounds a corner and stops with this much inertia: it is drawn that long behind the place the simulation gives it (seconds of its own time). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float MoveSeconds = 0.2f;
+
+	/** The same for its heading: how long it takes to face another way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float TurnSeconds = 0.2f;
+
+	/** Over uneven ground, the trunk rides on its legs and the tail on the relief instead of following every edge: how long they take to rise or fall. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float ReliefSeconds = 0.15f;
+
+	/** Edges of the ground are rounded this far around them, in girths, for the trunk, the tail and a crawling belly. The feet stand on the real ground. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
+	float ReliefReach = 0.35f;
+
 	/** Degrees the nose rises while the animal sets off, and dips while it stops. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight")
 	float StartPitch = 4.f;
@@ -426,9 +442,9 @@ struct EVOLUTION_API FEvoMotionLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight")
 	float TurnLean = 5.f;
 
-	/** Fastest the body turns, in radians per second (0: as fast as the turn is long): a half-turn is not done in the time of a step aside. */
+	/** Fastest the body turns, in radians per second (0: as fast as the turn is long): a half-turn is not done in the time of a step aside. It gets there, and slows down again, without a jerk. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0"))
-	float MaxTurnRate = 7.f;
+	float MaxTurnRate = 5.f;
 
 	/** The head turns before the body: share of the turn still to come it already looks along, and how fast it gets there. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weight", meta = (ClampMin = "0", ClampMax = "1"))

@@ -138,18 +138,15 @@ bool UEvoCreatureRendererComponent::GetCreatureLocation(int32 CreatureId, FVecto
 		return false;
 	}
 	const AEvoPlanet& Planet = *GetPlanet();
-	const FEvoCreaturePlacement Placement = MakePlacement(Planet);
-	const float Progress = EvoPoses::GetProgress(*Simulation, *Creature, Simulation->GetStepDuration(), UEvoSimulationSubsystem::Get(this)->GetInterpolationAlpha());
-	FVector Ground = Placement.FindStance(FEvoCreatureWay::Of(*Creature, Progress)).Ground;
-	// Up a trunk, into the air or the sea: the camera follows the body along its path.
 	const FEvoCreatureMemory* Memory = Memories.Find(CreatureId);
-	const FEvoCreatureLook* Look = FindLook(Creature->Archetype);
-	FEvoLayerMovePose Move;
-	if (Memory && Memory->MoveKey != 0 && Placement.SolveLayerMove(*Creature, Progress, Memory->MoveHeading, Memory->MoveBody, Look ? &Look->Set->Skeleton.LayerMoves : nullptr, Move))
+	if (Memory && Memory->bHasLastGround && Frame.Number - Memory->Frame <= 1)
 	{
-		Ground = Move.Origin;
+		OutLocation = Planet.GetActorTransform().TransformPosition(Memory->LastGround);
+		return true;
 	}
-	OutLocation = Planet.GetActorTransform().TransformPosition(Ground);
+	// Not drawn yet: where the simulation has it.
+	const float Progress = EvoPoses::GetProgress(*Simulation, *Creature, Simulation->GetStepDuration(), UEvoSimulationSubsystem::Get(this)->GetInterpolationAlpha());
+	OutLocation = Planet.GetActorTransform().TransformPosition(MakePlacement(Planet).FindStance(FEvoCreatureWay::Of(*Creature, Progress)).Ground);
 	return true;
 }
 
@@ -318,10 +315,10 @@ void UEvoCreatureRendererComponent::BeginFrame(const AEvoPlanet& Planet, const U
 	Frame.AnimScale = FMath::Min(Clock->GetTimeScale(), 4.f);
 	Frame.RealTime = GetWorld()->GetTimeSeconds();
 	Frame.TurnAlpha = 1.f - FMath::Exp(-TurnSpeed * DeltaTime * FMath::Max(Frame.AnimScale, 0.25f));
-	Frame.TurnSeconds = 1.f / FMath::Max(TurnSpeed, 0.1f);
 	Frame.bRegulation = RegulationLook.GetValueOnGameThread() != 0;
 	Frame.bEased = EasedPoses.GetValueOnGameThread() != 0;
 	Frame.EaseDt = DeltaTime * FMath::Max(Frame.AnimScale, 0.25f);
+	Frame.PlanetDt = DeltaTime * Clock->GetTimeScale();
 }
 
 void UEvoCreatureRendererComponent::GatherLiving()
@@ -398,8 +395,13 @@ void UEvoCreatureRendererComponent::FinishItem(int32 Index)
 	}
 	if (Item.Needs.bWantAnchors)
 	{
-		FEvoFootAnchors& Feet = NearAnchors.FindOrAdd(Creature.Id);
-		Pose.Anchors = bFootAnchors ? &Feet : nullptr;
+		FEvoFootAnchors* Feet = NearAnchors.Find(Creature.Id);
+		if (!Feet)
+		{
+			Feet = &NearAnchors.Add(Creature.Id);
+			Feet->bFromAfar = Item.Memory->Pieces.Frame + 1 == Frame.Number;
+		}
+		Pose.Anchors = bFootAnchors ? Feet : nullptr;
 	}
 	// Behaviour particles only for animals near the camera (and the followed one): the cost stays bounded.
 	if (Item.Needs.bNear)
@@ -426,6 +428,11 @@ void UEvoCreatureRendererComponent::GatherDead(UEvoSimulation& Simulation)
 		if (const FEvoCreatureMemory* Memory = Memories.Find(Record.CreatureId))
 		{
 			Ghost.Memory = *Memory;
+			const FEvoFootAnchors* Kept = Frame.bEased && bFootAnchors ? NearAnchors.Find(Record.CreatureId) : nullptr;
+			if (Kept)
+			{
+				Ghost.Anchors = MakeUnique<FEvoFootAnchors>(*Kept);
+			}
 		}
 		if (Look->bSkeleton && Simulation.GetGenomeConfig())
 		{
@@ -510,6 +517,13 @@ void UEvoCreatureRendererComponent::DrawGhost(FGhost& Ghost, FEvoDrawChunk& Out)
 	{
 		return;
 	}
+	const float Size = FEvoCreatureLook::GetFadeScale(Pose.Fade);
+	if (Ghost.Anchors && Pose.bDetail)
+	{
+		Ghost.Anchors->Shrink(Pose.Ground, Size / Ghost.Size);
+		Pose.Anchors = Ghost.Anchors.Get();
+	}
+	Ghost.Size = Size;
 	Chunks.Append(Look, Ghost.Record.Genome, Ghost.Body, Pose, Frame.Placement, Ghost.Memory.Pieces, Out);
 }
 

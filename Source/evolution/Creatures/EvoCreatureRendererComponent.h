@@ -43,7 +43,7 @@ public:
 
 	// ---------------------------------------------------------------- One animal, as it is drawn
 
-	/** World position of a rendered creature (follow camera). */
+	/** World position of a rendered creature, where it is drawn (follow camera, marks of the interface). */
 	bool GetCreatureLocation(int32 CreatureId, FVector& OutLocation) const;
 	/** Which way it faces, along the ground (world space). */
 	bool GetCreatureHeading(int32 CreatureId, FVector& OutAhead) const;
@@ -130,8 +130,11 @@ private:
 		float Age = 0.f;
 		/** Its body plan, computed once: it no longer changes. */
 		FEvoBodyPlan Body;
-		/** What it was doing when it died, which it leaves as it fades, and where its pieces were. */
+		/** How it was drawn, which it goes on from. */
 		FEvoCreatureMemory Memory;
+		/** Its contacts, near the camera: they shrink with it, as large as Size. */
+		TUniquePtr<FEvoFootAnchors> Anchors;
+		float Size = 1.f;
 	};
 
 	struct FCost

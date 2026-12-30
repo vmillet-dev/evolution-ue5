@@ -171,11 +171,13 @@ Section *Skeleton* de `DA_Visuals_*` (`FEvoSkeletonLook`) :
   `UndulationWavelength`, `BipedPitch`, `BipedSway`, `TailSwing`, `Gait` (courbes de Blender) ;
 - *Motion* : comment l'animal passe d'une chose à l'autre et ce que son corps garde de son mouvement (0 seconde : d'un coup) ;
   - *Passing* : temps pour partir et s'arrêter (`WalkSeconds`), baisser et relever le cou (`EatSeconds`), lever la tête à une
-    alerte (`AlertSeconds`), se mettre à flotter (`SwimSeconds`), bouger un bras (`LimbSeconds`), reposer un pied resté en
-    l'air à l'arrêt (`SettleSeconds`) ;
-  - *Weight* : museau qui se lève au départ et plonge à l'arrêt (`StartPitch`), dos penché dans le virage (`TurnLean`), vitesse
-    maximale d'un demi-tour (`MaxTurnRate`), tête qui tourne avant le corps (`HeadLead`), queue qui tourne après lui
-    (`TailDrag`, `TailRate`, `TailDamping`), pliure la plus forte (`MaxBend`) ;
+    alerte (`AlertSeconds`), se mettre à flotter (`SwimSeconds`), bouger un bras ou s'agripper à un tronc (`LimbSeconds`),
+    reposer un pied resté en l'air à l'arrêt (`SettleSeconds`) ;
+  - *Weight* : retard du corps sur sa place (`MoveSeconds`) et sur son cap (`TurnSeconds`), vitesse maximale d'un virage
+    (`MaxTurnRate`), temps du tronc et de la queue pour passer une marche du terrain (`ReliefSeconds`, la moitié pour un ventre posé au sol)
+    et arrondi de ses arêtes (`ReliefReach`), museau qui se lève au départ et plonge à l'arrêt (`StartPitch`), dos penché dans le virage (`TurnLean`),
+    tête qui tourne avant le corps (`HeadLead`), queue qui tourne après lui (`TailDrag`, `TailRate`, `TailDamping`), pliure la
+    plus forte (`MaxBend`) ;
 - *Gestures* : les gestes que tous les corps ont, en chiffres : regard qui se promène, cou au repos, broutage (profondeur,
   grignotage, rythme), pente de la queue, endroits où va la main (au sol, au bout des branches, contre la poitrine, contre un
   rival), aile pliée et ouverte, palmes ;
@@ -238,7 +240,7 @@ scènes ouvertes.
 - `evo.EasedPoses 0` montre les animaux sans leurs ressorts, `evo.PieceMotion 0` sans le mouvement de leurs pièces donné à l'anti-crénelage :
   leur contour bave alors dès qu'ils bougent. `show VisualizeMotionBlur` trace ce mouvement par des flèches ; sans lui, il n'y en a aucune.
 - `evo.Visuals`, ligne « animals » : animaux dessinés, en détail, pièces de corps et temps de mise à jour.
-- Les tests `Evolution.Creatures` : poses, gestes, démarches, et passages d'une chose à l'autre sans à-coup ([seuils](../PLANS_DU_CORPS.md#mouvement)).
+- Les tests `Evolution.Creatures` : poses, gestes, démarches, passages d'une chose à l'autre et d'un milieu à l'autre sans à-coup ([seuils](../PLANS_DU_CORPS.md#mouvement)).
   `Evolution.Interface.Monde`, où une partie regardée de partout finit au même état que sans écran : le rendu ne touche jamais la simulation.
 - Le coût des ressorts et du mouvement des pièces : `Evolution.Performances.Mouvement` ([mesurer](../PERFORMANCES.md#mesurer)).
 

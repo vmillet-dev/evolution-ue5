@@ -29,9 +29,10 @@ struct FEvoCreaturePose
 	float AlertAmount = 0.f;
 	/** Floating at the water surface. */
 	float SwimAmount = 0.f;
-	/** Legs stretched in a leap between crowns, half width of the feet on a trunk. */
+	/** Legs stretched in a leap between crowns, half width of the feet on a trunk, how much they hold on to it. */
 	float LeapAmount = 0.f;
 	float Grip = 0.f;
+	float ClimbAmount = 1.f;
 	/** Ground at the foot of a tree and its trunk, under a body changing layer; unset elsewhere. */
 	FEvoLayerSupport Support;
 	/** Wading or settling on the sea floor: the relief is the bottom, not the water surface. */
@@ -80,15 +81,21 @@ struct FEvoPieceTrace
 struct FEvoCreatureMemory
 {
 	FVector Forward = FVector::ForwardVector;
-	/** Speed of its turn (radians per second), and the springs of its body. */
+	/** The way it last had a reason to face: one that has arrived keeps to it. */
+	FVector Facing = FVector::ForwardVector;
+	/** Speed of its turn (radians per second), what it is drawn behind of, and the springs of its body. */
 	float TurnRate = 0.f;
+	FEvoCarriage Carriage;
+	FEvoBearing Bearing;
 	FEvoMotionState Motion;
+	/** Half width of the last trunk it held on to, while it lets go. */
+	float Grip = 0.f;
 	FEvoPieceTrace Pieces;
 	float WalkPhase = 0.f;
 	/** Where the body was drawn last frame: step cycles follow the distance really shown. */
 	FVector LastGround = FVector::ZeroVector;
 	bool bHasLastGround = false;
-	/** Has feet kept planted (drawn in detail on a support). */
+	/** Has contacts kept (drawn in detail). */
 	bool bAnchors = false;
 	/** Heading change per step cycle, smoothed (feet land ahead in a turn). */
 	float TurnPerCycle = 0.f;
@@ -122,8 +129,6 @@ struct FEvoPoseFrame
 	float RealTime = 0.f;
 	/** Share of a turn made this frame. */
 	float TurnAlpha = 1.f;
-	/** Seconds a turn takes, with springs. */
-	float TurnSeconds = 0.25f;
 	/** Camera in the space of the planet; what stands beyond its horizon is not drawn. */
 	FVector Camera = FVector::ZeroVector;
 	FVector CameraDir = FVector::UpVector;
@@ -133,6 +138,8 @@ struct FEvoPoseFrame
 	/** Springs between what the animals do (evo.EasedPoses), and the seconds they advance by: a paused game lets them come to rest. */
 	bool bEased = true;
 	float EaseDt = 0.f;
+	/** Seconds of the planet gone by since the last frame: where a body is drawn follows its own time, whatever the speed of the game. */
+	float PlanetDt = 0.f;
 
 	bool IsAboveHorizon(const FVector& Ground) const { return (Ground.GetSafeNormal() | CameraDir) >= HorizonCos; }
 };
@@ -157,6 +164,6 @@ namespace EvoPoses
 	void Make(const FEvoPoseFrame& Frame, const FEvoCreature& Creature, const FEvoCreatureLook& Look, const FEvoCreatureMemory* Carrier, FEvoCreatureMemory& Memory,
 		FEvoCreaturePose& Out, FEvoPoseNeeds& OutNeeds);
 
-	/** One that has just died: it leaves what it was doing as it fades, shrinks and sinks. Gone: from 0 to 1. Memory: how it was last drawn. */
-	void MakeGhost(const FEvoPoseFrame& Frame, const FEvoDeathRecord& Record, const FEvoCreatureLook& Look, float Gone, const FEvoCreatureMemory& Memory, FEvoCreaturePose& Out);
+	/** One that has just died: it comes to rest where it stood, leaves what it was doing, shrinks and sinks. Gone: from 0 to 1. Memory: how it was drawn, which it goes on from. */
+	void MakeGhost(const FEvoPoseFrame& Frame, const FEvoDeathRecord& Record, const FEvoCreatureLook& Look, float Gone, FEvoCreatureMemory& Memory, FEvoCreaturePose& Out);
 }

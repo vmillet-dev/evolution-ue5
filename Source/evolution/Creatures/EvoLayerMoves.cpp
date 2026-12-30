@@ -21,6 +21,22 @@ namespace EvoLayerMovesPrivate
 	}
 
 	static float Ease(float X) { X = FMath::Clamp(X, 0.f, 1.f); return X * X * (3.f - 2.f * X); }
+
+	/** From one heading to another around Up, by the short way, where a straight blend of two opposite ones would flip. Never further than MostTurned. */
+	static FVector Swing(const FVector& From, const FVector& To, const FVector& Up, float Alpha, float MostTurned = PI)
+	{
+		const float Angle = static_cast<float>(FMath::Atan2((From ^ To) | Up, From | To));
+		return FQuat(Up, FMath::Clamp(Angle, -MostTurned, MostTurned) * Alpha).RotateVector(From);
+	}
+
+	/** The simulation goes along a move at one pace from its first instant to its last; a body sets off and slows down over this share of it at each end. */
+	static constexpr float SetOff = 0.15f;
+	static float Ramp(float T)
+	{
+		const float Pace = 1.f / (1.f - SetOff);
+		if (T < SetOff) { return Pace * T * T / (2.f * SetOff); }
+		return T > 1.f - SetOff ? 1.f - Pace * FMath::Square(1.f - T) / (2.f * SetOff) : Pace * (T - 0.5f * SetOff);
+	}
 }
 
 float FEvoLayerSupport::HeightAt(const FTransform& BodyToWorld, const FVector& Local, float Ceiling, float Miss) const
@@ -144,7 +160,7 @@ void EvoLayerMoves::Solve(const FEvoLayerMoveInput& In, FEvoLayerMovePose& Out)
 	Out = FEvoLayerMovePose();
 	// The forward path runs from the lower layer to the upper one (ground to crown, surface to burrow...); a reversed move
 	// runs it backwards, facing the way it goes.
-	const float T = FMath::Clamp(In.bReverse ? 1.f - In.Progress : In.Progress, 0.f, 1.f);
+	const float T = Ramp(FMath::Clamp(In.bReverse ? 1.f - In.Progress : In.Progress, 0.f, 1.f));
 	const FVector From = In.bReverse ? In.End : In.Start;
 	const FVector To = In.bReverse ? In.Start : In.End;
 	const FVector Heading = In.bReverse ? -In.Heading : In.Heading;
@@ -188,10 +204,11 @@ void EvoLayerMoves::Solve(const FEvoLayerMoveInput& In, FEvoLayerMovePose& Out)
 		{
 			Out.Stage = 1;
 			Out.Origin = FMath::Lerp(From, Corner, L1 > 0.f ? S / L1 : 1.f);
-			Up = In.UpAt(Out.Origin);
+			// A tree that leans is met the way it stands.
+			Up = FMath::Lerp(In.UpAt(Out.Origin), Axis, Ease(L1 > 0.f ? S / L1 : 1.f)).GetSafeNormal();
 			Forward = Flat(-Side, Up, Heading);
 			// Turning from the heading it had towards the trunk over the first steps (not when coming down: it walks off).
-			if (!In.bReverse) { Forward = FMath::Lerp(Flat(Heading, Up, Forward), Forward, Ease(S / FMath::Max(FMath::Min(0.8f * Length, L1), 1e-3f))).GetSafeNormal(); }
+			if (!In.bReverse) { Forward = Swing(Flat(Heading, Up, Forward), Forward, Up, Ease(S / FMath::Max(FMath::Min(0.8f * Length, L1), 1e-3f))); }
 			Out.bRelief = true;
 			Out.Support = FEvoLayerSupport();
 			break;
@@ -230,9 +247,13 @@ void EvoLayerMoves::Solve(const FEvoLayerMoveInput& In, FEvoLayerMovePose& Out)
 		}
 		S -= L4;
 		Out.Stage = 5;
-		Out.Origin = FMath::Lerp(Over, To, L5 > 0.f ? FMath::Clamp(S / L5, 0.f, 1.f) : 1.f);
-		Up = In.UpAt(Out.Origin);
-		Forward = FMath::Lerp(-Side, Flat(To - Over, Up, -Side), Ease(L5 > 0.f ? S / L5 : 1.f)).GetSafeNormal();
+		// It leaves the top the way it came over it, and bends towards its place.
+		const float In5 = L5 > 0.f ? FMath::Clamp(S / L5, 0.f, 1.f) : 1.f;
+		Out.Origin = FMath::Lerp(FMath::Lerp(Over, Over - Side * (0.5f * L5), In5), FMath::Lerp(Over - Side * (0.5f * L5), To, In5), In5);
+		Up = FMath::Lerp(Axis, In.UpAt(Out.Origin), Ease(In5)).GetSafeNormal();
+		// In the foliage it settles sideways or backwards rather than spin around.
+		const FVector Ahead = Flat(-Side, Up, Forward);
+		Forward = Swing(Ahead, Flat(To - Over, Up, Ahead), Up, Ease(In5), 0.15f * PI);
 		Out.Support = FEvoLayerSupport();
 		break;
 	}
@@ -274,27 +295,38 @@ void EvoLayerMoves::Solve(const FEvoLayerMoveInput& In, FEvoLayerMovePose& Out)
 		const FVector F0 = Flat(Heading, Up0, FVector::ForwardVector);
 		const FVector S0 = (Up0 ^ F0).GetSafeNormal();
 		const FEvoLayerMoveLook& Look = In.Look;
-		const float Turn = (bFlight ? Look.FlightTurn : Look.DiveTurn) * Length;
+		// Going somewhere, it curves from the heading it has towards the place; it only circles to rise or go down where it is.
+		const FVector Away = Flat(To - From, Up0, FVector::ZeroVector) * (To - From - Up0 * ((To - From) | Up0)).Size();
+		const float Circle = (bFlight ? Look.FlightTurn : Look.DiveTurn) * Length, Far = static_cast<float>(Away.Size());
+		const float Goes = Ease(Far / FMath::Max(3.f * Circle, 1e-3f)), Turn = Circle * (1.f - Goes);
 		const float Settle = FMath::Max(Look.DiveSettle, 0.01f), Swimming = 1.f - Ease((T - (1.f - Settle)) / Settle);
 		const float A = 2.f * PI * T;
 		const FVector Offset = (F0 * FMath::Sin(A) + S0 * (1.f - FMath::Cos(A))) * Turn;
+		// Going away, it leaves with the heading it had (at the end of the path that is run backwards).
+		const FVector Bend = F0 * (0.8f * Far * Goes * (In.bReverse ? -1.f : 1.f));
+		const float Bent = In.bReverse ? T * T * (1.f - T) : T * FMath::Square(1.f - T);
 		// Rising and settling gently: the climb (or descent) eases in and out, so the body levels off at both ends.
 		const float Rise = Ease(T);
-		Out.Origin = FMath::Lerp(From, To, Rise) + Offset;
+		Out.Origin = FMath::Lerp(From, To, Rise) + Offset + Bend * Bent;
 		Up = In.UpAt(Out.Origin);
 		// Under water the body stays off the floor while it still swims (its float sink would bury it).
 		if (!bFlight) { Out.Origin += Up * (Look.DiveClearance * In.BodyHeight * Ease(T / (1.f - Settle)) * Swimming); }
-		const FVector Velocity = (To - From) * (6.f * T * (1.f - T)) + (F0 * FMath::Cos(A) + S0 * FMath::Sin(A)) * (2.f * PI * Turn);
+		// It has no speed at the very ends, but still a way to face.
+		const float V = FMath::Clamp(T, 0.002f, 0.998f);
+		const FVector Velocity = (To - From) * (6.f * V * (1.f - V)) + (F0 * FMath::Cos(A) + S0 * FMath::Sin(A)) * (2.f * PI * Turn)
+			+ Bend * (In.bReverse ? V * (2.f - 3.f * V) : (1.f - V) * (1.f - 3.f * V));
 		// Level again before touching the sea floor (a tilted body would bury its nose, its tail or a flank).
 		const float Level = bFlight ? 1.f : 1.f - Ease((T - (0.75f - Settle)) / 0.25f);
-		Forward = Pitched(Velocity.GetSafeNormal(), Up, F0, FMath::DegreesToRadians(bFlight ? Look.FlightPitchDegrees : Look.DivePitchDegrees * Level));
+		const float Ends = Turn > 0.f ? FMath::Lerp(1.f, Ease(FMath::Min(T, 1.f - T) / 0.2f), Goes) : Ease(FMath::Min(T, 1.f - T) / 0.2f);
+		Forward = Pitched(Velocity.GetSafeNormal(), Up, F0, FMath::DegreesToRadians(bFlight ? Look.FlightPitchDegrees : Look.DivePitchDegrees * Level) * Ends);
 		// Banked into the turn.
 		const FVector Inward = Flat(S0 * Turn - Offset, Forward, S0);
-		Up = (Up + Inward * (FMath::Tan(FMath::DegreesToRadians(Look.BankDegrees)) * FMath::Sin(PI * T) * Level)).GetSafeNormal();
+		Up = (Up + Inward * (FMath::Tan(FMath::DegreesToRadians(Look.BankDegrees)) * FMath::Sin(PI * T) * Level * (1.f - Goes))).GetSafeNormal();
 		if (bFlight)
 		{
+			// Off the ground from the first instant to the last, however fast it goes there: no step to take, even with its wings folded.
 			Out.Glide = Ease(T / FMath::Max(Look.WingsOpen, 0.01f));
-			Out.Walk = 1.f - Out.Glide;
+			Out.Walk = 0.f;
 		}
 		else
 		{

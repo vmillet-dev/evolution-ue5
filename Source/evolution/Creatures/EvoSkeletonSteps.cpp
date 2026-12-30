@@ -11,6 +11,12 @@ namespace EvoSkeletonStepsPrivate
 	static constexpr float LateLift = 0.15f, TooLateLift = 0.5f;
 	/** Shortest time a quick step takes, in seconds, whatever the pace of the animal (as long as the swing it replaces is not shorter). */
 	static constexpr float QuickStepSeconds = 0.12f;
+	/** Seconds a foot takes to go from where its support left it to where a body that swims, flies or leaps has it, or to another support. */
+	static constexpr float LetGoSeconds = 0.12f;
+	/** Steeper than this from one frame to the next, and higher than this many girths, what a foot goes to is no longer the same support. */
+	static constexpr float OtherSlope = 2.f, OtherStep = 0.15f;
+	/** Farther than this under the hip, in leg lengths, the ground is out of reach (a body that stands up along a trunk): the foot hangs, a leg nearly straight below its hip. */
+	static constexpr float FarthestGround = 1.25f, Hanging = 0.9f;
 
 	/** What the steps of one body share this frame. */
 	struct FGait
@@ -18,8 +24,10 @@ namespace EvoSkeletonStepsPrivate
 		float Stride = 0.f;
 		float Stance = 0.6f;
 		float Splay = 0.f;
-		/** Contacts kept between frames: only near the camera, on a support. */
+		/** Contacts kept between frames: only near the camera. */
 		FEvoFootAnchors* Anchors = nullptr;
+		/** On a support that holds the feet: not in the water, in the air or in the foliage. */
+		bool bHeld = false;
 		/** Step cycle done since the last frame; none while time goes by: the body stands still. */
 		float CycleStep = 0.f;
 		bool bHalted = false;
@@ -40,6 +48,7 @@ namespace EvoSkeletonStepsPrivate
 		float LiftHeight = 0.f;
 		float Toe = 0.f;
 		bool bPlanted = false;
+		bool bHangs = false;
 	};
 
 	/** Where the leg is in its own step: pairs alternate diagonally (trot, tripod), four pairs or more in a wave, bipeds side by side. */
@@ -82,7 +91,7 @@ namespace EvoSkeletonStepsPrivate
 		FVector& Foot = Leg.Foot;
 		Foot = FVector(Hip.X + Gait.Stride * ForwardN, Leg.Side * (C.TrunkRadius * 0.6f + Gait.Splay), 0.f);
 		// On a trunk the feet close in around the bark.
-		if (In.Grip > 0.f) { Foot.Y = Leg.Side * FMath::Min(FMath::Abs(static_cast<float>(Foot.Y)), In.Grip); }
+		if (In.Grip > 0.f) { Foot.Y = FMath::Lerp(static_cast<float>(Foot.Y), Leg.Side * FMath::Min(FMath::Abs(static_cast<float>(Foot.Y)), In.Grip), In.ClimbAmount); }
 		const FVector Paddle = Hip + FVector(0.35f * C.Leg * FMath::Sin(2.f * PI * Phase), Leg.Side * Gait.Splay, -0.75f * C.Leg);
 		if (C.bSwim)
 		{
@@ -90,7 +99,9 @@ namespace EvoSkeletonStepsPrivate
 		}
 		else
 		{
-			Foot.Z = C.Ground(Foot) + Leg.LiftHeight + C.Ankle;
+			const float Under = C.Ground(Foot);
+			Leg.bHangs = Hip.Z - Under - C.Ankle > FarthestGround * Leg.Length;
+			Foot.Z = Leg.bHangs ? Hip.Z - Hanging * Leg.Length + Leg.LiftHeight : Under + Leg.LiftHeight + C.Ankle;
 			if (C.SwimMix > 0.f) { Foot = FMath::Lerp(Foot, Paddle, C.SwimMix); }
 		}
 		if (In.GlideAmount > 0.f)
@@ -106,7 +117,15 @@ namespace EvoSkeletonStepsPrivate
 			const FVector Stretch = Hip + C.Axis * ((Leg.bHind ? -0.75f : 0.75f) * Leg.Length) - C.TrunkUp * (0.3f * Leg.Length) + C.TrunkSide * (Leg.Side * 0.2f * Leg.Length);
 			Foot = FMath::Lerp(Foot, Stretch, In.LeapAmount);
 		}
-		Leg.bPlanted = C.SwimMix <= 0.f && In.GlideAmount <= 0.f && In.LeapAmount <= 0.f && (C.Move <= 0.01f || Phase < Gait.Stance);
+		Leg.bPlanted = C.SwimMix <= 0.f && In.GlideAmount <= 0.f && In.LeapAmount <= 0.f && !Leg.bHangs && (C.Move <= 0.01f || Phase < Gait.Stance);
+	}
+
+	/** A foot left behind goes to its place little by little. */
+	static void CatchUp(const FEvoPoseContext& C, FEvoFootAnchors::FFoot& A)
+	{
+		if (A.Behind.IsZero()) { return; }
+		if (A.Behind.IsNearlyZero(1e-3f * C.Leg) && A.BehindRate.IsNearlyZero(1e-2f * C.Leg)) { A.Behind = A.BehindRate = FVector3f::ZeroVector; return; }
+		FMath::CriticallyDampedSmoothing(A.Behind, A.BehindRate, FVector3f::ZeroVector, FVector3f::ZeroVector, C.In.DeltaTime, LetGoSeconds);
 	}
 
 	/** Share of a quick step done this frame: a fifth of a cycle, but no faster than a foot goes and no longer than a swing; by a body that stopped, the time to settle. */
@@ -119,12 +138,11 @@ namespace EvoSkeletonStepsPrivate
 
 	/**
 	 * A planted foot stays where it touched down (planet coordinates); a swing leaves from where the foot was and lands on the cycle's target.
-	 * Out of reach (tight turn, jump), or left in the air by a body that stops, the foot takes a quick step of its own.
+	 * Out of reach (tight turn, jump), or left in the air by a body that stops or lands, the foot takes a quick step of its own.
 	 */
-	static void KeepContact(const FEvoPoseContext& C, const FGait& Gait, FLeg& Leg)
+	static void KeepContact(const FEvoPoseContext& C, const FGait& Gait, FLeg& Leg, FEvoFootAnchors::FFoot& A)
 	{
 		const FEvoSkeletonInput& In = C.In;
-		FEvoFootAnchors::FFoot& A = Gait.Anchors->Feet[FMath::Min(Leg.Pair * 2 + (Leg.Side > 0.f ? 0 : 1), 15)];
 		const FVector& Hip = Leg.Hip;
 		const float FootReach = Leg.Length * 1.04f;
 		// In a turn the foot lands ahead on the arc by half the rotation of the stance to come: the body then turns
@@ -135,18 +153,44 @@ namespace EvoSkeletonStepsPrivate
 		FVector OnArc = FVector(Hip.X, Hip.Y, 0.f) + FQuat(FVector::UpVector, Ahead).RotateVector(FromHip) + FVector(0.f, 0.f, Leg.Foot.Z);
 		// Held at a fixed point of the world, the foot is set on the support where it lands and its sole is what stays put
 		// (the ankle turns over it as the body tilts).
-		OnArc.Z = C.Ground(OnArc) + C.Ankle + Leg.LiftHeight;
+		// Swinging fast over the ground, it does not follow its edges; the nearer it is to landing, the more it goes by the ground as it is.
+		const float Lowest = Hip.Z - FarthestGround * Leg.Length - C.Ankle;
+		const float Under = FMath::Max(C.Ground(OnArc), Lowest);
+		const float Level = Leg.SwingU >= 0.f && Leg.SwingU < 1.f ? FMath::Lerp(FMath::Max(C.Relief(OnArc), Lowest), Under, Ease(Leg.SwingU)) : Under;
 		const FVector Sole(0.f, 0.f, C.Ankle);
+		OnArc.Z = Level + C.Ankle + Leg.LiftHeight;
+		// It puts the foot down from where it is.
+		auto PutDown = [&A]()
+		{
+			A.Lift = A.Drawn;
+			A.Rescue = 1e-3f;
+			A.bSettling = true;
+			A.Behind = A.BehindRate = FVector3f::ZeroVector;
+		};
+		bool bOther = false;
+		if (!A.bHeld)
+		{
+			A.Behind = A.BehindRate = FVector3f::ZeroVector;
+			if (A.bDrawn)
+			{
+				PutDown();
+				A.bValid = true;
+			}
+		}
+		else if (In.DeltaTime > 0.f)
+		{
+			// The bark at last, the edge of a ledge: what it goes to is suddenly somewhere else.
+			const FVector Last = In.BodyToWorld.InverseTransformPosition(A.Goal);
+			bOther = FMath::Abs(Level - static_cast<float>(Last.Z)) > OtherSlope * FVector::Dist2D(OnArc, Last) + OtherStep * C.G;
+		}
+		A.bHeld = true;
+		A.Goal = In.BodyToWorld.TransformPosition(FVector(OnArc.X, OnArc.Y, Level));
+		const bool bThere = !bOther && FMath::Abs(A.Behind.Z) < 0.02f * C.Leg;
 		// The body stands still: what is on the ground stays on it, a foot in the air is put down from where it is.
 		if (Gait.bHalted && A.bValid)
 		{
 			if (A.bPlanted && A.Rescue <= 0.f) { Leg.bPlanted = true; }
-			else if (!A.bSettling)
-			{
-				A.Lift = A.Drawn;
-				A.Rescue = 1e-3f;
-				A.bSettling = true;
-			}
+			else if (!A.bSettling) { PutDown(); }
 		}
 		if (A.Rescue > 0.f)
 		{
@@ -159,13 +203,20 @@ namespace EvoSkeletonStepsPrivate
 			const float Lift = A.bSettling ? FMath::Max(0.f, Rise - FMath::Max(0.f, static_cast<float>(From.Z) - C.Ground(From) - C.Ankle)) : Rise;
 			Leg.Foot = FMath::Lerp(From, To, Ease(A.Rescue)) + FVector(0.f, 0.f, Lift * FMath::Sin(PI * A.Rescue));
 			Leg.bPlanted = false;
-			if (A.Rescue >= 1.f)
+			if (A.Rescue >= 1.f && bThere)
 			{
 				A.Rescue = 0.f;
 				A.bSettling = false;
 				A.World = In.BodyToWorld.TransformPosition(To - Sole);
 				A.bPlanted = true;
 			}
+		}
+		else if (Leg.bPlanted && !bThere && A.bValid && !A.bPlanted)
+		{
+			// Time to land, and what it lands on has just changed.
+			PutDown();
+			Leg.bPlanted = false;
+			Leg.Foot = In.BodyToWorld.InverseTransformPosition(A.Drawn) + Sole;
 		}
 		else if (Leg.bPlanted)
 		{
@@ -215,7 +266,28 @@ namespace EvoSkeletonStepsPrivate
 			}
 			A.bValid = true;
 		}
-		if (In.DeltaTime > 0.f) { A.Drawn = In.BodyToWorld.TransformPosition(Leg.Foot - Sole); }
+		// It goes there from where it was drawn, not at once.
+		if (Leg.bPlanted) { A.Behind = A.BehindRate = FVector3f::ZeroVector; }
+		else
+		{
+			if (bOther) { A.Behind = FVector3f(0.f, 0.f, static_cast<float>(In.BodyToWorld.InverseTransformPosition(A.Drawn).Z) + C.Ankle - static_cast<float>(Leg.Foot.Z)); }
+			CatchUp(C, A);
+			Leg.Foot.Z += A.Behind.Z;
+		}
+	}
+
+	/** Its support gone (into the water, off the bark, taking off), a foot goes little by little from where it was to where its motion has it. */
+	static void LetGo(const FEvoPoseContext& C, FLeg& Leg, FEvoFootAnchors::FFoot& A)
+	{
+		if (A.bHeld)
+		{
+			const FVector Drawn = A.Drawn;
+			const bool bDrawn = A.bDrawn;
+			A = FEvoFootAnchors::FFoot();
+			if (bDrawn) { A.Behind = FVector3f(C.In.BodyToWorld.InverseTransformPosition(Drawn) + FVector(0.f, 0.f, C.Ankle) - Leg.Foot); }
+		}
+		CatchUp(C, A);
+		Leg.Foot += FVector(A.Behind);
 	}
 
 	/** The leg down to its foot: haunch, thigh, shin, foot flat along the walk, and the surfaces it carries. One bone far from the camera. */
@@ -280,10 +352,17 @@ void EvoSkeletonLayers::StepLegs(FEvoPoseContext& C)
 	Gait.Stance = FMath::Clamp(Look.StanceRatio, 0.2f, 0.9f);
 	Gait.Splay = C.Leg * (Look.LegSplay + 0.05f * FMath::Max(0, C.Pairs - 2));
 	// Contacts kept between frames: only near the camera, and reset when the legs drawn change.
-	Gait.Anchors = In.Anchors && In.bDetail && C.SwimMix <= 0.f && In.GlideAmount <= 0.f && In.LeapAmount <= 0.f ? In.Anchors : nullptr;
+	Gait.Anchors = In.bDetail ? In.Anchors : nullptr;
+	Gait.bHeld = Gait.Anchors && In.GroundHeight && C.SwimMix <= 0.f && In.GlideAmount <= 0.f && In.LeapAmount <= 0.f;
 	if (FEvoFootAnchors* Anchors = Gait.Anchors)
 	{
-		if (Anchors->Legs != C.Pairs) { Anchors->Reset(); Anchors->Legs = C.Pairs; }
+		for (FEvoFootAnchors::FFoot& Foot : Anchors->Feet)
+		{
+			if (Anchors->Legs != C.Pairs) { Foot = FEvoFootAnchors::FFoot(); }
+			// Moved by hand, by a probe: nothing follows little by little.
+			else if (In.DeltaTime <= 0.f && !C.IsPaused()) { Foot.Behind = Foot.BehindRate = FVector3f::ZeroVector; }
+		}
+		Anchors->Legs = C.Pairs;
 		Gait.CycleStep = Anchors->bHasCycle ? FMath::Clamp(In.Cycle - Anchors->LastCycle, 0.f, 0.5f) : 0.f;
 		Gait.bHalted = Anchors->bHasCycle && In.DeltaTime > 0.f && In.Cycle == Anchors->LastCycle;
 		Anchors->LastCycle = In.Cycle;
@@ -302,10 +381,19 @@ void EvoSkeletonLayers::StepLegs(FEvoPoseContext& C)
 			const FVector Root = C.bBiped ? C.Hips : C.Center + C.Axis * X;
 			Leg.Side = Side;
 			Leg.SwingU = -1.f;
+			Leg.bHangs = false;
 			Leg.Hip = Root + C.TrunkSide * (Side * C.TrunkRadius * 0.6f) - C.TrunkUp * (C.TrunkRadius * 0.4f);
 			PlaceFoot(C, Gait, Leg);
-			if (Gait.Anchors) { KeepContact(C, Gait, Leg); }
+			FEvoFootAnchors::FFoot* Kept = Gait.Anchors ? &Gait.Anchors->Feet[FMath::Min(Pair * 2 + (Side > 0.f ? 0 : 1), 15)] : nullptr;
+			if (Kept && Gait.bHeld && !Leg.bHangs) { KeepContact(C, Gait, Leg, *Kept); }
+			else if (Kept) { LetGo(C, Leg, *Kept); }
 			DrawLeg(C, Leg);
+			if (Kept && In.DeltaTime > 0.f)
+			{
+				// As far as the leg went.
+				Kept->Drawn = In.BodyToWorld.TransformPosition(C.Out.Marks.Last().Tip);
+				Kept->bDrawn = true;
+			}
 		}
 	}
 }

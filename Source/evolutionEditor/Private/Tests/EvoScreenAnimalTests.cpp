@@ -6,11 +6,14 @@
 
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
+#include "Engine/World.h"
 #include "Game/EvoPlayerController.h"
-#include "Planet/EvoSelectionComponent.h"
+#include "Misc/App.h"
 #include "Narrative/EvoNames.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
+#include "Planet/EvoSelectionComponent.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationLab.h"
@@ -90,6 +93,79 @@ void FEvoScreenAnimalSpec::Define()
 		TestEqual(TEXT("Animal suivi une fois la fiche fermée"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetFollowedCreature(); }), Id);
 		S.Press(EKeys::Escape);
 		S.ExpectHidden(TEXT("WBP_AnimalCard"));
+	});
+
+	It(TEXT("D'une image à l'autre, les animaux partent et s'arrêtent en douceur, et gardent leur cap une fois arrêtés"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		/** An animal on the ground as it is drawn: where, how far it went since the last image, how far it goes at its pace, and the way it faced when it stopped. */
+		struct FSeen { FVector Place = FVector::ZeroVector, Move = FVector::ZeroVector, Faced = FVector::ZeroVector; double Pace = 0.; int32 Images = 0, Rested = 0; };
+		struct FWatch
+		{
+			TMap<int32, FSeen> Animals;
+			FDelegateHandle Handle;
+			/** Most of its pace that an animal won or lost from one image to the next, and most degrees it turned with nowhere to go. */
+			double Surge = 0., Turned = 0.;
+			int32 Images = 0, Walked = 0, Rests = 0;
+			/** The clock of the engine as it was. */
+			bool bFixed = false;
+			double Step = 0.;
+		};
+		const TSharedRef<FWatch> Watch = MakeShared<FWatch>();
+		FEvoScreen::InGame([Watch]()
+		{
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			int32 Crowded = 0;
+			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { if (Sim.GetCreatureCounts()[Cell] > Sim.GetCreatureCounts()[Crowded]) { Crowded = Cell; } }
+			FEvoScreen::LookAt(Crowded, 0.16f);
+			UEvoSimulationSubsystem::Get(&Sim)->SetTimeSpeed(EEvoTimeSpeed::Normal);
+			// An image every sixtieth of a second, however long it takes to draw.
+			Watch->bFixed = FApp::UseFixedTimeStep();
+			Watch->Step = FApp::GetFixedDeltaTime();
+			FApp::SetFixedDeltaTime(1. / 60.);
+			FApp::SetUseFixedTimeStep(true);
+			Watch->Handle = FWorldDelegates::OnWorldPostActorTick.AddLambda([Watch](UWorld* World, ELevelTick, float)
+			{
+				if (World != FEvoScreen::GetWorld() || !FEvoScreen::GetPlayer()) { return; }
+				++Watch->Images;
+				const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+				const UEvoSimulation& Life = *FEvoScreen::GetSimulation();
+				const FVector Focus = FEvoScreen::GetPlayer()->GetSelection().GetCamera()->GetFocusDirection();
+				constexpr uint8 Ground = static_cast<uint8>(EEvoHabitatLayer::Ground);
+				for (const FEvoCreature& C : Life.GetCreatures())
+				{
+					const bool bGoes = C.TargetCell != INDEX_NONE;
+					FVector Place, Ahead;
+					if (!C.bAlive || C.CarrierId != INDEX_NONE || C.Layer != Ground || (bGoes && C.TargetLayer != Ground) || (Planet.GetCellNormal(C.Cell) | Focus) < 0.98
+						|| !Planet.GetCreatureLocation(C.Id, Place) || !Planet.GetCreatureRenderer()->GetCreatureHeading(C.Id, Ahead)) { Watch->Animals.Remove(C.Id); continue; }
+					FSeen& One = Watch->Animals.FindOrAdd(C.Id);
+					const FVector Move = Place - One.Place;
+					if (bGoes) { One.Pace = FVector::Dist(Planet.GetCellWorldPosition(C.TargetCell), Planet.GetCellWorldPosition(C.Cell)) * Life.GetCreatureMoveRate(C) / 60.; }
+					if (++One.Images > 2 && One.Pace > 0.)
+					{
+						Watch->Surge = FMath::Max(Watch->Surge, FVector::Dist(Move, One.Move) / One.Pace);
+						Watch->Walked += bGoes;
+					}
+					One.Place = Place;
+					One.Move = Move;
+					One.Rested = !bGoes && C.FacingCell == C.Cell ? One.Rested + 1 : 0;
+					if (One.Rested == 1) { One.Faced = Ahead; }
+					else if (One.Rested > 1) { Watch->Turned = FMath::Max(Watch->Turned, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Ahead | One.Faced, -1., 1.)))); }
+					Watch->Rests += One.Rested == 30;
+				}
+			});
+		});
+		Screen->Expect(TEXT("Huit secondes de leur vie ont passé"), [Watch]() { return Watch->Images >= 480; }, 90.);
+		FEvoScreen::InGame([Watch]()
+		{
+			FWorldDelegates::OnWorldPostActorTick.Remove(Watch->Handle);
+			FApp::SetUseFixedTimeStep(Watch->bFixed);
+			FApp::SetFixedDeltaTime(Watch->Step);
+		});
+		AddInfo(FString::Printf(TEXT("%d images d'animaux en marche, %d arrêts d'une demi-seconde ; à-coup %.3f de leur allure, %.1f degrés tournés à l'arrêt"), Watch->Walked, Watch->Rests, Watch->Surge, Watch->Turned));
+		TestGreaterThan(TEXT("Images d'animaux en marche"), Watch->Walked, 500);
+		TestGreaterThan(TEXT("Arrêts d'une demi-seconde"), Watch->Rests, 3);
+		TestLessThan(TEXT("Part de son allure qu'un animal gagne ou perd d'une image à l'autre"), Watch->Surge, 0.15);
+		TestLessThan(TEXT("Degrés tournés par un animal arrêté"), Watch->Turned, 20.);
 	});
 
 	It(TEXT("La mort de l'animal ferme sa carte, et le jeu le dit"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

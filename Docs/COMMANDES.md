@@ -53,6 +53,12 @@ Les autres ne font que lire ou montrer.
 | `evo.Visuals` | Plantes, couverture du sol, particules, animaux et portraits dessinés, avec leur coût. |
 | `evo.ClearPortraits` | Refaire tous les portraits après un changement de style ou de corps. |
 
+<a id="filmer"></a>
+
+**Filmer un mouvement.** Lancer le jeu avec `-game -UseFixedTimeStep -FPS=60`, puis taper `r.DumpingMovie 600` : dix secondes, une image par soixantième de seconde
+aussi longue soit-elle à dessiner, dans `Saved/Screenshots`. Ne pas capturer avec `HighResShot` : les animaux y perdent leur tronc et leurs pattes. Le mode
+photo du jeu n’est pas concerné.
+
 ## Retrouver et transmettre une planète
 
 | Commande | Usage |
@@ -73,7 +79,7 @@ Elles changent un réglage pour la durée du processus. `evo.Nom` seul affiche l
 | `evo.LockGenes` | vide | Gènes et modules, séparés par des virgules, qui ne mutent jamais dans une nouvelle partie sans arbre de recherche. |
 | `evo.PlantGrowthScale` | 1 | Multiplie la croissance des plantes. |
 | `evo.MetabolismScale` | 1 | Multiplie la dépense d’énergie des animaux. |
-| `evo.FootAnchors` | 1 | 0 : les pieds suivent le seul cycle du pas, sans rester plantés. |
+| `evo.FootAnchors` | 1 | 0 : rien n’est gardé des contacts. Les pieds suivent le seul cycle du pas, sans rester plantés ; le tronc et la queue prennent chaque marche du terrain d’un coup. |
 | `evo.EasedPoses` | 1 | 0 : les animaux commencent et s’arrêtent d’un coup, sans [leurs ressorts](PLANS_DU_CORPS.md#mouvement). |
 | `evo.PieceMotion` | 1 | 0 : leurs pièces ne disent plus où elles étaient à l’image d’avant ; l’anti-crénelage les étale. `show VisualizeMotionBlur` montre ce mouvement. |
 | `evo.RegulationLook` | 1 | 0 : ni pelage dressé ni peau rougie par la chaleur ou le froid. |

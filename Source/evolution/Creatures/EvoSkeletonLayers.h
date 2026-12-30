@@ -81,6 +81,10 @@ namespace EvoSkeletonLayers
 
 		/** Height of the ground under a local point (0 far from the camera). Wading into deeper water the body leaves the bottom as it floats. */
 		float Ground(const FVector& P) const { return bGround ? (SwimMix > 0.f ? In.GroundHeight(P) * (1.f - SwimMix) : In.GroundHeight(P)) : 0.f; }
+		/** The same without its edges, rounded along the body, for what rides over the ground or drags on it (trunk, tail, belly). The ground as it is without contacts kept between frames. */
+		float Relief(const FVector& P) const;
+		/** No time goes by and the animal takes no step: a paused game keeps the body as it is, where a probe that moves it by hand has it follow the ground at once. */
+		bool IsPaused() const { return In.DeltaTime <= 0.f && In.Anchors && In.Anchors->bHasCycle && In.Cycle == In.Anchors->LastCycle; }
 		/** Where a pair of legs leaves the trunk, along it. */
 		float LegX(int32 Pair) const { return B.bLegPlaces ? B.LegPlace[Pair] * Trunk : Trunk * FMath::Lerp(0.34f, -0.34f, Pairs == 1 ? 0.5f : static_cast<float>(Pair) / (Pairs - 1)); }
 		/** Lateral wave of the spine at a distance from the head: whole-body crawling without legs, a hint of it in long bodies on legs. */

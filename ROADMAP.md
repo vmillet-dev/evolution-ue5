@@ -4,7 +4,7 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Finir le lot P1, puis B1.
+**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Prochain lot : B1, le passage de Blender à Unreal.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
@@ -59,10 +59,8 @@ utilisent pas encore tous pour décider.
 
 Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
 luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
-[UNIVERS.md](Docs/Art/UNIVERS.md). Les animations des corps sont dans le jeu, le reste n’y est pas encore.
+[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) sont dans le jeu, le reste n’y est pas encore.
 
-- [ ] **P1 · Animations des corps.** Ressorts, tête avant le corps et queue après lui, pied reposé à l’arrêt, contours nets, gestes réglables sans code. *En cours : compilées,
-  contrôlées et mesurées le 30/12/2026. Reste à les regarder bouger en jeu.*
 - [ ] **B1 · De Blender à Unreal** en une seule commande, sans export ni import à la main.
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
@@ -80,7 +78,7 @@ luxuriante, de belles lumières et des animaux texturés et détaillés, toujour
 |---|---|
 | Deux rives | Observer des joueurs sans les guider. Une conséquence visible en deux minutes, une nouvelle hypothèse en cinq minutes. L’essai automatisé ne répond pas à cette question. |
 | Organisation du HUD | Vérifier les gestes avec des joueurs, les repères de temps, d’énergie, d’objectif et d’effectifs, la place du monde et les clics bloqués. L’ancien mode Disposition a été retiré. Confirmer le besoin de déplacer, redimensionner, épingler et réinitialiser les panneaux avant de le réintroduire. |
-| Animaux et animation | Les modèles relèvent de la [refonte 3D](#univers). Examiner en mouvement la montée le long du tronc, les passages entre branches, la marche, la reptation, le plané et la nage. Les images fixes ne suffisent pas. Il manque une allure qui change avec la vitesse. |
+| Animaux et animation | Les modèles relèvent de la [refonte 3D](#univers). Il manque une allure qui change avec la vitesse : au pas du jeu, un quadrupède fait plus de trois foulées par seconde, toujours les mêmes. |
 | Préhension et sélection | Isoler l’apport du transport, du repas et de la lutte dans `FreeHands`. Revoir la griffe et le pouce sur les graines réservées. Expliquer la hausse des spéciations observée avec les extrémités, qui ne comptent pas dans la distance génétique. |
 | Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance entre ×49 et ×74. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
 | Même graine, même planète | Entre l’éditeur et le jeu livré, le relief d’une graine diffère d’un arrondi : le bruit d’Unreal est compilé avec le moteur. Un bruit écrit chez nous les rendrait identiques, mais changerait toutes les planètes, défis compris. |
