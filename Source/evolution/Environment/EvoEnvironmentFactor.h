@@ -15,11 +15,11 @@ struct EVOLUTION_API FEvoGeneEffect
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName Gene;
 
 	/** Instead of a gene: a body structure, the amount applying per level above its minimum. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName Module;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gene effect")
@@ -59,6 +59,10 @@ class EVOLUTION_API UEvoEnvironmentFactor : public UObject
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	// ---------------------------------------------------------------- Identity
 
 	/** Stable name (objectives and powers find factors by Id). */

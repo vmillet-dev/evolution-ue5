@@ -121,11 +121,11 @@ struct EVOLUTION_API FEvoTraitTerm
 	GENERATED_BODY()
 
 	/** Gene read by the term (leave None to read a module). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName Gene;
 
 	/** Module whose level is read when Gene is None. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName Module;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trait")
@@ -164,7 +164,7 @@ struct EVOLUTION_API FEvoTraitDefinition
 	TArray<FEvoTraitTerm> Terms;
 
 	/** When set, the trait only exists if this module is present (level above 0): otherwise it is MinValue. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName RequiredModule;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Value")
@@ -187,20 +187,20 @@ struct EVOLUTION_API FEvoBodyPlanTuning
 	GENERATED_BODY()
 
 	// --- Traits read (missing trait: the value in brackets of the range below) ---
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName BodyLengthTrait = TEXT("BodyLength");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName NeckLengthTrait = TEXT("NeckLength");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName TailLengthTrait = TEXT("TailLength");
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName LegLengthTrait = TEXT("Proportions");
 
 	/** Module whose presence gives a tail (level 2 and more: longer, stronger tail). None = always a tail. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName TailModule = TEXT("Tail");
 
 	// --- Geometry: segment lengths for a trait at 0 (X) and 1 (Y) ---
@@ -423,35 +423,35 @@ public:
 
 	// --- Core traits: which trait drives each built-in formula (None or missing = neutral value) ---
 	/** Body mass, energy reserves, lifespan; slows the creature down (neutral 0.5). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName BodySizeTrait = TEXT("BodySize");
 
 	/** Walking speed (neutral 0.5). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName LocomotionTrait = TEXT("Locomotion");
 
 	/** Vision range (neutral 0.5). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName PerceptionTrait = TEXT("Perception");
 
 	/** Pace of life: burn, growth, ageing (neutral 0.5). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName MetabolicRateTrait = TEXT("MetabolicRate");
 
 	/** Litter size, r / K strategy (neutral 0). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName FecundityTrait = TEXT("Fecundity");
 
 	/** Defence against predators (neutral 0). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName ArmourTrait = TEXT("Armour");
 
 	/** Ability to climb into the canopy and move in it (neutral 0: no climbing). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core traits", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName ClimbingTrait = TEXT("Climbing");
 
 	/** Module counting leg pairs: body plan (0 = legless), leg layout of the visuals (None = always 2 pairs). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName LegsModule = TEXT("Legs");
 
 	/** Body plan: how segment lengths and leg pairs shape the body and what each shape changes. */
@@ -463,7 +463,7 @@ public:
 	FEvoBodyGraphTuning BodyGraph;
 
 	/** Module whose presence gives the converted body graph its antennae (sense slots of the head). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Core modules", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName AntennaeModule = TEXT("Sensors");
 
 	// --- Charters: read by the tools only (validator, tests), never by the simulation ---

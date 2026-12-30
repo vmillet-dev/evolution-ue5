@@ -210,6 +210,10 @@ class EVOLUTION_API UEvoAction_SetSky : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Values prepared on the tray (below 0: what the world holds when the tool is opened). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float SeasonTilt = -1.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float DayMinutes = -1.f;
@@ -274,7 +278,7 @@ class EVOLUTION_API UEvoAction_PaintGround : public UEvoPowerAction
 
 public:
 	/** Id of a substrate kind of DA_SimulationConfig > World fields (None: back to the rules of nature). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FName Kind = TEXT("Sand");
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetSubstrates")) FName Kind = TEXT("Sand");
 	/** Share of the cell the kind takes at the centre once painted over. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0", ClampMax = "1")) float Amount = 0.8f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0.01", ClampMax = "1")) float Share = 0.5f;
@@ -309,6 +313,10 @@ class EVOLUTION_API UEvoAction_FieldEmission : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") EEvoFieldEmission Kind = EEvoFieldEmission::Heat;
 	/** At the centre: noise added to the ambient, scent laid per second, or felt degrees (negative: a cold breath). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float Amount = 12.f;
@@ -316,7 +324,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FVector2f AmountRange = FVector2f(-20.f, 20.f);
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float AmountStep = 2.f;
 	/** Channel of the scent field (Id) a scent is laid on. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FName ScentChannel = TEXT("Prey");
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetScents")) FName ScentChannel = TEXT("Prey");
 	/** Simulated seconds it lasts. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "10")) float Duration = 120.f;
 
@@ -334,6 +342,10 @@ class EVOLUTION_API UEvoAction_SetClimate : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ScriptName = "UseTemperature")) bool bTemperature = true;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") float Temperature = 18.f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ScriptName = "UseHumidity")) bool bHumidity = true;
@@ -357,8 +369,12 @@ class EVOLUTION_API UEvoAction_Plant : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Id of a planted food or of a land feature of the simulation config. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action") FName Planting;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetPlantings")) FName Planting;
 	/** Cover added by one pass at strength 1 (negative: uproots). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "-1", ClampMax = "1")) float Amount = 0.3f;
 
@@ -447,7 +463,11 @@ class EVOLUTION_API UEvoAction_ModifyFactor : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetFactors"))
 	FName FactorId;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
@@ -526,6 +546,10 @@ class EVOLUTION_API UEvoAction_IntroduceSpecies : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Kind of animal (None = first archetype of the simulation config). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
 	TObjectPtr<UEvoSpeciesArchetype> Archetype;
@@ -570,6 +594,10 @@ class EVOLUTION_API UEvoAction_ExperimentZone : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Ice front: radius at the start of a zone that advances to the radius of the power, then retreats (0 = fixed zone). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (ClampMin = "0"))
 	float FrontStart = 0.f;
@@ -639,7 +667,11 @@ class EVOLUTION_API UEvoAction_Blessing : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action")
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Action", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName Gene;
 
 	/** +1 favours high values of the gene, -1 low ones. */
@@ -669,6 +701,10 @@ class EVOLUTION_API UEvoAction_PairedRelease : public UEvoPowerAction
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, Category = "Action", meta = (ClampMin = "1"))
 	int32 GroupSize = 10;
 

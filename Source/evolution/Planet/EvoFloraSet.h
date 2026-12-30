@@ -122,7 +122,7 @@ struct EVOLUTION_API FEvoFloraType
 	bool bFollowsPlants = true;
 
 	/** Follows the stock of this food resource of the simulation instead of the plants (carcasses...): full at its heatmap maximum. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetFoodsAndPlantings"))
 	FName FoodResource;
 
 	/** How a food type shows its stock (more items, or items ripening and wasting away). */
@@ -333,7 +333,7 @@ struct EVOLUTION_API FEvoCellParticles
 	EEvoCellSignal Signal = EEvoCellSignal::FoodStock;
 
 	/** Food resource read by the FoodStock signal. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Signal", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetFoodsAndPlantings"))
 	FName FoodResource;
 
 	/** Cells below this signal (0..1) show nothing. */

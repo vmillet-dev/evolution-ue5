@@ -1,6 +1,7 @@
 // Evolution — power actions.
 
 #include "Powers/EvoPowerAction.h"
+#include "Core/EvoDataCheck.h"
 #include "Powers/EvoPowerSubsystem.h"
 #include "Powers/EvoPowerWords.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -379,5 +380,79 @@ void UEvoAction_JournalEntry::Apply_Implementation(const FEvoPowerContext& Conte
 		Journal->AddEntry(Text, Category, Context.CenterCell, INDEX_NONE, bMajor);
 	}
 }
+
+#if WITH_EDITOR
+EDataValidationResult UEvoAction_SetSky::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(DayRange.X > 0.f && DayRange.X < DayRange.Y, TEXT("DayRange"), DayRange.ToString(), TEXT("a shortest day above 0, below the longest"));
+	Check.Must(YearRange.X > 0.f && YearRange.X < YearRange.Y, TEXT("YearRange"), YearRange.ToString(), TEXT("a shortest year above 0, below the longest"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_FieldEmission::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(Kind != EEvoFieldEmission::Scent || !ScentChannel.IsNone(), TEXT("ScentChannel"), TEXT("None"), TEXT("the channel the scent is laid on"));
+	Check.Must(AmountRange.X <= Amount && Amount <= AmountRange.Y && AmountRange.X < AmountRange.Y, TEXT("Amount"), Amount, TEXT("a value within AmountRange, a minimum below a maximum"));
+	Check.Must(AmountStep > 0.f, TEXT("AmountStep"), AmountStep, TEXT("more than 0"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_SetClimate::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(bTemperature || bHumidity, TEXT("bTemperature"), TEXT("false"), TEXT("the temperature, the humidity or both: it would change nothing"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_Plant::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(!Planting.IsNone(), TEXT("Planting"), TEXT("None"), TEXT("what it plants"));
+	Check.Must(Amount != 0.f, TEXT("Amount"), Amount, TEXT("a cover added or taken away"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_ModifyFactor::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(!FactorId.IsNone(), TEXT("FactorId"), TEXT("None"), TEXT("the factor it pushes"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_IntroduceSpecies::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(Count >= 1, TEXT("Count"), Count, TEXT("1 animal or more"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_ExperimentZone::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(Duration > 0.f, TEXT("Duration"), Duration, TEXT("more than 0 seconds"));
+	for (int32 Index = 0; Index < Questions.Num(); ++Index)
+	{
+		Check.Filled(Questions[Index].Text, FEvoDataCheck::At(TEXT("Questions"), Index, TEXT("Text")));
+	}
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_Blessing::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(!Gene.IsNone(), TEXT("Gene"), TEXT("None"), TEXT("the gene it favours"));
+	Check.Must(Direction != 0.f, TEXT("Direction"), Direction, TEXT("1 for its high values, -1 for the low ones"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoAction_PairedRelease::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(GroupSize >= 1, TEXT("GroupSize"), GroupSize, TEXT("1 animal or more on each side"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif
 
 #undef LOCTEXT_NAMESPACE

@@ -246,26 +246,30 @@ void FEvoLayoutCheckSpec::Define()
 		TestTrue(TEXT("Le HUD dit que l'annonce n'est plus sur un canevas"), FCompilerLines(*Layout, Tree).Says(TEXT("Banner")));
 	});
 
-	It(TEXT("Une ligne des options qui ne correspond à aucun réglage, ou qui a une réponse de trop, est une erreur de compilation"), [this]()
+	It(TEXT("Une ligne des options sans réglage ou avec une réponse de trop, et une touche sans action, sont des erreurs de compilation"), [this]()
 	{
 		UWidgetBlueprintGeneratedClass* Layout = FindLayout(TEXT("WBP_OptionsPage_C"));
 		if (!TestNotNull(TEXT("La page des options"), Layout)) { return; }
 		UWidgetTree& Tree = Copy(*Layout);
 		TArray<UEvoOptionRow*> Lines;
-		Tree.ForEachWidget([&Lines](UWidget* Widget)
+		UEvoKeyRow* Key = nullptr;
+		Tree.ForEachWidget([&Lines, &Key](UWidget* Widget)
 		{
 			if (UEvoOptionRow* Line = Cast<UEvoOptionRow>(Widget)) { Lines.Add(Line); }
+			if (UEvoKeyRow* One = Cast<UEvoKeyRow>(Widget)) { Key = One; }
 		});
-		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10)) { return; }
+		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10) || !TestNotNull(TEXT("et des touches"), Key)) { return; }
 		UEvoOptionRow& Longer = **Lines.FindByPredicate([](const UEvoOptionRow* Line) { return Line->Answers.Num() > 2; });
 		UEvoOptionRow& Misspelt = Lines[0] == &Longer ? *Lines[1] : *Lines[0];
 		const FString Option = Longer.Option.ToString();
 		Misspelt.Option = TEXT("Nothing");
 		Longer.Answers.Add(INVTEXT("One too many"));
+		Key->Action = TEXT("Nowhere");
 		const FCompilerLines Said(*Layout, Tree);
 		TestTrue(TEXT("Le nom faux est cité, avec sa ligne"), Said.Says(Misspelt.GetName() + TEXT(": Option is \"Nothing\"")));
 		TestTrue(TEXT("La réponse de trop est citée, avec son option"), Said.Says(Longer.GetName() + TEXT(": Answers has")) && Said.Says(TEXT("the option ") + Option));
-		TestEqual(TEXT("Erreurs, une par faute"), Said.Lines.Num(), 2);
+		TestTrue(TEXT("L'action inconnue est citée, avec sa touche"), Said.Says(Key->GetName() + TEXT(": Action is \"Nowhere\"")));
+		TestEqual(TEXT("Erreurs, une par faute"), Said.Lines.Num(), 3);
 	});
 }
 

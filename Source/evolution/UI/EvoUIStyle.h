@@ -361,6 +361,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "News")
 	TMap<FName, TObjectPtr<UTexture2D>> Signs;
 
+#if WITH_EDITOR
+	/** For the assets that choose one (meta GetOptions). */
+	UFUNCTION() static TArray<FName> GetSignNames();
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UTexture2D* FindSign(FName Name) const { const TObjectPtr<UTexture2D>* Found = Signs.Find(Name); return Found ? Found->Get() : nullptr; }
 
 	// ---------------------------------------------------------------- Shapes

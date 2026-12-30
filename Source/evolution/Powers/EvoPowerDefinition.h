@@ -38,6 +38,10 @@ class EVOLUTION_API UEvoPowerDefinition : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
 	FText DisplayName;
 
@@ -65,8 +69,13 @@ public:
 	FText ShortName;
 
 	/** Map laid over the planet while the tool is in hand (FEvoHeatmapLayer::Id; None: no map). A lure shows the scent it lays. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (GetOptions = "/Script/evolution.EvoPowerDefinition.GetLensOptions"))
 	FName Lens;
+
+#if WITH_EDITOR
+	/** The maps of the project, and "Scent": the one of the channel the tool lays, whichever it is (GetLens). */
+	UFUNCTION() static TArray<FName> GetLensOptions();
+#endif
 
 	EEvoShelf GetShelf() const;
 	const FText& GetShortName() const { return ShortName.IsEmpty() ? DisplayName : ShortName; }

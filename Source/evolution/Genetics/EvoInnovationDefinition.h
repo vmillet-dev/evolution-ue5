@@ -13,13 +13,17 @@ class EVOLUTION_API UEvoInnovationDefinition : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
 	FName Id;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
 	FText DisplayName;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morphology")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morphology", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName RequiredModule;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morphology", meta = (ClampMin = "1"))
@@ -32,7 +36,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morphology", meta = (ClampMin = "0"))
 	float MinLift = 2.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName RequiredTrait;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics")

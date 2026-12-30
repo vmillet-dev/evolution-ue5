@@ -19,6 +19,10 @@ class EVOLUTION_API UEvoLandFeature : public UObject
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Stable name (saves store the cover by Id). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feature") FName Id;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feature") FText DisplayName;

@@ -51,7 +51,7 @@ struct EVOLUTION_API FEvoWorldRule
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") float Minimum = 0.f;
 
 	/** Gene or module carried at TraitMinimum by at least Carriers animals ("first upright form", "first hands"...). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") FName Trait;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenesAndModules")) FName Trait;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule") float TraitMinimum = 0.5f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rule", meta = (ClampMin = "1")) int32 Carriers = 1;
 
@@ -72,7 +72,7 @@ struct EVOLUTION_API FEvoFirstDefinition
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FText Title;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FText Sentence;
 	/** Pictogram (UEvoUIStyle > Signs). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FName Sign;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First", meta = (GetOptions = "/Script/evolution.EvoUIStyle.GetSignNames")) FName Sign;
 	/** What the player could try to see it: told while it has not come. Empty: nobody looks for it (a fever, an extinction). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FText Hint;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "First") FEvoWorldRule Rule;
@@ -133,6 +133,10 @@ class EVOLUTION_API UEvoChronicleDefinition : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle", meta = (TitleProperty = "Id")) TArray<FEvoFirstDefinition> Firsts;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle", meta = (TitleProperty = "Id")) TArray<FEvoEraDefinition> Eras;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chronicle", meta = (TitleProperty = "Id")) TArray<FEvoTitleDefinition> Titles;

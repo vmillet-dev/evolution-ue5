@@ -1,6 +1,7 @@
 // Evolution — look of the interface.
 
 #include "UI/EvoUIStyle.h"
+#include "Core/EvoDataCheck.h"
 #include "Core/EvoSettings.h"
 #include "Core/EvoOptions.h"
 #include "Engine/Font.h"
@@ -258,3 +259,22 @@ FButtonStyle UEvoUIStyle::MakeButton(EEvoButtonLook Look, const FMargin& Padding
 	Style.DisabledForeground = FSlateColor(WithAlpha(GetLabelColour(Look), 0.5f));
 	return Style;
 }
+
+#if WITH_EDITOR
+TArray<FName> UEvoUIStyle::GetSignNames()
+{
+	TArray<FName> Out;
+	GetPlain().Signs.GetKeys(Out);
+	return Out;
+}
+
+EDataValidationResult UEvoUIStyle::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	for (const TPair<FName, TObjectPtr<UTexture2D>>& Sign : Signs)
+	{
+		Check.Must(Sign.Value != nullptr, FString::Printf(TEXT("Signs[%s]"), *Sign.Key.ToString()), TEXT("None"), TEXT("a pictogram"));
+	}
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif

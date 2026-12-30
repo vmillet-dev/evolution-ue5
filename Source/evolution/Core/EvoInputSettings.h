@@ -57,6 +57,11 @@ public:
 	/** Every action whose key can be changed. */
 	TArray<FName> GetActions() const;
 
+#if WITH_EDITOR
+	/** The same without a player, from the default mapping contexts of the project (meta GetOptions). */
+	UFUNCTION() static TArray<FName> GetActionNames();
+#endif
+
 	/** Can it be given to an action? The mouse, the digits, the arrows, Return and Escape keep their place. */
 	static bool IsFree(const FKey& Key);
 	/** "Space", "Tab", "H". */

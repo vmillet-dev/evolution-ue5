@@ -141,10 +141,10 @@ struct EVOLUTION_API FEvoPartExpression
 	GENERATED_BODY()
 
 	/** Gene read (leave None to read a module). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Expression")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Expression", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName Gene;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Expression")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Expression", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName Module;
 
 	/** Expression (Y) for a gene value or a module level (X). */

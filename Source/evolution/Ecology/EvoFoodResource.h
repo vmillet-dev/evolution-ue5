@@ -150,6 +150,9 @@ struct EVOLUTION_API FEvoFoodDriver
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
 	float ZeroAbove = 2.0e6f;
 
+	/** Rises, stays full, then falls: in any other order it gives nothing, or the wrong thing. */
+	bool IsOrdered() const { return ZeroBelow <= FullFrom && FullFrom <= FullUntil && FullUntil <= ZeroAbove && ZeroBelow < ZeroAbove; }
+
 	float Evaluate(float Value) const
 	{
 		if (Value <= ZeroBelow || Value >= ZeroAbove)
@@ -178,6 +181,10 @@ class EVOLUTION_API UEvoFoodResource : public UObject
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	// ---------------------------------------------------------------- Identity
 
 	/** Stable name (saves store the stocks by Id). */
@@ -208,7 +215,7 @@ public:
 	float EnergyValue = 1.f;
 
 	/** Phenotype trait giving the digestion efficiency (energy multiplier): at 0 or below, the creature does not eat it. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Eating", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName DigestionTrait;
 
 	/** Efficiency when the genome config has no such trait. */

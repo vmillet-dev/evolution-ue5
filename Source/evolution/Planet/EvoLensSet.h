@@ -9,7 +9,7 @@
 
 class UTexture2D;
 
-/** Four families on the tray, ten maps each at most. */
+/** Four families on the tray, UEvoLensSet::MaxPerFamily maps each at most. */
 UENUM(BlueprintType)
 enum class EEvoLensFamily : uint8
 {
@@ -77,6 +77,12 @@ public:
 
 	/** Lenses of the project (Project Settings > Evolution > Interface), or the defaults of the code. */
 	static const UEvoLensSet& Get();
+
+	static constexpr int32 MaxPerFamily = 10;
+
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
 
 	/** Null for a map nobody described: it is shown with its own name, legend and colours. */
 	const FEvoLensDefinition* Find(FName Id) const;

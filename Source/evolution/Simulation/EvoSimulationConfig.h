@@ -23,8 +23,8 @@ struct FEvoAdaptationRule
 
 	UPROPERTY(EditAnywhere) EEvoAdaptation Ability = EEvoAdaptation::None;
 	UPROPERTY(EditAnywhere) FText Name;
-	UPROPERTY(EditAnywhere) FName Module;
-	UPROPERTY(EditAnywhere) FName Trait;
+	UPROPERTY(EditAnywhere, meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules")) FName Module;
+	UPROPERTY(EditAnywhere, meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits")) FName Trait;
 	UPROPERTY(EditAnywhere, Category="Conditions") int32 Level = 1;
 	UPROPERTY(EditAnywhere, Category="Conditions") float Minimum = 0.f;
 	UPROPERTY(EditAnywhere, Category="Conditions") float MaxMass = 10.f;
@@ -79,6 +79,10 @@ class EVOLUTION_API UEvoSimulationConfig : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoHabitat> Habitats;
 	UPROPERTY(EditAnywhere, Category="Habitats") TArray<FEvoAdaptationRule> Adaptations;
 	UPROPERTY(EditAnywhere, Category="Habitats") float DaySeconds = 300.f;

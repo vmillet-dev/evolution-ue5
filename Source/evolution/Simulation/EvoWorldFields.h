@@ -484,7 +484,7 @@ struct EVOLUTION_API FEvoThermalSettings
 	GENERATED_BODY()
 
 	/** Trait of the genome config read as r (missing: MissingRegulation for every body). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetTraits"))
 	FName RegulationTrait = TEXT("Regulation");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Thermoregulation", meta = (ClampMin = "0", ClampMax = "1"))

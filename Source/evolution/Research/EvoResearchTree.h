@@ -79,13 +79,13 @@ struct EVOLUTION_API FEvoResearchReason
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") EEvoReasonMeasure Measure = EEvoReasonMeasure::FoodPlaces;
 	/** Food or planting, by Id (places full of a food, places fit for a planting). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") FName Subject;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetFoodsAndPlantings")) FName Subject;
 	/** Told from this number on. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason", meta = (ClampMin = "1")) int32 Minimum = 3;
 	/** With {0}, the number. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") FText Sentence;
 	/** Pictogram (UEvoUIStyle > Signs). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason") FName Sign;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reason", meta = (GetOptions = "/Script/evolution.EvoUIStyle.GetSignNames")) FName Sign;
 };
 
 /** A state of the living world, held for a while, that earns a choice in the tree. Reached once and for all. */
@@ -114,7 +114,7 @@ struct EVOLUTION_API FEvoTraitRequirement
 	GENERATED_BODY()
 
 	/** Gene or module Id. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Requirement") FName Trait;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Requirement", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenesAndModules")) FName Trait;
 	/** Gene value or module level. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Requirement") float Minimum = 0.15f;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Requirement", meta = (ClampMin = "1")) int32 Individuals = 5;
@@ -154,7 +154,7 @@ struct EVOLUTION_API FEvoResearchNode
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") EEvoResearchLimb Limb = EEvoResearchLimb::Auto;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FIntPoint Place = FIntPoint(-1, -1);
 	/** Pictogram (UEvoUIStyle > Signs). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FName Sign;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display", meta = (GetOptions = "/Script/evolution.EvoUIStyle.GetSignNames")) FName Sign;
 	/** Under its disc, when the whole name is too long. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Display") FText ShortName;
 	/** On its card, when the description is too long. */
@@ -172,8 +172,8 @@ struct EVOLUTION_API FEvoResearchNode
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Conditions") FEvoDiscoveryRule Discovery;
 
 	/** Genes and modules that become possible in the next births (until then they never mutate). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<FName> Genes;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<FName> Modules;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes")) TArray<FName> Genes;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules")) TArray<FName> Modules;
 	/** Structural changes of the body graph that become possible (buds, re-expression...). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Effects") TArray<EEvoBodyOperation> BodyOperations;
 	/** Tools added to the palette of the editor. */
@@ -194,6 +194,10 @@ class EVOLUTION_API UEvoResearchTree : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tree", meta = (TitleProperty = "Id")) TArray<FEvoResearchMilestone> Milestones;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tree", meta = (TitleProperty = "Id")) TArray<FEvoResearchNode> Nodes;
 

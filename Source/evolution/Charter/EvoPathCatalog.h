@@ -70,10 +70,10 @@ struct EVOLUTION_API FEvoPathVariant
 	GENERATED_BODY()
 
 	/** Genes set in every founder (by Id); the others keep the natural variation of the founders. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variant")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variant", meta = (GetKeyOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	TMap<FName, float> Genes;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variant")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Variant", meta = (GetKeyOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	TMap<FName, int32> Modules;
 
 	/**

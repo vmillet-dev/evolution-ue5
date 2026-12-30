@@ -1,6 +1,8 @@
 // Evolution — where a tool lives in the interface.
 
 #include "Powers/EvoPowerDefinition.h"
+#include "Core/EvoDataCheck.h"
+#include "Planet/EvoLensSet.h"
 
 EEvoToolFamily UEvoPowerDefinition::GetFamily() const
 {
@@ -52,3 +54,23 @@ bool UEvoPowerDefinition::IsGlobalTool() const
 {
 	return Actions.ContainsByPredicate([](const UEvoPowerAction* Action) { return Action && Action->IsGlobal(); });
 }
+
+#if WITH_EDITOR
+TArray<FName> UEvoPowerDefinition::GetLensOptions()
+{
+	TArray<FName> Out = { TEXT("Scent") };
+	Algo::Transform(UEvoLensSet::Get().Lenses, Out, &FEvoLensDefinition::Id);
+	return Out;
+}
+
+EDataValidationResult UEvoPowerDefinition::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Filled(DisplayName, TEXT("DisplayName"));
+	Check.Must(!Actions.IsEmpty(), TEXT("Actions"), TEXT("empty"), TEXT("what it does"));
+	Check.Must(Cost >= 0.f, TEXT("Cost"), Cost, TEXT("0 or more"));
+	Check.Must(!bContinuous || RepeatInterval >= 0.05f, TEXT("RepeatInterval"), RepeatInterval, TEXT("0.05 seconds or more: it would apply at every frame"));
+	Check.Must(GetLens().IsNone() || UEvoLensSet::Get().Find(GetLens()), TEXT("Lens"), GetLens().ToString(), TEXT("a map of DA_Lenses (\"Scent\" only for a tool that lays one)"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif

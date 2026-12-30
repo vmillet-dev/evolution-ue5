@@ -1,7 +1,10 @@
 // Evolution — objective types.
 
 #include "Objectives/EvoObjective.h"
+#include "Core/EvoDataCheck.h"
+#include "Core/EvoSettings.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationConfig.h"
 
 #define LOCTEXT_NAMESPACE "EvoObjectives"
 
@@ -445,5 +448,23 @@ FText UEvoObjective_Endure::GetProgressText_Implementation(const UEvoSimulation*
 	return FText::Format(bFirstLineage ? LOCTEXT("EndureLineage", "minute {0} / {1} · {2} / {3} animals of the lineage") : LOCTEXT("EndureProgress", "minute {0} / {1} · {2} / {3} animals"),
 		FMath::FloorToInt(Simulation->GetSimTime() / 60.f), FMath::RoundToInt(Minutes), bFirstLineage ? Simulation->CountFirstLineage() : Simulation->GetTotalPopulation(), MinAnimals);
 }
+
+#if WITH_EDITOR
+EDataValidationResult UEvoObjective::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Filled(Description, TEXT("Description"));
+	Check.Must(EnergyReward >= 0.f, TEXT("EnergyReward"), EnergyReward, TEXT("0 or more"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+
+EDataValidationResult UEvoObjective_Population::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	const int32 Most = UEvoProjectSettings::LoadRequired(UEvoProjectSettings::Get().SimulationConfig)->MaxCreatures;
+	Check.Must(TargetPopulation > 0 && TargetPopulation <= Most, TEXT("TargetPopulation"), TargetPopulation, FString::Printf(TEXT("1 to %d, the most animals a planet holds"), Most));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif
 
 #undef LOCTEXT_NAMESPACE

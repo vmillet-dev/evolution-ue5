@@ -20,6 +20,10 @@ class EVOLUTION_API UEvoObjective : public UObject
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Short text shown top-left, e.g. "Reach 300 creatures". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective")
 	FText Description;
@@ -89,6 +93,10 @@ class EVOLUTION_API UEvoObjective_Population : public UEvoObjective
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UEvoObjective_Population();
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Objective", meta = (ClampMin = "1"))

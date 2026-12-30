@@ -22,6 +22,10 @@ class EVOLUTION_API UEvoSpeciesArchetype : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Stable name (saves store it). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Identity")
 	FName Id;
@@ -75,7 +79,7 @@ public:
 
 	// --- New species ---
 	/** Genes of the founders of a new species of this archetype (by gene Id; others keep their default). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Founders")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Founders", meta = (GetKeyOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	TMap<FName, float> FounderGenes;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Founders", meta = (ClampMin = "1", ClampMax = "3"))

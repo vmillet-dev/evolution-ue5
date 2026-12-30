@@ -1,6 +1,7 @@
 // Evolution — lenses.
 
 #include "Planet/EvoLensSet.h"
+#include "Core/EvoDataCheck.h"
 #include "Core/EvoSettings.h"
 #include "Engine/Texture2D.h"
 
@@ -147,5 +148,22 @@ FLinearColor UEvoLensSet::GetRelief(float Altitude) const
 {
 	return Altitude >= 0.f ? FMath::Lerp(LowLand, HighLand, FMath::Clamp(Altitude * 1.4f, 0.f, 1.f)) : FMath::Lerp(ShallowSea, DeepSea, FMath::Clamp(-Altitude * 1.6f, 0.f, 1.f));
 }
+
+#if WITH_EDITOR
+EDataValidationResult UEvoLensSet::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Ids(Lenses, TEXT("Lenses"));
+	TMap<EEvoLensFamily, int32> Counts;
+	for (int32 Index = 0; Index < Lenses.Num(); ++Index)
+	{
+		const FEvoLensDefinition& Lens = Lenses[Index];
+		Check.Must(Lens.Low.IsEmpty() == Lens.High.IsEmpty(), FEvoDataCheck::At(TEXT("Lenses"), Index, TEXT("Low")), TEXT("one end only"), TEXT("a word at both ends of the scale, or at none"));
+		Check.Must(Lens.Colours.Num() != 1, FEvoDataCheck::At(TEXT("Lenses"), Index, TEXT("Colours")), TEXT("one colour"), TEXT("two colours or more, or none"));
+		Check.Must(++Counts.FindOrAdd(Lens.Family) <= MaxPerFamily, FEvoDataCheck::At(TEXT("Lenses"), Index, TEXT("Family")), GetFamilyName(Lens.Family).ToString(), FString::Printf(TEXT("a family with room left: %d maps each"), MaxPerFamily));
+	}
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif
 
 #undef LOCTEXT_NAMESPACE

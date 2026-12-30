@@ -19,6 +19,8 @@ public class evolutionEditor : ModuleRules
 			"MeshDescription",
 			"StaticMeshDescription",
 			"DataValidation",
+			// The names a property offers in the editor (meta GetOptions), to check that an asset uses one of them.
+			"PropertyEditor",
 			// Geometry Processing (engine): marching cubes, simplification and ray casts of the flora generator.
 			"GeometryCore",
 			"DynamicMesh",

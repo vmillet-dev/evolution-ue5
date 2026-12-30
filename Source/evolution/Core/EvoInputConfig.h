@@ -15,6 +15,10 @@ class EVOLUTION_API UEvoInputConfig : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	// Camera
 	/** Mouse delta (Axis2D), applied while OrbitDrag is held. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera")

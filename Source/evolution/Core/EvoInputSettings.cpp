@@ -8,6 +8,7 @@
 #include "Engine/LocalPlayer.h"
 #include "EnhancedInputDeveloperSettings.h"
 #include "EnhancedInputSubsystems.h"
+#include "InputMappingContext.h"
 #include "Kismet/GameplayStatics.h"
 
 #define LOCTEXT_NAMESPACE "EvoKeys"
@@ -301,5 +302,24 @@ void UEvoInputSettings::AdoptFormerKeys()
 		WriteAndForgetFormer();
 	}
 }
+
+#if WITH_EDITOR
+TArray<FName> UEvoInputSettings::GetActionNames()
+{
+	TArray<FName> Out;
+	for (const FDefaultContextSetting& Setting : GetDefault<UEnhancedInputDeveloperSettings>()->DefaultMappingContexts)
+	{
+		const UInputMappingContext* Keys = Setting.InputMappingContext.LoadSynchronous();
+		for (const FEnhancedActionKeyMapping& Mapping : Keys ? Keys->GetMappings() : TArray<FEnhancedActionKeyMapping>())
+		{
+			if (Mapping.IsPlayerMappable())
+			{
+				Out.AddUnique(Mapping.GetMappingName());
+			}
+		}
+	}
+	return Out;
+}
+#endif
 
 #undef LOCTEXT_NAMESPACE

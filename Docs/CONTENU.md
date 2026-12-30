@@ -4,7 +4,7 @@ Les assets de `Content` sont la référence. Les écrans, les données, les mat�
 se modifient dans l’éditeur, et aucune commande ne les réécrit. Un nouveau contenu part d’un asset voisin
 dupliqué dans le Content Browser. Les `.uasset` et `.umap` passent par Git LFS.
 
-[Où intervenir](#ou) · [Art](#art) · [Chartes](#chartes) · [Traduire](#traduire)
+[Où intervenir](#ou) · [Contrôler](#controler) · [Art](#art) · [Chartes](#chartes) · [Traduire](#traduire)
 
 <a id="ou"></a>
 
@@ -25,6 +25,18 @@ d’un asset, la régler dans l’asset.
 Pour les triangles fabriqués par le code, `cross(B-A, C-A)` pointe à l’opposé de l’observateur. Les couleurs de sommets
 s’écrivent en linéaire avec `bSRGBConversion = false`. Les composants `UEvoGeneratedMeshComponent` reconstruisent leur
 géométrie au chargement ou à `BeginPlay`.
+
+<a id="controler"></a>
+
+## Contrôler un asset
+
+Un nom emprunté à un autre asset (gène, aliment, facteur, carte, pictogramme, touche) se choisit dans la liste que propose l’éditeur.
+À l’enregistrement, ou avec **Validate Assets** dans le Content Browser, l’éditeur refuse un nom inconnu, une place vide dans une
+liste, un défi sans but, un outil trop cher pour son niveau. Le message donne l’asset, le champ, sa valeur et ce qui est attendu.
+
+Une nouvelle règle va dans `IsDataValid` si l’asset se suffit à lui-même, dans `UEvoContentValidator` si elle en compare plusieurs.
+Un `FName` qui emprunte un nom reçoit `meta = (GetOptions = …)`, et ce nom est alors exigé partout. Un widget se contrôle à sa compilation,
+dans `ValidateCompiledDefaults`. `Evolution.Rapide.Contenu` contrôle tous les assets du jeu, et chaque règle sur une copie fausse.
 
 <a id="art"></a>
 
@@ -53,9 +65,8 @@ Dans `Content/Charters`, partir d’une fiche existante, choisir un identifiant 
 | `DA_FormCatalog` | Critères de classement du corps développé. Aucun objectif morphologique imposé à la simulation. |
 | `DA_PathCatalog` | Étapes et [expériences témoins](TESTS.md#experiences) qui établissent l’utilité du caractère. |
 
-Réserver `ActiveParts` et `ActiveFields` aux fiches `Ready`. À l’enregistrement d’une fiche, ou avec
-**Validate Assets** dans le Content Browser, l’éditeur contrôle les références, les cycles d’ancrage, les limites,
-les effets annoncés et l’existence d’un témoin. Un brouillon ne donne que des avertissements.
+Réserver `ActiveParts` et `ActiveFields` aux fiches `Ready`. Le [contrôle d’une fiche](#controler) porte aussi sur les références,
+les cycles d’ancrage, les limites, les effets annoncés et l’existence d’un témoin. Un brouillon ne donne que des avertissements.
 
 <a id="traduire"></a>
 

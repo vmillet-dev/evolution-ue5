@@ -1,6 +1,7 @@
 // Evolution — environment factors.
 
 #include "Environment/EvoEnvironmentFactor.h"
+#include "Core/EvoDataCheck.h"
 
 #define LOCTEXT_NAMESPACE "EvoEnvironment"
 
@@ -117,5 +118,17 @@ void UEvoAltitudeFactor::ComputeLayer(const UEvoSimulation& Simulation, const FE
 		Out[Cell] = FMath::Max(0.f, Climate.Altitudes[Cell]) * MetersAtMaxAltitude;
 	}
 }
+
+#if WITH_EDITOR
+EDataValidationResult UEvoEnvironmentFactor::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(!Id.IsNone(), TEXT("Id"), TEXT("None"), TEXT("a stable name: powers and objectives find it by it"));
+	Check.Filled(DisplayName, TEXT("DisplayName"));
+	Check.Must(!bHasLowLimit || !bHasHighLimit || LowLimit < HighLimit, TEXT("LowLimit"), LowLimit, TEXT("below HighLimit"));
+	Check.Must(!bShowHeatmap || !HeatmapLegend.IsEmpty(), TEXT("HeatmapLegend"), TEXT("empty"), TEXT("a legend for its map"));
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif
 
 #undef LOCTEXT_NAMESPACE

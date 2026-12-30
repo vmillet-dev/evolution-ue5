@@ -1,6 +1,7 @@
 // Evolution — the rows of the pages.
 
 #include "UI/Kit/EvoRow.h"
+#include "Core/EvoInputSettings.h"
 #include "Core/EvoOptionChoices.h"
 #include "UI/Kit/EvoRows.h"
 #include "UI/EvoFigure.h"
@@ -50,6 +51,13 @@ void UEvoChoiceRow::Dress()
 // ------------------------------------------------------------------------------------------------ Options
 
 #if WITH_EDITOR
+TArray<FName> UEvoOptionRow::GetOptionNames()
+{
+	TArray<FName> Out;
+	Algo::Transform(EvoOptionChoices::GetAll(), Out, &FEvoOptionChoice::Name);
+	return Out;
+}
+
 void UEvoOptionRow::ValidateCompiledDefaults(IWidgetCompilerLog& CompileLog) const
 {
 	Super::ValidateCompiledDefaults(CompileLog);
@@ -144,6 +152,18 @@ void UEvoTraitRow::SetColumnWidth(float Width)
 }
 
 // ------------------------------------------------------------------------------------------------ Keys
+
+#if WITH_EDITOR
+void UEvoKeyRow::ValidateCompiledDefaults(IWidgetCompilerLog& CompileLog) const
+{
+	Super::ValidateCompiledDefaults(CompileLog);
+	// The row by itself, before a page places it, stands for no key.
+	if (!HasAnyFlags(RF_ClassDefaultObject) && !UEvoInputSettings::GetActionNames().Contains(Action))
+	{
+		CompileLog.Error(FText::Format(INVTEXT("{0}: Action is \"{1}\", which no key of the default mapping contexts does. Choose one of its list."), FText::FromString(GetName()), FText::FromName(Action)));
+	}
+}
+#endif
 
 void UEvoKeyRow::ShowKey(const FText& Key, bool bWaits)
 {

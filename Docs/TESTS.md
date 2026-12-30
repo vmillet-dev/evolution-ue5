@@ -29,7 +29,7 @@ qu’un test y a touché.
 
 | Catégorie | Ce qu’elle vérifie | Durée |
 |---|---|---|
-| `Evolution.Rapide` | Calculs, mots, chartes, dépendances au moteur | secondes |
+| `Evolution.Rapide` | Calculs, mots, données du jeu, chartes, dépendances au moteur | secondes |
 | `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
 | `Evolution.Environnement` | Champs, chaleur, effets du milieu | secondes |
 | `Evolution.Creatures` | Gestes, poses, démarches | secondes |
@@ -42,6 +42,7 @@ qu’un test y a touché.
 
 | Après avoir touché à… | Lancer au moins |
 |---|---|
+| Un asset de données | `Rapide.Contenu` et `Rapide.Chartes` (secondes), puis la ligne de ce qu’il règle |
 | Une règle, un gène, un réglage de la simulation | `Rapide`, `Genetique`, `Environnement`, `Simulation`, puis `Regression` |
 | Un outil, un prodige, un objectif, la recherche | `Gameplay` et `Interface.Outils` |
 | Une donnée enregistrée | `Sauvegardes` et `Regression` |

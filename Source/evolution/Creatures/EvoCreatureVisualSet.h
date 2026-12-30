@@ -60,7 +60,7 @@ struct EVOLUTION_API FEvoGeneScaleDriver
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName Gene;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Driver")
@@ -120,14 +120,14 @@ struct EVOLUTION_API FEvoCreaturePart
 	TArray<FEvoGeneScaleDriver> GeneScale;
 
 	/** Optional gene moving the part: Offset becomes lerp(Offset, OffsetAtOne, gene) (a head carried by a longer neck). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName OffsetGene;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "OffsetGene != NAME_None"))
 	FVector OffsetAtOne = FVector::ZeroVector;
 
 	/** Optional structural module. Hidden at level zero, Size at level one. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetModules"))
 	FName Module;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
@@ -137,7 +137,7 @@ struct EVOLUTION_API FEvoCreaturePart
 	FVector GlideScale = FVector::OneVector;
 
 	/** The part only grows once this gene passes VisibilityThreshold (horns, hump...). None = always visible. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName VisibilityGene;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "1"))
@@ -626,19 +626,23 @@ class EVOLUTION_API UEvoCreatureVisualSet : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	/** Body radius of an average adult, relative to the cell spacing. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
 	float BodyRadius = 0.068f;
 
 	/** Gene scaling the whole creature. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName SizeGene = TEXT("Size");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
 	FVector2D SizeScaleRange = FVector2D(0.75f, 1.45f);
 
 	/** Gene giving the leg length (relative to the body radius). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName LegLengthGene = TEXT("Speed");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Proportions")
@@ -660,7 +664,7 @@ public:
 	FEvoSkeletonLook Skeleton;
 
 	// --- Colours ---
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName SaturationGene = TEXT("Metabolism");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
@@ -671,7 +675,7 @@ public:
 	FVector2D ValueRange = FVector2D(0.6f, 0.88f);
 
 	/** Gene blending in FurColor (thick pale fur in the cold). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName FurGene = TEXT("ColdTolerance");
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
@@ -695,11 +699,11 @@ public:
 	float GrazeDipDegrees = 28.f;
 
 	/** Gene setting the breathing rate (a fast metabolism breathes faster). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName BreathRateGene = TEXT("Metabolism");
 
 	/** Gene setting the breathing depth (a broad chest heaves more). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Animation", meta = (GetOptions = "/Script/evolution.EvoGeneOptions.GetGenes"))
 	FName BreathDepthGene = TEXT("LungCapacity");
 
 	// --- Close-up actors ---

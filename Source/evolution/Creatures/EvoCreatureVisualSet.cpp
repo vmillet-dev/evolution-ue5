@@ -1,6 +1,7 @@
 // Evolution — data-driven creature appearance.
 
 #include "Creatures/EvoCreatureVisualSet.h"
+#include "Core/EvoDataCheck.h"
 
 int32 UEvoCreatureVisualSet::FindPart(FName PartName) const
 {
@@ -27,3 +28,30 @@ void FEvoRegulationLook::Apply(const FLinearColor& Base, float Regulation, float
 	OutExtremities = Flush > 0.f ? FMath::Lerp(OutBody, FlushColor, Flush) : OutBody;
 	OutExtremities.A = Base.A;
 }
+
+#if WITH_EDITOR
+EDataValidationResult UEvoCreatureVisualSet::IsDataValid(FDataValidationContext& Context) const
+{
+	FEvoDataCheck Check(*this, Context);
+	Check.Must(!Skeleton.bEnabled || Skeleton.BeadMesh != nullptr, TEXT("Skeleton.BeadMesh"), TEXT("None"), TEXT("the piece bodies are made of"));
+	Check.Must(SizeScaleRange.X > 0. && SizeScaleRange.X <= SizeScaleRange.Y, TEXT("SizeScaleRange"), SizeScaleRange.ToString(), TEXT("a smallest size above 0, and not above the largest"));
+	// With the skeleton, parts can also ride on its bones.
+	static const TSet<FName> Bones = { TEXT("Body"), TEXT("Trunk"), TEXT("Head"), TEXT("Tail") };
+	TSet<FName> Names;
+	for (int32 Index = 0; Index < Parts.Num(); ++Index)
+	{
+		const FEvoCreaturePart& Part = Parts[Index];
+		Check.Must(!Part.Name.IsNone() && !Names.Contains(Part.Name), FEvoDataCheck::At(TEXT("Parts"), Index, TEXT("Name")), Part.Name.ToString(), TEXT("a name used only once"));
+		Names.Add(Part.Name);
+		const bool bParent = Part.Parent.IsNone() || (Part.Parent != Part.Name && FindPart(Part.Parent) != INDEX_NONE) || (Skeleton.bEnabled && Bones.Contains(Part.Parent));
+		Check.Must(bParent, FEvoDataCheck::At(TEXT("Parts"), Index, TEXT("Parent")), Part.Parent.ToString(), TEXT("another part of this set, or a bone of its skeleton"));
+		Check.Must(Part.MeshExtent.GetMin() > 0., FEvoDataCheck::At(TEXT("Parts"), Index, TEXT("MeshExtent")), Part.MeshExtent.ToString(), TEXT("half of the size of the mesh, above 0"));
+	}
+	for (int32 Index = 0; Index < BehaviourEffects.Num(); ++Index)
+	{
+		Check.Must(BehaviourEffects[Index].Mesh != nullptr, FEvoDataCheck::At(TEXT("BehaviourEffects"), Index, TEXT("Mesh")), TEXT("None"), TEXT("what its particles look like"));
+		Check.Must(BehaviourEffects[Index].Lifetime > 0.f, FEvoDataCheck::At(TEXT("BehaviourEffects"), Index, TEXT("Lifetime")), BehaviourEffects[Index].Lifetime, TEXT("more than 0 seconds"));
+	}
+	return Check.GetResult(Super::IsDataValid(Context));
+}
+#endif

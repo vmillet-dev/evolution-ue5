@@ -57,7 +57,7 @@ class EVOLUTION_API UEvoOptionRow : public UEvoRow
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FName Option;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (GetOptions = "/Script/evolution.EvoOptionRow.GetOptionNames")) FName Option;
 	/** Under its name. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (MultiLine)) FText Note;
 	/** In order. Empty: a switch, off (0) or on (1). */
@@ -70,6 +70,8 @@ public:
 	void SetAnswer(int32 Index);
 	void SetNote(const FText& Text);
 #if WITH_EDITOR
+	/** Every option of EvoOptionChoices. */
+	UFUNCTION() static TArray<FName> GetOptionNames();
 	virtual void ValidateCompiledDefaults(class IWidgetCompilerLog& CompileLog) const override;
 #endif
 
@@ -448,7 +450,7 @@ class EVOLUTION_API UEvoKeyRow : public UEvoRow
 
 public:
 	/** Which one: the name written on its Input Action (UEvoInputSettings). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FName Action;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (GetOptions = "/Script/evolution.EvoInputSettings.GetActionNames")) FName Action;
 	/** Held with it ("Ctrl"). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") FText Modifier;
 
@@ -458,6 +460,10 @@ public:
 
 	/** Waiting for another key, it is outlined and says nothing. */
 	void ShowKey(const FText& Key, bool bWaits);
+
+#if WITH_EDITOR
+	virtual void ValidateCompiledDefaults(class IWidgetCompilerLog& CompileLog) const override;
+#endif
 
 protected:
 	virtual void Dress() override;
