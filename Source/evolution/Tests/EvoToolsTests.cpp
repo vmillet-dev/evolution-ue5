@@ -292,6 +292,29 @@ void FEvoToolsSpec::Define()
 		TestEqual(TEXT("État du monde à la seconde partie"), Ends[1], Ends[0]);
 	});
 
+	It(TEXT("Un prodige se paie de son prix ; sans l'énergie, il est refusé et la planète ne change pas"), [this]()
+	{
+		// Only a challenge counts the energy.
+		Game->Start(EvoTest::Glaciation);
+		UEvoPowerDefinition* Rain = Game->FindTool(TEXT("DA_Power_Rain"));
+		if (!TestNotNull(TEXT("La pluie est au joueur"), Rain) || !TestTrue(TEXT("Elle a un prix"), Powers().UsesDivineEnergy() && Powers().GetCost(Rain) > 0.f)) { return; }
+		const int32 Cell = Game->GetCrowdedCell();
+		FText Why;
+		int32 Paid = 0;
+		for (; Paid < 100 && Powers().GetEnergy() >= Powers().GetCost(Rain); ++Paid)
+		{
+			const float Before = Powers().GetEnergy();
+			TestTrue(TEXT("La pluie tombe"), Powers().ExecutePower(Rain, Cell, Why));
+			TestNearlyEqual(TEXT("Énergie dépensée, contre son prix"), Before - Powers().GetEnergy(), Powers().GetCost(Rain), 0.01f);
+		}
+		TestTrue(TEXT("Quelques pluies vident la réserve"), Paid > 0 && Paid < 100);
+		const uint32 World = Sim().ComputeStateChecksum();
+		const float Left = Powers().GetEnergy();
+		TestFalse(TEXT("Une de plus est acceptée"), Powers().ExecutePower(Rain, Cell, Why));
+		TestFalse(TEXT("Le refus ne dit pas pourquoi"), Why.IsEmpty());
+		TestTrue(TEXT("Rien n'a été pris, rien n'a changé"), Powers().GetEnergy() == Left && Sim().ComputeStateChecksum() == World);
+	});
+
 	It(TEXT("Chaque outil a sa place dans une famille, avec ses deux touches"), [this]()
 	{
 		for (int32 I = 0; I < Powers().GetAvailablePowers().Num(); ++I) { TestEqual(Powers().GetAvailablePowers()[I]->GetName() + TEXT(", nombre de touches"), UEvoToolTrayWidget::GetKeys(Powers(), I).Num(), 2); }
