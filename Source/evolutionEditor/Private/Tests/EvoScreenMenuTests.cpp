@@ -408,6 +408,27 @@ void FEvoScreenMenuSpec::Define()
 			TestTrue(TEXT("Comme au début"), GetKey(TEXT("Follow")) == FollowKey && GetKey(TEXT("Book")) == BookKey);
 		});
 
+		It(TEXT("écrivent la touche qui agit vraiment : la nouvelle fait l'action, l'ancienne plus rien"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+		{
+			FEvoScreen& S = *Screen;
+			if (!OpenOptions(1)) { return; }
+			const FKey Former = GetKey(TEXT("CycleHeatmap"));
+			const FString Row = FString::Printf(TEXT("WBP_OptionsPage/KeyPart[%d]"), FindKeyRow(TEXT("CycleHeatmap")));
+			S.Click(*(Row + TEXT("/Button")));
+			S.Expect(TEXT("La page écoute la prochaine touche"), []() { return OptionsPage().GetListening() == TEXT("CycleHeatmap"); });
+			S.Press(EKeys::K);
+			S.Expect(TEXT("La page écrit la nouvelle touche"), [Row]() { return FEvoScreen::GetText(*(Row + TEXT("/KeyText"))) == UEvoInputSettings::Name(EKeys::K).ToString(); });
+			S.Press(EKeys::Escape);
+			S.ExpectHidden(TEXT("WBP_OptionsPage"));
+			S.Press(EKeys::Escape);
+			if (!S.ExpectHidden(TEXT("WBP_PauseMenu"))) { return; }
+			S.Press(Former);
+			S.Wait(0.3);
+			TestEqual(TEXT("Carte montrée par l'ancienne touche"), S.InGame([]() { return FEvoScreen::GetPlayer()->GetHeatmap(); }), 0);
+			S.Press(EKeys::K);
+			S.Expect(TEXT("La nouvelle touche montre une carte"), []() { return FEvoScreen::GetPlayer()->GetHeatmap() != 0; });
+		});
+
 		It(TEXT("se règlent aussi au curseur : à la souris, puis aux flèches"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 		{
 			FEvoScreen& S = *Screen;

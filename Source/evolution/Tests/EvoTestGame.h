@@ -59,6 +59,9 @@ public:
 	void Frame(float Seconds = 1.f / 60.f);
 	void Frames(int32 Count, float Seconds = 1.f / 60.f) { while (Count-- > 0) { Frame(Seconds); } }
 
+	/** Somebody sits in front of the game: Enhanced Input reads their keys and gives them those of IMC_Planet, as it does when a map opens. */
+	class UEvoInputSettings& AddPlayer();
+
 	/** Releases hunters where most animals stand. */
 	void AddHunters(int32 Count = 8);
 	/** The game of the reference benches: whole minutes, hunters from that minute on once there are sixty animals (0: never). */
@@ -83,6 +86,7 @@ public:
 private:
 	UEvoGameInstance* Game = nullptr;
 	UWorld* World = nullptr;
+	class ULocalPlayer* Player = nullptr;
 };
 
 #endif

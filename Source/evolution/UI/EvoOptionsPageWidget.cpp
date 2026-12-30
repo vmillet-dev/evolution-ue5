@@ -192,12 +192,14 @@ void UEvoOptionsPageWidget::HandleReset()
 	First->SetToDefaults();
 	for (const UEvoOptionRow* Row : GetTabOptions()) { if (const EvoOptionTable::FOption* One = EvoOptionTable::Find(Row->Option); One && One->Set) { One->Set(UEvoOptions::Get(), One->Get(*First)); } }
 	if (Tab == Reading) { Set(this, TEXT("Palette"), 0); }
+	bool bWritten = true;
 	if (Tab == Keys)
 	{
 		UEvoOptions::Get().Change([First](FEvoOptionValues& Values) { Values.Turning = First->GetKept().Turning; Values.Zooming = First->GetKept().Zooming; });
-		if (UEvoInputSettings* Mine = UEvoInputSettings::Get(this)) { Mine->ResetKeys(); }
+		UEvoInputSettings* Mine = UEvoInputSettings::Get(this);
+		bWritten = !Mine || Mine->ResetKeys();
 	}
-	Said = LOCTEXT("Reset", "This tab is as it was at the start.");
+	Said = bWritten ? LOCTEXT("Reset", "This tab is as it was at the start.") : LOCTEXT("ResetNotWritten", "The disk refuses to write: the former keys will be back when the game starts again.");
 	if (Tab == Image) { AskPreview(0.7f); }
 	RefreshNow();
 }
@@ -230,7 +232,7 @@ void UEvoOptionsPageWidget::Hear(const FKey& Key)
 	if (Key.IsModifierKey()) { return; }
 	const FName Action = Listening;
 	EndListening();
-	if (Key != EKeys::Escape && Key != EKeys::Virtual_Gamepad_Back.GetVirtualKey()) { Said = UEvoInputSettings::Get(this)->Change(Action, Key); }
+	if (Key != EKeys::Escape && Key != EKeys::Virtual_Gamepad_Back.GetVirtualKey()) { Said = UEvoInputSettings::Get(this)->Change(Action, Key).Said; }
 	RefreshNow();
 }
 

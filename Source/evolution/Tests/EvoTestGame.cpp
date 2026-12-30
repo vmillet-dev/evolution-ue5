@@ -5,11 +5,16 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Game/EvoGameInstance.h"
+#include "Core/EvoInputSettings.h"
 #include "Core/EvoProfile.h"
 #include "Core/EvoSettings.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Engine/Engine.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/PlayerController.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "GameFramework/WorldSettings.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Objectives/EvoObjectiveSubsystem.h"
@@ -48,6 +53,10 @@ FEvoTestGame::FEvoTestGame()
 FEvoTestGame::~FEvoTestGame()
 {
 	EvoStore::Fault = nullptr;
+	if (Player)
+	{
+		Game->RemoveLocalPlayer(Player);
+	}
 	World->BeginTearingDown();
 	World->EndPlay(EEndPlayReason::Quit);
 	Game->Shutdown();
@@ -95,6 +104,18 @@ void FEvoTestGame::Frame(float Seconds)
 {
 	World->Tick(LEVELTICK_All, Seconds);
 	Planets().Tick(Seconds);
+}
+
+UEvoInputSettings& FEvoTestGame::AddPlayer()
+{
+	check(!Player);
+	Player = NewObject<ULocalPlayer>(GEngine);
+	Game->AddLocalPlayer(Player, IPlatformInputDeviceMapper::Get().GetPrimaryPlatformUser());
+	APlayerController* Controller = World->SpawnActor<APlayerController>();
+	Controller->SetPlayer(Player);
+	UEvoInputSettings* Keys = Player->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>()->GetUserSettings<UEvoInputSettings>();
+	check(Keys);
+	return *Keys;
 }
 
 void FEvoTestGame::AddHunters(int32 Count)
