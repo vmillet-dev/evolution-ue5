@@ -20,16 +20,16 @@ IMPLEMENT_COMPLEX_AUTOMATION_TEST(FEvoPreviewTest, "Evolution.Gameplay.Apercu", 
 
 namespace
 {
-	struct FShape { const TCHAR* Name; FEvoPlanetSliders Sliders; int32 Seed; };
-	const FShape Shapes[] = { { TEXT("Seche et haute"), { 0.2f, 0.75f, 1.f }, 64352 }, { TEXT("Ocean gele"), { 0.92f, 0.f, 0.5f }, 8919 }, { TEXT("Plate"), { 0.5f, 0.5f, 0.f }, 1000 } };
-	const TCHAR* Untouched = TEXT("Intacte");
-	const TCHAR* FromModel = TEXT("Modele");
+	struct FPreviewShape { const TCHAR* Name; FEvoPlanetSliders Sliders; int32 Seed; };
+	const FPreviewShape PreviewShapes[] = { { TEXT("Seche et haute"), { 0.2f, 0.75f, 1.f }, 64352 }, { TEXT("Ocean gele"), { 0.92f, 0.f, 0.5f }, 8919 }, { TEXT("Plate"), { 0.5f, 0.5f, 0.f }, 1000 } };
+	const TCHAR* PreviewUntouched = TEXT("Intacte");
+	const TCHAR* PreviewFromModel = TEXT("Modele");
 }
 
 void FEvoPreviewTest::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
 {
-	TArray<FString> All = { Untouched, FromModel };
-	for (const FShape& One : Shapes) { All.Add(One.Name); }
+	TArray<FString> All = { PreviewUntouched, PreviewFromModel };
+	for (const FPreviewShape& One : PreviewShapes) { All.Add(One.Name); }
 	for (const FEvoStartWorld& One : EvoTest::FindLevel(EvoTest::Sandbox)->Starts) { All.Add(One.Id.ToString()); }
 	OutNames.Append(All);
 	OutCommands.Append(All);
@@ -45,20 +45,20 @@ bool FEvoPreviewTest::RunTest(const FString& Case)
 	FEvoGameSetup Setup;
 	Setup.Seed = 777;
 	FEvoPlanetModel Model;
-	if (const FShape* Shape = Algo::FindByPredicate(Shapes, [&Case](const FShape& One) { return Case == One.Name; }))
+	if (const FPreviewShape* Shape = Algo::FindByPredicate(PreviewShapes, [&Case](const FPreviewShape& One) { return Case == One.Name; }))
 	{
 		Setup.Seed = Shape->Seed;
 		Setup.bOwnPlanet = Shape->Sliders.Apply(Sandbox->Planet, Setup.Planet);
 	}
-	else if (Case == FromModel)
+	else if (Case == PreviewFromModel)
 	{
 		// A relief worked by hand first: its model is what the menu shows too.
 		Game.Start(EvoTest::Sandbox, 4242);
 		for (int32 Cell = 0; Cell < Sim.GetNumCells(); Cell += 7) { Sim.ChangeAltitude({ Cell }, { 1.f }, 0.35f); }
 		Sim.CapturePlanet(Model);
 	}
-	else if (Case != Untouched) { Setup.World = FName(*Case); }
-	const FEvoPlanetModel* From = Case == FromModel ? &Model : nullptr;
+	else if (Case != PreviewUntouched) { Setup.World = FName(*Case); }
+	const FEvoPlanetModel* From = Case == PreviewFromModel ? &Model : nullptr;
 
 	UClass* PlanetClass = LoadClass<AEvoPlanet>(nullptr, TEXT("/Game/Blueprints/BP_Planet.BP_Planet_C"));
 	AEvoPlanet* Planet = PlanetClass ? Game.GetWorld()->SpawnActor<AEvoPlanet>(PlanetClass) : nullptr;

@@ -30,7 +30,7 @@ namespace
 		double MeanA = 0., MeanB = 0.;
 	};
 	enum class EVerdict : uint8 { Advantage, Disadvantage, Neutral, NotPositive, NotFavourable, Uncertain, Indeterminate, Saturated };
-	const TCHAR* Verdicts[] = { TEXT("avantage"), TEXT("désavantage"), TEXT("neutre"), TEXT("neutre ou défavorable"), TEXT("non favorable"), TEXT("à confirmer"), TEXT("indéterminé"), TEXT("saturé") };
+	const TCHAR* VerdictNames[] = { TEXT("avantage"), TEXT("désavantage"), TEXT("neutre"), TEXT("neutre ou défavorable"), TEXT("non favorable"), TEXT("à confirmer"), TEXT("indéterminé"), TEXT("saturé") };
 
 	/** Each seed gives the mean of both arms. The interval comes from drawing whole seeds again: the two arms of a planet stay together. */
 	FEstimate Estimate(const TArray<TPair<double, double>>& Seeds, int32 Resamplings, bool bSaturated, uint32 Draw)
@@ -324,8 +324,8 @@ namespace
 		}
 		return Out;
 	}
-	struct FCase { const TCHAR* Name; double A, B, Spread; EVerdict Expected; bool bSaturated = false; };
-	const FCase Cases[] = {
+	struct FVerdictCase { const TCHAR* Name; double A, B, Spread; EVerdict Expected; bool bSaturated = false; };
+	const FVerdictCase VerdictCases[] = {
 		{ TEXT("Deux fois la meme chose"), 1.2, 1.2, 0., EVerdict::NotPositive },
 		{ TEXT("Trente pour cent de mieux"), 1., 1.3, 0.2, EVerdict::Advantage },
 		{ TEXT("Trente pour cent de moins"), 1., 0.7, 0.2, EVerdict::Disadvantage },
@@ -338,14 +338,14 @@ namespace
 
 void FEvoVerdictTest::GetTests(TArray<FString>& OutNames, TArray<FString>& OutCommands) const
 {
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Cases); ++I) { OutNames.Add(Cases[I].Name); OutCommands.Add(FString::FromInt(I)); }
+	for (int32 I = 0; I < UE_ARRAY_COUNT(VerdictCases); ++I) { OutNames.Add(VerdictCases[I].Name); OutCommands.Add(FString::FromInt(I)); }
 }
 
 bool FEvoVerdictTest::RunTest(const FString& Index)
 {
-	const FCase& Case = Cases[FCString::Atoi(*Index)];
+	const FVerdictCase& Case = VerdictCases[FCString::Atoi(*Index)];
 	const FEstimate E = Estimate(MakeSeeds(Case.A, Case.B, Case.Spread), 4000, Case.bSaturated, 7);
-	TestEqual(FString::Printf(TEXT("Verdict pour s = %+.3f, entre %+.3f et %+.3f"), E.S, E.Low, E.High), FString(Verdicts[static_cast<int32>(Judge(E, 0.02f))]), FString(Verdicts[static_cast<int32>(Case.Expected)]));
+	TestEqual(FString::Printf(TEXT("Verdict pour s = %+.3f, entre %+.3f et %+.3f"), E.S, E.Low, E.High), FString(VerdictNames[static_cast<int32>(Judge(E, 0.02f))]), FString(VerdictNames[static_cast<int32>(Case.Expected)]));
 	return true;
 }
 
@@ -409,7 +409,7 @@ bool FEvoPathExperiment::RunTest(const FString& Parameters)
 		const EVerdict Verdict = Judge(E, Catalog->NeutralMargin);
 		const EEvoPathOutcome Expected = bTarget ? Step->ExpectedTarget : Step->ExpectedControl;
 		const FString Line = FString::Printf(TEXT("%s (%s) : %.3f survivants par fondateur sans, %.3f avec, s = %+.3f entre %+.3f et %+.3f : %s, attendu %s. Porteurs %.0f %%, dépense au repos %.3f puis %.3f, %s %.3f puis %.3f"),
-			*Place.Name, bTarget ? TEXT("milieu visé") : TEXT("témoin"), E.MeanA, E.MeanB, E.S, E.Low, E.High, Verdicts[static_cast<int32>(Verdict)], *UEnum::GetDisplayValueAsText(Expected).ToString(),
+			*Place.Name, bTarget ? TEXT("milieu visé") : TEXT("témoin"), E.MeanA, E.MeanB, E.S, E.Low, E.High, VerdictNames[static_cast<int32>(Verdict)], *UEnum::GetDisplayValueAsText(Expected).ToString(),
 			100. * Carriers, Burn[0], Burn[1], *Step->Effect.ToString(), Effect[0], Effect[1]) + (Seeds.Num() < Catalog->MinSeeds ? TEXT(" (exploratoire : trop peu de planètes)") : TEXT(""));
 		// What the catalogue expects is a claim about the world, not a rule of the code: broken, it is pointed out.
 		if (Meets(Verdict, Expected)) { AddInfo(Line); }
