@@ -45,6 +45,8 @@ bool FEvoScreen::Start(const TCHAR* Map, FIntPoint Size)
 		if (GEditor->IsPlaySessionInProgress()) { return false; }
 		if (!Profile)
 		{
+			// No font of the game or of the engine holds the thin space of French numbers: it is drawn as a space, and the engine sometimes says so.
+			Test.AddExpectedMessage(TEXT("codepoint U\\+202f"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
 			Quality = Scalability::GetQualityLevels();
 			InterfaceScale = GetDefault<UUserInterfaceSettings>()->ApplicationScale;
 			Profile = MakeUnique<FEvoProfile::FScope>(TEXT("EvoTest_") + FGuid::NewGuid().ToString(EGuidFormats::Digits).Left(12) + TEXT("_"));
