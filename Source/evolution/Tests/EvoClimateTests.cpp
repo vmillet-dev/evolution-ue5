@@ -143,7 +143,7 @@ void FEvoClimateSpec::Define()
 			TArray<int32> Places;
 			const FEvoGenome Body = MakeDweller(Layer, Draw, Places);
 			int32 Tried = 0, Wrong = 0;
-			for (int32 I = 0; I < Places.Num(); I += FMath::Max(1, Places.Num() / 60))
+			for (int32 I = 0; I < Places.Num(); I += FMath::Max(1, Places.Num() / 90))
 			{
 				float First = 0.f;
 				for (int32 Meal = 0; Meal < 8; ++Meal)

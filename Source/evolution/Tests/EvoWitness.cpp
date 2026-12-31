@@ -147,26 +147,10 @@ FString EvoWitness::ReadTable(const FString& Folder, const TCHAR* Name)
 
 TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadReference(const FBench& Bench, TArray<FString>& OutFaults)
 {
-	auto Current = ReadBench(GetFolder(Games), Bench, OutFaults);
-	if (FStringView(Games) == FirstWithSenses)
-	{
-		// Adding the sensory fingerprint must never replace a missing or different V20 game.
-		const auto Original = ReadBench(GetFolder(TEXT("V20")), Bench, OutFaults, EFormat::V20);
-		for (const auto& Pair : Original)
-		{
-			if (const FGameNumbers* Game = Current.Find(Pair.Key))
-			{
-				for (const FString& Difference : Game->FindDifferences(Pair.Value))
-				{
-					OutFaults.Add(FString::Printf(TEXT("%s, graine %d, écart avec V20 : %s"), Bench.Name, Pair.Key, *Difference));
-				}
-			}
-		}
-	}
-	return OutFaults.IsEmpty() ? MoveTemp(Current) : TMap<int32, FGameNumbers>();
+	return ReadBench(GetFolder(Games), Bench, OutFaults);
 }
 
-TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folder, const FBench& Bench, TArray<FString>& OutFaults, EFormat Format)
+TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folder, const FBench& Bench, TArray<FString>& OutFaults)
 {
 	const int32 FaultsBefore = OutFaults.Num();
 	auto Fault = [&OutFaults, &Bench, &Folder](const FString& What) { OutFaults.Add(FString::Printf(TEXT("%s/%s.csv : %s"), *FPaths::GetCleanFilename(Folder), Bench.Name, *What)); };
@@ -194,9 +178,7 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 	{
 		Header.Add(FString(Cell).TrimStartAndEnd());
 	}
-	TArray<const TCHAR*> Needed = { WitnessSeed, WitnessMinutes, WitnessHunters, WitnessChecksum };
-	const bool bHasSenses = Format == EFormat::WithSenseSlotsV1;
-	if (bHasSenses) { Needed.Add(WitnessSenses); }
+	TArray<const TCHAR*> Needed = { WitnessSeed, WitnessMinutes, WitnessHunters, WitnessChecksum, WitnessSenses };
 	for (const FWitnessColumn& Column : WitnessColumns)
 	{
 		Needed.Add(Column.Name);
@@ -254,15 +236,12 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 		{
 			Fault(FString::Printf(TEXT("la somme de contrôle de la graine %d, « %s », n'a pas huit chiffres"), Seed, *Cell(WitnessChecksum)));
 		}
-		if (bHasSenses)
+		uint32 Full = 0;
+		if (!ReadWitnessChecksum(Cell(WitnessSenses), Full))
 		{
-			uint32 Full = 0;
-			if (!ReadWitnessChecksum(Cell(WitnessSenses), Full))
-			{
-				Fault(FString::Printf(TEXT("empreinte sensorielle illisible pour la graine %d"), Seed));
-			}
-			Game.WithSenseSlots = Full;
+			Fault(FString::Printf(TEXT("empreinte sensorielle illisible pour la graine %d"), Seed));
 		}
+		Game.WithSenseSlots = Full;
 		if (Game.LivingSpecies > Game.Species || Game.Extinctions > Game.Species || Game.Speciations >= FMath::Max(Game.Species, 1))
 		{
 			Fault(FString::Printf(TEXT("les espèces de la graine %d ne peuvent pas être comptées ainsi"), Seed));

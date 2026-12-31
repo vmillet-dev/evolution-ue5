@@ -63,6 +63,13 @@ struct EVOLUTION_API FEvoPlanetGenParams
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "2"))
 	float HumidityScale = 1.f;
 
+	/**
+	 * How unevenly it rains: the wettest region of the planet gets this much more humidity than the sea gives it, the driest as much less. Forests then grow far from the
+	 * water and some coasts stay bare. 0: the sea alone, and every forest is a ring around the water.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Climate", meta = (ClampMin = "0", ClampMax = "1"))
+	float RainContrast = 0.f;
+
 	/** The same number for the same planet. */
 	uint32 Print() const;
 };

@@ -112,8 +112,9 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	 *     decided; capacity of the plants and biome of each cell; older saves: the planet of their world, numbers not known, cells worked out again.
 	 * 20: running totals of the selection reports and their next date, time lived by the established species (it pays divine energy), genes of the dead
 	 *     whose young live (a hybrid bars a split as long as it lives); older saves: a fresh window, counted from the loading, no dead parent known. Outside of the simulation (UEvoSaveGame): impacts on their way, time left to undo a relief.
+	 * 21: rainfall of each place (older saves: the same everywhere, their climate stays as it was).
 	 */
-	static constexpr int32 CurrentVersion = 20;
+	static constexpr int32 CurrentVersion = 21;
 
 	/**
 	 * Saves only write the fields that differ from their default value, and saves before version 3 never
@@ -182,6 +183,8 @@ struct EVOLUTION_API FEvoSimulationSnapshot
 	/** Version 12: sea level moved by the player and the height of the ground it uncovers (empty: never moved). */
 	UPROPERTY() float SeaLevel = 0.f;
 	UPROPERTY() TArray<float> Ground;
+	/** Version 21: humidity each place owes to its rainfall (not the showers of the weather). */
+	UPROPERTY() TArray<float> Rainfall;
 	/** Version 12: lasting humidity set by the player, cover of the planted foods and land features (Id, cover per cell). */
 	UPROPERTY() TArray<float> HumiditySetting;
 	UPROPERTY() TArray<FEvoFoodStockSave> Plantings;

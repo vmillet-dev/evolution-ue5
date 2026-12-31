@@ -56,15 +56,15 @@ grosses, pattes plus longues, gros yeux, fourrure claire, grandes oreilles, boss
 ## Trois pressions de l'environnement
 
 - **La température** : froid aux pôles et en montagne, chaleur à l'équateur.
-- **L'humidité** : l'eau rend les terres vivables ; loin des mers il faut savoir stocker l'eau.
+- **L'humidité** : la mer et la pluie rendent les terres vivables ; dans les régions sèches il faut savoir stocker l'eau.
 - **L'altitude** : au-dessus de 2 000 m l'air se raréfie, seuls les grands poumons s'y installent.
 
 Chaque pression a sa carte, et vos pouvoirs les modifient toutes.
 
 ## Forêts et canopée
 
-Les forêts poussent là où l'air est humide et le climat doux ; elles mettent quelques minutes à
-s'installer et brûlent avec le feu, les volcans et les météorites (lentille « Forêts »). Sous leur
+Les forêts poussent là où l'air est humide et le climat doux, au bord de l'eau comme à l'intérieur des
+terres bien arrosées ; elles mettent quelques minutes à s'installer et brûlent avec le feu, les volcans et les météorites (lentille « Forêts »). Sous leur
 couvert l'herbe se fait rare, mais des fruits poussent dans la canopée. Seules les créatures qui ont
 évolué assez d'escalade y montent : elles y trouvent une nourriture que les brouteurs ne touchent pas,
 et un abri contre les prédateurs qui ne savent pas grimper. Certaines espèces finissent par vivre
@@ -342,7 +342,8 @@ Tout se règle dans l'éditeur, dans `Content/` :
 ## Lancer le jeu
 
 Ouvrez `evolution.uproject` avec Unreal Engine 5.9 puis cliquez sur *Play* (la carte du jeu est
-`L_Planet`, le menu principal `L_MainMenu`). Si le code C++ a changé, l’éditeur propose de le compiler.
+`L_Planet`, le menu principal `L_MainMenu`). `L_Planet` montre déjà une planète, avec ses biomes et ses
+arbres, avant que l’on joue. Si le code C++ a changé, l’éditeur propose de le compiler.
 On peut aussi le faire depuis la racine du projet, en PowerShell et avec l’éditeur fermé :
 
 ```powershell

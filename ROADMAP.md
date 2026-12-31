@@ -73,6 +73,9 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
   couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
   au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une
   première tête finie.*
+- [ ] **Monde cohérent.** Demandé par le propriétaire le 31/12/2026 : le monde, les biomes et les espèces au bon endroit, et un éditeur lisible. *Fait le 1/1/2027, à regarder par lui : [chaque arbre dans son
+  climat](Docs/Art/UNIVERS.md#semer), [des régions humides et sèches](Docs/MONDE.md#climat) où les forêts entrent dans les terres, la vraie planète dans la fenêtre de l’éditeur, et une nouvelle partie qui s’ouvre sur son premier
+  troupeau. Les défis gardent leur ancien climat : leur donner la pluie demande de régler leur difficulté à nouveau.*
 - [ ] **M1 à M3 · Monde.** Sol et mi-hauteur ; lumière, ciel et eau ; les huit biomes un par un, comparés à leur image de référence, puis saisons, météo et nuit.
 
 <a id="ouverts"></a>

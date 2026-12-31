@@ -87,6 +87,8 @@ struct EVOLUTION_API FEvoPlanetModel
 	UPROPERTY() TArray<float> Ground;
 	UPROPERTY() TArray<float> TemperatureOffset;
 	UPROPERTY() TArray<float> HumiditySetting;
+	/** Version 21 (older models: it rained the same everywhere). */
+	UPROPERTY() TArray<float> Rainfall;
 	UPROPERTY() TArray<float> Fertility;
 	UPROPERTY() TArray<FEvoModelLayer> Factors;
 	/** World of the level it was shaped from (its climate rules), or the sliders it was made with (version 19). */

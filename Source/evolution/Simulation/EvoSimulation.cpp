@@ -99,6 +99,7 @@ void UEvoSimulation::InitializeLayers(int32 Subdivisions)
 	SeaLevel = 0.f;
 	Ground.Reset();
 	HumiditySetting.Reset();
+	Rainfall.Reset();
 	Calendar.RestoreLevers(FEvoSkyLevers());
 	CellLevers.Clear();
 	ZoneLayers.Rebuild(*Grid, Zones, {});
@@ -165,6 +166,7 @@ void UEvoSimulation::CapturePlanet(FEvoPlanetModel& Out) const
 	Out.Ground = Ground;
 	Out.TemperatureOffset = TemperatureOffset;
 	Out.HumiditySetting = HumiditySetting;
+	Out.Rainfall = Rainfall;
 	Out.Fertility = Fertility;
 	for (int32 F = 0; F < Factors.Num(); ++F)
 	{
@@ -240,6 +242,7 @@ void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup
 	const FEvoPlanetGenParams Params = PlanetParams;
 	InitializeLayers(Shape.IsSet() ? Shape.GridSubdivisions : Params.GridSubdivisions);
 	EvoPlanetGenerator::GenerateAltitudes(*Grid, Params, Seed, Altitude);
+	EvoPlanetGenerator::GenerateRainfall(*Grid, Params, Seed, Rainfall);
 
 	for (float& F : Fertility)
 	{
@@ -254,6 +257,9 @@ void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup
 		Take(Ground, Shape.Ground);
 		Take(TemperatureOffset, Shape.TemperatureOffset);
 		Take(HumiditySetting, Shape.HumiditySetting);
+		// Its own rain, not that of this seed. A model older than the rain keeps its climate.
+		Rainfall.Reset();
+		Take(Rainfall, Shape.Rainfall);
 		Take(Fertility, Shape.Fertility);
 		for (const FEvoModelLayer& Layer : Shape.Factors)
 		{
@@ -511,13 +517,33 @@ int32 UEvoSimulation::FindSpawnCell(bool bPreferCoast)
 {
 	int32 BestCell = 0;
 	float BestScore = -MAX_flt;
+	// Where the rain is uneven, a green cell may stand alone in dry lands: a herd needs a whole pasture, in the open. The challenges, where it is even, keep the place they were
+	// balanced on.
+	const bool bUneven = !Rainfall.IsEmpty();
+	TArray<int32> Around;
+	TArray<float> Weights;
+	auto GetPasture = [&](int32 Cell)
+	{
+		if (!bUneven)
+		{
+			return BiomassCapacity[Cell];
+		}
+		constexpr float PastureRadius = 4.f;
+		Grid->GatherCellsInRadius(Cell, PastureRadius, Around, Weights);
+		float Grass = 0.f;
+		for (const int32 Near : Around)
+		{
+			Grass += BiomassCapacity[Near];
+		}
+		return Grass / Around.Num();
+	};
 	auto Judge = [&](int32 Cell)
 	{
-		if (!IsWalkable(Cell))
+		if (!IsWalkable(Cell) || (bUneven && HasCanopy(Cell)))
 		{
 			return;
 		}
-		float Score = BiomassCapacity[Cell] - FMath::Abs(Temperature[Cell] - 18.f) * 1.5f;
+		float Score = GetPasture(Cell) - FMath::Abs(Temperature[Cell] - 18.f) * 1.5f;
 		if (bPreferCoast && NextToWater[Cell])
 		{
 			Score += 25.f;

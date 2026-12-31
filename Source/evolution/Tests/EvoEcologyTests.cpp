@@ -127,7 +127,8 @@ bool FEvoBarrierTest::RunTest(const FString& Kind)
 		TGuardValue<TArray<FEvoHabitat>> Restore(Habitats, TArray<FEvoHabitat>(Habitats));
 		for (FEvoHabitat& H : Habitats) { if (H.Requires == EEvoAdaptation::Flight || (bSea && H.Requires == EEvoAdaptation::Swimming)) { H.MaxMass = 0.f; } }
 
-		// Two grassy valleys with small lakes, which keep both food webs alive. No genome and no threshold is touched.
+		// Two grassy valleys with small lakes, which keep both food webs alive, under the same rain. No genome and no threshold is touched.
+		World.Rainfall.Reset();
 		TArray<int32> Valley[2], Pass;
 		for (int32 Cell = 0; Cell < Sim.GetGrid().Num(); ++Cell)
 		{

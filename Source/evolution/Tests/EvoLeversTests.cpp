@@ -218,11 +218,12 @@ void FEvoLeversSpec::Define()
 		auto Holds = [&Model](const TCHAR* Id) { return Model.Levers.ContainsByPredicate([Id](const FEvoModelLayer& L) { return L.Id == Id; }); };
 		TestTrue(TEXT("Il garde le ciel, le vent et la tendance du temps"), Model.SeasonTilt == 35.f && Model.DaySeconds == 180.f && Model.YearSeconds == 900.f && Holds(TEXT("Wind")) && Holds(TEXT("Weather")));
 
-		// Without levers, a model has the print it had before they existed: the records made on it are found again.
+		// Without levers nor uneven rain, a model has the print it had before they existed: the records made on it are found again.
 		FEvoPlanetModel Plain = Model;
 		Plain.SeasonTilt = -1.f;
 		Plain.DaySeconds = Plain.YearSeconds = 0.f;
 		Plain.Levers.Reset();
+		Plain.Rainfall.Reset();
 		uint32 Old = FCrc::MemCrc32(Plain.Altitude.GetData(), Plain.Altitude.Num() * sizeof(float));
 		Old = FCrc::MemCrc32(Plain.TemperatureOffset.GetData(), Plain.TemperatureOffset.Num() * sizeof(float), Old);
 		Old = FMath::Max(1u, FCrc::MemCrc32(Plain.HumiditySetting.GetData(), Plain.HumiditySetting.Num() * sizeof(float), Old));

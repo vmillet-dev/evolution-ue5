@@ -12,8 +12,7 @@ namespace EvoWitness
 {
 	/** The references in force. A rule changed on purpose: Tools/Fixtures/Witness/LISEZMOI.md says how to write the next ones. */
 	inline const TCHAR* const Bodies = TEXT("7E2");
-	inline constexpr const TCHAR* FirstWithSenses = TEXT("V20-Sens-v1");
-	inline constexpr const TCHAR* Games = FirstWithSenses;
+	inline constexpr const TCHAR* Games = TEXT("V21");
 
 	/** Ten games of the same length. Written here and not read from the files: a file that loses a game cannot take its test away with it. */
 	struct FBench
@@ -38,7 +37,7 @@ namespace EvoWitness
 		int32 Extinctions = 0;
 		int32 Generations = 0;
 		uint32 Checksum = 0;
-		/** Both runs today use the full checksum. Historical V20 CSVs have only Checksum. */
+		/** With the slots of the sensory organs, which Checksum counts without describing them. */
 		TOptional<uint32> WithSenseSlots;
 
 		static FGameNumbers Read(const UEvoSimulation& Simulation);
@@ -51,16 +50,14 @@ namespace EvoWitness
 	/** A whole table, with the same end of line whatever wrote it. Empty: no such file. */
 	FString ReadTable(const FString& Folder, const TCHAR* Name);
 
-	/** The current reference, checked against V20 as well while both describe the same games. */
+	/** The current reference. */
 	TMap<int32, FGameNumbers> ReadReference(const FBench& Bench, TArray<FString>& OutFaults);
-
-	enum class EFormat { V20, WithSenseSlotsV1 };
 
 	/**
 	 * The ten games of a bench, by seed. OutFaults: everything that is wrong with the file (missing, cut, a game missing, twice there or of another length, a value that
 	 * is no number). A file with one fault proves nothing: no game is given.
 	 */
-	TMap<int32, FGameNumbers> ReadBench(const FString& Folder, const FBench& Bench, TArray<FString>& OutFaults, EFormat Format = EFormat::WithSenseSlotsV1);
+	TMap<int32, FGameNumbers> ReadBench(const FString& Folder, const FBench& Bench, TArray<FString>& OutFaults);
 
 	/**
 	 * What the games give today, kept until all of them have been played in the same session of tests, each of them twice alike. Only then are they written, in a folder of

@@ -787,6 +787,11 @@ Fait le 31/12/2026 dans `DA_Flora`, **avec l'accord du propriétaire**. Aucune p
   | Arbre parasol (`BroadTree`) | 15 °C et plus | Isolé dans les plaines, ou en forêt chaude |
   | Palmier (`PalmTree`) | 22 °C et plus | Côtes et forêts chaudes |
 
+- **De vraies forêts, pas un collier autour de l'eau.** Tous les bois se tenaient à une case de la mer ou d'un lac. Depuis le 1/1/2027, [il ne pleut plus partout pareil](../MONDE.md#climat) : des forêts couvrent des régions entières, d'autres côtes sont nues.
+
+  ![Trois planètes ordinaires, avant et après : les bois autour de chaque lac, puis des forêts à l'intérieur des terres](Univers/monde_pluie.jpg)
+
+
 - **Hauteurs** : `MeshHeight` reçoit la hauteur du premier arbre de l'essence. Le jeu divise tous ses modèles par ce nombre, et le grand dépasse. Tirés à parts égales, un arbre sur quatre ou cinq est un grand : regardé dans six biomes, la canopée
   a plusieurs étages sans devenir une forêt de géants. Pour en voir moins, répéter les autres modèles dans `Variants`.
 - **Le cerisier** a un poids de 0,12 en forêt contre 0,3 à 0,9 pour les autres, et presque rien ailleurs : quelques taches roses. Son rose vient de la flore, et `MI_FoliageCherry` accorde l'ombre et la lumière de `M_Foliage`, réglées pour du vert.

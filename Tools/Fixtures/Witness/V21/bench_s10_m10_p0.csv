@@ -1,0 +1,11 @@
+seed,minutes,predator_minute,population,living_species,species_total,speciations,extinctions,max_generation,checksum,checksum_senses_v1
+1000,10,0,46,2,2,1,0,24,90ae9907,dff16599
+8919,10,0,91,1,1,0,0,24,b6d78e10,d13b626e
+16838,10,0,51,2,2,1,0,24,38d21b63,e994cb79
+24757,10,0,82,1,1,0,0,22,a53dc4c1,60f9ac56
+32676,10,0,68,2,2,1,0,27,0c364a0e,828ecd30
+40595,10,0,280,1,1,0,0,26,d2b8d207,8a94426d
+48514,10,0,76,1,1,0,0,25,e19f3907,6a2f90ef
+56433,10,0,152,1,1,0,0,26,d367fd43,cea216e2
+64352,10,0,98,1,1,0,0,25,264bbd48,0f92a3a7
+72271,10,0,101,1,1,0,0,28,d74ad9d6,c6ea1366

@@ -1187,6 +1187,8 @@ private:
 	TArray<float> TransientTemperature;
 	TArray<float> Humidity;
 	TArray<float> HumidityOffset;
+	/** Humidity each place owes to its rain, drawn with the planet and kept with it (empty: the same everywhere, as in the games begun before version 21). */
+	TArray<float> Rainfall;
 	/** Lasting humidity set by the player (empty until then). */
 	TArray<float> HumiditySetting;
 	/** Levers of the player: the sky, then what is set cell by cell. Saved, and part of the models of planets. */

@@ -32,7 +32,7 @@ qu’un test y a touché.
 |---|---|---|
 | `Evolution.Rapide` | Calculs, mots, données du jeu, chartes, dépendances au moteur | secondes |
 | `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
-| `Evolution.Environnement` | Champs, chaleur, effets du milieu, vent senti par les plantes | secondes |
+| `Evolution.Environnement` | Champs, chaleur, effets du milieu, vent senti par les plantes, pluie et lieu de naissance du premier troupeau | secondes |
 | `Evolution.Creatures` | Gestes, poses, démarches, passages d’une chose à l’autre et d’un milieu à l’autre sans à-coup ; os de la [peau entière](Art/UNIVERS.md#les-os) | secondes |
 | `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
 | `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
@@ -132,7 +132,7 @@ utilisée : la planète vit, et ses images changent avec la carte graphique. Gau
 
 | Dossier | Contenu | Test |
 |---|---|---|
-| [Saves](../Tools/Fixtures/Saves) | Une sauvegarde par format, de V2 à V19, et une planète gardée par le jeu livré (`EvoV20_Jeu.evo`) | `Evolution.Sauvegardes.AnciennesVersions`, `.Importation`, `.JeuLivre` |
+| [Saves](../Tools/Fixtures/Saves) | Une sauvegarde par format, de V2 à V20, et une planète gardée par le jeu livré (`EvoV20_Jeu.evo`) | `Evolution.Sauvegardes.AnciennesVersions`, `.Importation`, `.JeuLivre` |
 | [Witness](../Tools/Fixtures/Witness/LISEZMOI.md) | Parties et corps de référence, chiffre par chiffre | `Evolution.Regression` |
 
 Les parties témoins sont **rejouées** depuis leur graine : aucun fichier n’y est relu. La **reprise** d’un fichier est vérifiée ailleurs, par

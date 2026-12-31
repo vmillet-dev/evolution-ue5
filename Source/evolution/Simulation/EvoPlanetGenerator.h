@@ -1,4 +1,4 @@
-// Evolution — procedural relief generation for a level's starting planet.
+// Evolution — procedural relief and rain of a level's starting planet.
 
 #pragma once
 
@@ -15,4 +15,7 @@ namespace EvoPlanetGenerator
 {
 	/** Altitudes in [-1, 1], sea level at 0, OceanCoverage of the cells below 0. */
 	EVOLUTION_API void GenerateAltitudes(const FEvoHexGrid& Grid, const FEvoPlanetGenParams& Params, int32 Seed, TArray<float>& OutAltitudes);
+
+	/** Humidity each place owes to its rainfall, in [-RainContrast, RainContrast], as much wet as dry. Empty without contrast. */
+	EVOLUTION_API void GenerateRainfall(const FEvoHexGrid& Grid, const FEvoPlanetGenParams& Params, int32 Seed, TArray<float>& OutRainfall);
 }

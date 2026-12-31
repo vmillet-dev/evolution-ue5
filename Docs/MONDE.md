@@ -1,10 +1,30 @@
 # Milieu et perception
 
-[Architecture](ARCHITECTURE.md) · [Température et survie](#thermique) · [Perception prévue](#perception)
+[Architecture](ARCHITECTURE.md) · [Climat d’un lieu](#climat) · [Température et survie](#thermique) · [Perception prévue](#perception)
 
 Un **facteur** intervient dans la tolérance de l’animal et peut expliquer sa mort. Un **champ** décrit une
 grandeur locale que plusieurs systèmes peuvent lire. Ajouter un bruit ou une piste ne crée donc aucune nouvelle
 cause de mort. Les champs sont calculés dans la simulation, indépendamment de la caméra.
+
+<a id="climat"></a>
+
+## Climat d’un lieu
+
+- **Température** : la latitude, moins l’altitude, adoucie près de l’eau. Les saisons ne la changent pas : elles règlent la pousse, les fruits et les naissances.
+- **Humidité** : ce que donne la mer, de moins en moins loin d’elle et moins encore au-dessus de 26 °C, puis la pluie du lieu.
+- **Biome** : `DA_Biomes` le déduit de l’altitude, de la température, de l’humidité et du couvert d’arbres.
+
+**Il ne pleut pas partout pareil.** Le réglage **Rain Contrast** d’une planète (`DA_Level_Prototype > Starts`) dit de combien la région la plus arrosée dépasse l’humidité que donne la mer, et de combien la plus sèche en manque.
+Les régions sont tirées de la graine, autant humides que sèches. À zéro, l’humidité ne dépend que de la distance à l’eau : les forêts font un collier autour de chaque mer, jamais plus loin qu’une case. Tous les mondes en
+étaient là avant le 1/1/2027, et les défis y sont restés, car leur difficulté est réglée sur ce climat.
+
+**Le premier troupeau naît dans un pâturage**, à découvert : là où l’herbe est bonne à quatre cases à la ronde, vers 18 °C et si possible au bord de l’eau. Juger une seule case ne suffit plus quand il pleut inégalement : deux
+troupeaux sur dix naissaient sur une tache verte isolée et s’y éteignaient presque. La caméra se tourne vers lui à l’ouverture de la planète. Dans les défis, il naît toujours au même endroit qu’avant.
+
+La pluie est tirée à l’ouverture d’une planète, puis enregistrée avec elle. Une partie ou un modèle d’avant garde donc son climat. La même graine recommencée depuis le début garde son relief et reçoit la pluie.
+
+Compté sur les graines 8919, 64352, 1000 et 77 du monde par défaut, avec un contraste de 0,8 : de 156 à 202 cases de forêt au lieu de 27 à 35, et de 110 à 142 cases boisées à deux cases de l’eau ou plus, contre aucune. Les déserts restent (277 à 396 cases au lieu de 230 à 379), et il y a 11 à 23 % d’herbe possible en plus.
+Sur les 30 parties témoins, la vie s’en porte mieux : à 30 minutes, 736 animaux en médiane au lieu de 297, et 105 au moins au lieu de 5. Pluie éteinte, ces 30 parties sont restées identiques, chiffre pour chiffre.
 
 ## Ce que calcule le jeu
 

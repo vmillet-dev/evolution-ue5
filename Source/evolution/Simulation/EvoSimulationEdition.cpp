@@ -19,7 +19,8 @@ float UEvoSimulation::ComputeNaturalHumidity(int32 Cell) const
 {
 	if (Altitude[Cell] < 0.f) { return 1.f; }
 	const float Scale = PlanetParams.HumidityScale;
-	return (0.06f + 0.9f * WaterInfluence[Cell]) * Scale * FMath::Clamp(1.f - FMath::Max(0.f, Temperature[Cell] - 26.f) * 0.025f, 0.35f, 1.f);
+	const float Sea = (0.06f + 0.9f * WaterInfluence[Cell]) * Scale * FMath::Clamp(1.f - FMath::Max(0.f, Temperature[Cell] - 26.f) * 0.025f, 0.35f, 1.f);
+	return Rainfall.IsValidIndex(Cell) ? FMath::Clamp(Sea + Rainfall[Cell], 0.f, 1.f) : Sea;
 }
 
 float UEvoSimulation::GetSettledHumidity(int32 Cell) const

@@ -1,4 +1,4 @@
-// Evolution — procedural relief generation.
+// Evolution — procedural relief and rain.
 
 #include "Simulation/EvoPlanetGenerator.h"
 #include "Simulation/EvoHexGrid.h"
@@ -78,6 +78,38 @@ namespace EvoPlanetGenerator
 				const float T = (SeaLevel - V) / FMath::Max(SeaLevel - MinValue, KINDA_SMALL_NUMBER);
 				OutAltitudes[Cell] = -FMath::Clamp(0.08f + FMath::Pow(T, 0.7f) * 0.92f, 0.f, 1.f);
 			}
+		}
+	}
+
+	void GenerateRainfall(const FEvoHexGrid& Grid, const FEvoPlanetGenParams& Params, int32 Seed, TArray<float>& OutRainfall)
+	{
+		OutRainfall.Reset();
+		if (Params.RainContrast <= 0.f)
+		{
+			return;
+		}
+		// Draws of its own: the relief of a seed stays what it was.
+		FRandomStream Rng(Seed ^ 0x5241494E);
+		const FVector Offset(Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f), Rng.FRandRange(-100.f, 100.f));
+
+		// Regions as wide as a small continent, with ragged edges.
+		constexpr float RegionFrequency = 1.6f;
+		OutRainfall.SetNumUninitialized(Grid.Num());
+		float Mean = 0.f;
+		for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
+		{
+			OutRainfall[Cell] = FractalNoise(FVector(Grid.GetCellCenter(Cell)) * RegionFrequency + Offset, 3, 0.5f);
+			Mean += OutRainfall[Cell] / Grid.Num();
+		}
+		float Largest = KINDA_SMALL_NUMBER;
+		for (float& Place : OutRainfall)
+		{
+			Place -= Mean;
+			Largest = FMath::Max(Largest, FMath::Abs(Place));
+		}
+		for (float& Place : OutRainfall)
+		{
+			Place *= Params.RainContrast / Largest;
 		}
 	}
 }

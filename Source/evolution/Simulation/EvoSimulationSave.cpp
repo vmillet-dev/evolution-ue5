@@ -70,6 +70,7 @@ void UEvoSimulation::CaptureSnapshot(FEvoSimulationSnapshot& Out) const
 	Out.SeaLevel = SeaLevel;
 	Out.Ground = Ground;
 	Out.HumiditySetting = HumiditySetting;
+	Out.Rainfall = Rainfall;
 	Out.Sky = Calendar.GetLevers();
 	CellLevers.Capture(GetGroundKinds(), Out.CellLevers);
 	Out.Research = Research;
@@ -199,6 +200,7 @@ bool UEvoSimulation::RestoreSnapshot(UEvoLevelDefinition* InLevel, const FEvoSim
 	SeaLevel = Snapshot.SeaLevel;
 	CopyLayer(Ground, Snapshot.Ground);
 	CopyLayer(HumiditySetting, Snapshot.HumiditySetting);
+	CopyLayer(Rainfall, Snapshot.Rainfall);
 	// Version 18: levers of the world (older saves: the config's sky, nothing painted nor sheltered).
 	Calendar.RestoreLevers(Snapshot.Sky);
 	CellLevers.Restore(GetGroundKinds(), Snapshot.CellLevers, Grid->Num());
@@ -620,6 +622,7 @@ uint32 UEvoSimulation::ComputeStateChecksum(EChecksum Format) const
 	MixFloats(Fruit);
 	if (SeaLevel != 0.f) { MixFloats(Ground); }
 	MixFloats(HumiditySetting);
+	MixFloats(Rainfall);
 	// Levers of the world: only once touched, so that a game without them keeps its checksum.
 	if (const FEvoSkyLevers& Sky = Calendar.GetLevers(); Sky.IsSet())
 	{
