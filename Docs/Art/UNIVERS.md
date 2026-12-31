@@ -1,7 +1,7 @@
 # Refonte de l'univers 3D
 
 **Statut au 31/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Dans le jeu, il y a pour l'instant les
-animations des corps, validées, et un essai des arbres et de la prairie que l'on montre à la demande. Il est mesuré : [le choix et le budget proposés](#mesure-v1) attendent l'accord du propriétaire.
+animations des corps, validées, et un essai des arbres et de la prairie que l'on montre à la demande. Il est [mesuré](#mesure-v1), et le propriétaire a choisi : Nanite allège les arbres, qui comptent jusqu'à 10 000 triangles.
 Les modèles passent de Blender à Unreal [en une seule commande](PASSAGE.md).
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
@@ -545,8 +545,8 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 
 | Outil | Ce que dit la documentation | Proposition |
 |---|---|---|
-| [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) (déjà actives) | Sans Nanite, la géométrie y coûte bien plus cher ; Nanite est conseillé même pour les petits maillages. Des niveaux de détail y sont alors indispensables. Un matériau qui déplace les sommets fait recalculer les ombres à chaque image ; une distance d'arrêt existe, et un réglage qui fige les ombres | Nos propres niveaux de détail, Nanite mesuré à côté, vent coupé au loin, ombres figées (section 8) |
-| [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) | Expérimental. Feuilles à transparence déconseillées. Ses voxels écrasent l'alpha des couleurs de sommets | Pas les voxels, trop récents. Nanite ordinaire est mesuré dans l'essai (section 8). Des feuilles pleines dans tous les cas |
+| [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) (déjà actives) | Sans Nanite, la géométrie y coûte bien plus cher ; Nanite est conseillé même pour les petits maillages. Des niveaux de détail y sont alors indispensables. Un matériau qui déplace les sommets fait recalculer les ombres à chaque image ; une distance d'arrêt existe, et un réglage qui fige les ombres | Nanite pour les arbres, vent coupé au loin, ombres figées (section 8) |
+| [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) | Expérimental. Feuilles à transparence déconseillées. Ses voxels écrasent l'alpha des couleurs de sommets | Pas les voxels, trop récents. **Nanite ordinaire pour les arbres** (section 8), avec des feuilles pleines |
 | [Procedural Vegetation Editor](https://dev.epicgames.com/documentation/unreal-engine/procedural-vegetation-editor-in-unreal-engine?lang=en-US) | Expérimental, avec de gros changements possibles d'une version à l'autre : les plantes faites en 5.7 ne s'ouvrent pas en 5.8 | Non, trop changeant. Les arbres viennent de Blender |
 | [Local Fog Volumes](https://dev.epicgames.com/documentation/unreal-engine/local-fog-volumes-in-unreal-engine?lang=en-US) | Sphères de brume, 32 par vue au départ, coût proche de celui d'une lumière dynamique, sans ombre. Sur un matériau transparent, calcul par sommet seulement | Oui, posées par le champ de brume de la simulation. Vérifier le raccord avec l'eau |
 | [Single Layer Water](https://dev.epicgames.com/documentation/unreal-engine/single-layer-water-shading-model-in-unreal-engine?lang=en-US) | Diffusion, absorption, reflets, réfraction et ombres ; pas les filets de lumière | Un essai face à `M_Water` |
@@ -561,7 +561,7 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 
 Le budget d'un modèle se fixe **après la mesure et avant de modeler** : le découvrir à la fin obligerait à refaire les pièces. L'agent qui mesure le propose, avec ses chiffres.
 
-- **Un arbre** : [proposé le 31/12/2026](#mesure-v1), à valider par le propriétaire.
+- **Un arbre** : 10 000 triangles, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-v1). À revoir si les animaux ont besoin de cette place.
 - **Une pièce d'animal** : lot A1.
 
 Les autres nombres de triangles donnés dans cette note décrivent des essais, pas des limites.
@@ -573,11 +573,11 @@ L'ordre des lots est en section 9.
 
 Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution.Interface.Monde`), tout reste réglable dans des Data Assets, chaque gène reste visible.
 
-## 7. Décisions du propriétaire (du 23 au 30/12/2026)
+## 7. Décisions du propriétaire (du 23 au 31/12/2026)
 
 | Question | Choix |
 |---|---|
-| Direction du monde | **Vivante de près, peinte au loin**. Précisé ensuite : le volume peint ne sert que depuis l'orbite |
+| Direction du monde | **Vivante de près, peinte au loin**. Avec Nanite (31/12/2026), les arbres gardent leurs feuilles jusqu'à l'orbite, sans volume peint |
 | **Direction des animaux** | **« Grandes mèches »**, pour la beauté et pour les performances. La même pour tous les animaux. Référence : `Univers/grandes_meches.jpg` (section 4) |
 | Yeux | **Pupilles rondes chez tous les animaux** : autrement, ils font peur |
 | Marques peintes (« totem ») | **Refusées** après essai |
@@ -590,21 +590,20 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (section 4) |
 | Variantes des animaux | **La refonte n'en retire aucune** : de zéro à huit paires de membres, pattes, bras, ailes ou nageoires, avec ou sans griffes, doigts et pouce (section 4) |
 | Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main |
-| Arbres | **Des arbres entiers**, plusieurs par essence. **Vraies feuilles**, avec nos propres niveaux de détail plutôt que la réduction automatique d'Unreal. **Nanite est essayé à côté** (section 8) |
+| Arbres | **Des arbres entiers**, plusieurs par essence, avec de **vraies feuilles**. **Nanite les allège au loin** (31/12/2026) : un seul modèle par arbre et aucun niveau de détail fait par nous, car c'est au moteur de s'en charger. À temps égal, le plus simple à maintenir l'emporte (section 8) |
 | Nature | **Aussi riche que les animaux, dans chacun des huit biomes** : arbres, herbes, fleurs, pierres, fonds marins, plantes à manger (section 5) |
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux |
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (section 9). Première étape après l'essai : arbres et mi-hauteur |
-| Budget de triangles | **Fixé par la mesure**, avant de modeler (section 6) |
+| Budget de triangles | **Fixé par la mesure**, avant de modeler (section 6). Un arbre : **10 000** (31/12/2026), à revoir plus tard s'il le faut |
 | C++ et outils d'Unreal | **Le C++ garde le cœur et la logique. Pour le reste, les outils fournis par Unreal**, plus faciles à maintenir (section 9) |
 
 ## 8. Les arbres : vraies feuilles et vent léger
 
 ![Volumes peints dès 50 m, ou feuilles jusqu'à l'orbite](Univers/feuilles_au_loin.jpg)
 
-Dessiné hors d'Unreal, avec le vrai générateur et le vrai code de la matière. À droite, l'arbre garde ses feuilles partout, avec 6 % de triangles en moins dans cette vue et 17 % en moins à
-mi-hauteur (36 m). Le gain vient du volume caché sous les feuilles : on peut l'alléger beaucoup, car on ne le voit plus.
+Dessiné hors d'Unreal, avec le vrai générateur et le vrai code de la matière. À droite, l'arbre garde ses feuilles partout : c'est ce que fait Nanite.
 
 ### Des arbres entiers, faits dans Blender
 
@@ -617,35 +616,28 @@ Décision du 26/12/2026 : des arbres complets, et non des morceaux à assembler.
   Un arbre de plus : un modèle de plus, sans code.
 - **Passage de l'un à l'autre** : [la même commande](PASSAGE.md#arbres) que pour les animaux.
 
-### Quatre niveaux de détail, faits par la commande
+### Un seul modèle par arbre, Nanite l'allège au loin
 
-On ne modèle que l'arbre complet. La commande en tire les autres niveaux : elle garde les premières feuilles, plus grandes, puis passe au volume peint.
+> **Décidé par le propriétaire le 31/12/2026 : Nanite, et 10 000 triangles par arbre.** Nos niveaux de détail, faits d'avance, coûtaient le même temps mais demandaient un script à entretenir.
 
-| Niveau | Distance | Feuilles | Triangles : feuillus | Conifères | Vent |
-|---|---|---|---|---|---|
-| 0 | Moins de 20 m | Toutes | 4 500 à 5 500 | 1 900 à 2 200 | L'arbre se balance, chaque feuille bat |
-| 1 | 20 à 50 m | 42 %, 1,45 fois plus grandes | 800 à 1 070 | 880 à 1 010 | L'arbre se balance, le battement s'éteint |
-| 2 | 50 à 95 m | 17 %, 2,25 fois plus grandes | 440 à 640 | 460 à 510 | Aucun |
-| 3 | Plus loin, donc depuis l'orbite | Volume peint, réduit de moitié | 160 à 240 | 230 à 420 | Aucun |
+On ne modèle que l'arbre complet, et Unreal n'en reçoit qu'un modèle. Plus il s'éloigne, moins Nanite lui affiche de triangles, sans distance à régler. Le chêne (9 832) et le sapin (5 610) des maquettes entrent tels quels.
 
-Les triangles sont ceux de l'essai, dont les arbres sont calculés par du code ; [le budget proposé](#mesure-v1) en sort. Les distances valent pour un arbre moyen de 2,4 m ; un grand arbre garde ses feuilles une fois et demie plus loin.
-Ce sont des tailles à l'écran, dans les réglages : `LevelScreens` pour l'essai (0,33, 0,13 et 0,07), [`DA_BlenderModels`](PASSAGE.md#niveaux) pour les arbres de Blender. Depuis l'orbite, une feuille mesure 2 à 3 pixels.
+- **Sur le modèle, dans Unreal** : Nanite coché, et `ShapePreservation` sur *Preserve Area*, sinon la couronne s'éclaircit au loin. Pas *Voxelize* : expérimental, il écrase la souplesse au vent, rangée dans l'alpha des sommets.
+- **Alléger plus tard sans retoucher l'arbre** : `KeepPercentTriangles`, dans les réglages Nanite du modèle.
+- **Une seule matière**, `M_Foliage`, avec le vent.
+- **Où on en est** : l'essai a déjà cette version (`evo.FloraSet Nanite`, modèles `_Nanite`). Sa flore `Leafy` et la commande des arbres font encore quatre niveaux, de 5 500, 1 000, 600 puis 200 triangles : [à retirer avant de modeler](#reste-arbres).
 
 ### Les bonnes pratiques retenues
 
 Source : [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US), sauf mention contraire.
 
 1. **Des feuilles pleines et opaques**, jamais d'image découpée par transparence.
-2. **Des feuilles posées une fois.** Chaque niveau garde les premières, à la même place et de la même couleur, seulement plus grandes : le changement se voit peu. La documentation ne
-   décrit pas de fondu entre niveaux pour ce composant ; le niveau se choisit arbre par arbre sur la carte graphique (`bUseGpuLodSelection`).
-3. **Un volume caché léger** : 130 triangles, rentré de 2,5 unités sous les feuilles, sinon ses arêtes percent.
-4. **Un mouvement calculé par la carte graphique** avec ce que portent déjà les sommets : souplesse dans l'alpha, décalage tiré du ton de la feuille, battement autour de son pied. Une seule
+2. **Un volume caché léger** : 130 triangles, rentré de 2,5 unités sous les feuilles, sinon ses arêtes percent.
+3. **Un mouvement calculé par la carte graphique** avec ce que portent déjà les sommets : souplesse dans l'alpha, décalage tiré du ton de la feuille, battement autour de son pied. Une seule
    lecture de texture : le vent de la case.
-5. **Du vent seulement où on le voit.** Au-delà de 50 m, le balancement fait 1 à 3 pixels. Les niveaux 2 et 3 ont donc une matière sans déplacement, comme le conseille Epic :
-   « Use Mesh LODs to switch to materials that do not use WPO/PDO ». La force baisse avant la limite pour éviter un saut.
-6. **Des ombres figées.** Un sommet déplacé fait redessiner son ombre à chaque image. `ShadowCacheInvalidationBehavior = Rigid` l'évite : l'ombre ne suit pas le battement des feuilles.
-7. **Pas d'ombre portée pour l'herbe, les plaques et les fleurs** : les ombres de contact suffisent.
-8. **En réserve si les ombres pèsent un jour** : sortir la géométrie sans Nanite des pages grossières (`r.Shadow.Virtual.NonNanite.IncludeInCoarsePages 0`). Inutile avec le budget proposé : la file des ombres ne déborde plus.
+4. **Du vent seulement où on le voit.** Au-delà de 50 m, le balancement fait 1 à 3 pixels. Sa force baisse avec la distance, puis il s'arrête à 55 m (`Wind Distance`), sans saut.
+5. **Des ombres figées.** Un sommet déplacé fait redessiner son ombre à chaque image. `ShadowCacheInvalidationBehavior = Rigid` l'évite : l'ombre ne suit pas le battement des feuilles.
+6. **Pas d'ombre portée pour l'herbe, les plaques et les fleurs** : les ombres de contact suffisent.
 
 <a id="vent"></a>
 
@@ -666,36 +658,17 @@ La direction et la force du vent des feuilles sont celles de l'environnement (r�
 - **Un seul vent** pour les arbres, l'herbe, les plaques et les fleurs. La pluie et l'orage (`Rain`, `Storm`) pourront ensuite renforcer les rafales.
 - **Lecture seule.** L'affichage ne change jamais la simulation (`Evolution.Interface.Monde`).
 - **Vérifié le 31/12/2026**, à l'image, en forêt à 10 m de haut : entre le calme et un vent de 80 % de la pleine force, les 285 morceaux de feuillage comparés se déplacent tous dans le sens de la flèche, de 6 à 8 pixels ; de 2 à
-  3 pixels par vent ordinaire (27 %) ; aucun d'un pixel sans vent. L'outil « Vent » mis à zéro calme la forêt en moins de trois secondes : l'image bouge alors quatre fois moins que par vent ordinaire. Les tests `Evolution.Environnement.VentDesPlantes` et
-  `Evolution.Interface.Monde` tiennent la force, le sens, la douceur, la case lue et ce que reçoit la carte graphique.
-
-### Nanite, mesuré à côté
-
-D'après [Nanite Foliage](https://dev.epicgames.com/documentation/unreal-engine/nanite-foliage?lang=en-US) et
-[Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?lang=en-US) :
-
-| | Nanite | Nos niveaux |
-|---|---|---|
-| Ombres | Son point fort : les ombres virtuelles sont conçues pour lui, et bien plus chères sans lui | Il faut des niveaux légers et des ombres figées |
-| Vent | Son point faible : d'après Epic, les sommets déplacés lui conviennent mal. Même remède que pour nous : vent coupé à 50 m, ombres figées | Une matière sans vent pour les niveaux lointains |
-| Feuilles séparées | D'après Epic, des feuillages faits de triangles se simplifient mal au loin ; ses voxels y répondent, mais ils sont expérimentaux. Dans l'essai, sans voxels et avec *Preserve Area*, ses couronnes restent pleines | Moins de feuilles, plus grandes : la couronne reste pleine, un peu grossière entre 50 et 95 m |
-| Travail | Un seul modèle par arbre, aucun changement de niveau à cacher | Quatre niveaux, faits par la commande |
-
-Nos niveaux étaient le choix de départ, et Nanite devait les remplacer s'il était plus rapide à image égale dans les trois vues. Mêmes arbres, même vent, mêmes ombres figées des deux côtés : il ne l'est pas.
+  3 pixels par vent ordinaire (27 %) ; aucun d'un pixel sans vent. L'outil « Vent » mis à zéro calme la forêt en moins de trois secondes : l'image bouge alors quatre fois moins que par vent ordinaire.
+  Même résultat avec les arbres Nanite : 266 morceaux sur 267 suivent la flèche par fort vent, aucun ne bouge sans vent. Les tests `Evolution.Environnement.VentDesPlantes` et `Evolution.Interface.Monde` tiennent la force, le sens, la douceur, la case lue et ce que reçoit la carte graphique.
 
 <a id="mesure-v1"></a>
 
 ### La mesure du 31/12/2026
 
-> **Proposé, à valider par le propriétaire.**
->
-> 1. **Garder nos quatre niveaux** : avec les mêmes arbres, Nanite n'est pas plus rapide. L'écart, de −0,05 à +0,11 ms dans les trois vues, ne dépasse pas le hasard.
-> 2. **Budget d'un arbre : 5 500 triangles de près, puis 1 000, 600 et 200.** Le sapin des maquettes (5 610) y entre ; leur chêne (9 832) est à alléger, ou demande Nanite, qui porte 10 600 triangles à 6,1 ms au plus dans
->    toutes les vues.
-
 ![À gauche la flore du jeu, à droite l'essai : forêt de près et à mi-hauteur, prairie à mi-hauteur, orbite](Univers/essai_arbres.jpg)
 
 Temps moyen par image, en millisecondes. Le repère est **6,94**. « Hasard » : le plus grand écart entre deux passages d'une même flore dans cette vue ; une différence plus petite ne veut rien dire.
+« Sans vent » et « Ombres mobiles » sont mesurés avec nos niveaux.
 
 | Vue | Flore du jeu | **Nos niveaux** | Nanite | Sans vent | Ombres mobiles | Hasard |
 |---|---|---|---|---|---|---|
@@ -707,15 +680,13 @@ Temps moyen par image, en millisecondes. Le repère est **6,94**. « Hasard » :
 | Forêt, la caméra avance | 4,95 | 5,62 | 5,78 | 5,76 | 5,81 | 0,86 |
 | Prairie, la caméra avance | 4,56 | 4,85 | 4,96 | 4,87 | 4,87 | 0,29 |
 
-- **Au loin, les vraies feuilles ne coûtent presque rien** : 0,15 ms au plus depuis l'orbite et à mi-hauteur. Il y a deux fois moins d'arbres, et leurs versions lointaines sont plus légères que les modèles actuels. De près, 0,3 ms ;
-  0,7 quand la caméra avance en forêt.
+- **À arbres égaux, Nanite et nos niveaux coûtent le même temps** : de −0,05 à +0,11 ms dans les trois vues, moins que le hasard.
 - **La prairie dense coûte 0,8 ms à mi-hauteur**, le plus gros poste de l'essai, et presque rien de près, où le tapis d'herbe existait déjà.
 - **Le vent coûte moins de 0,1 ms**, des ombres qui le suivent 0,2 au plus.
-- 95 % des images de l'essai passent aussi sous le repère, dans toutes les vues.
 
-**Le prix des triangles.** Mêmes arbres, avec plus de feuilles au premier niveau et des versions lointaines inchangées. Le nombre est celui d'un grand feuillu.
+**Le prix des triangles.** Mêmes arbres, avec plus de feuilles. Le nombre est celui d'un grand feuillu, de près.
 
-| Vue | Essai : 5 500 | 10 600 de près | 18 300 de près | Nanite, 5 500 | Nanite, 10 600 | Nanite, 18 300 |
+| Vue | Nos niveaux, 5 500 | Nos niveaux, 10 600 | Nos niveaux, 18 300 | Nanite, 5 500 | Nanite, 10 600 | Nanite, 18 300 |
 |---|---|---|---|---|---|---|
 | Orbite | 5,61 | 5,70 | 5,62 | 5,70 | 5,99 | 6,34 |
 | Forêt à mi-hauteur | 5,32 | 5,29 | 5,22 | 5,43 | 5,73 | 6,01 |
@@ -725,10 +696,10 @@ Temps moyen par image, en millisecondes. Le repère est **6,94**. « Hasard » :
 | Forêt, la caméra avance | 5,62 | 6,70 | 7,40 | 5,78 | 5,98 | 6,55 |
 | Prairie, la caméra avance | 4,85 | 4,97 | 4,99 | 4,96 | 4,96 | 4,90 |
 
-- **Avec nos niveaux, un arbre riche pèse de près, et de façon irrégulière** : à 10 600 triangles, la caméra avançant en forêt, un passage donne 6,0 ms et un autre 7,6. Passer à la version légère dès 15 m n'en rend qu'un tiers.
-- **Avec Nanite, il pèse surtout au loin**, mais reste régulier : 10 600 triangles y coûtent 0,4 ms de plus que l'essai depuis l'orbite et à mi-hauteur, et 6,0 ms à chaque passage en forêt.
-- **À l'œil, 5 500 et 10 600 triangles se ressemblent** : autant de feuilles visibles, seulement plus serrées.
-- **À mi-hauteur, ce sont les versions lointaines qui comptent** : deux à trois fois plus lourdes, elles y coûtent 0,9 ms.
+- **À 10 600 triangles, Nanite reste sous 6,1 ms partout**, et régulier : 5,9 à 6,0 ms à chaque passage en forêt, la caméra avançant. C'est 0,2 à 1,0 ms de plus que la flore du jeu.
+- **Alléger ne rapporte presque rien** : descendre à 5 500 triangles rend 0,3 ms au plus. Même 18 300 tiennent, à 6,6 ms au plus.
+- **Nos niveaux, eux, devenaient irréguliers** : à 10 600 triangles, un passage donnait 6,0 ms et un autre 7,6.
+- **À l'œil, 5 500 et 10 600 triangles se ressemblent** : les feuilles sont seulement plus serrées.
 
 **Comment c'est mesuré.** `Evolution.Performances.Arbres`, dans le jeu ([commande](../TESTS.md#ligne)), ordinateur libre, 1600 × 900, RTX 5070 Ti, 2 000 animaux, quatre secondes par vue après trois de mise en place. Dans
 chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de quatre passages, de deux pour les 18 300 triangles.
@@ -738,18 +709,20 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 - **Densité de fleurs** : jusqu'à 13 par mètre carré au plus vert, contre 10 au premier plan de l'image de la plaine (comptées dans `scene_close.py`).
 - **Limites** : ces temps comprennent ceux de l'éditeur, comme les autres mesures faites par les tests. Ni le paquet livré ni une carte graphique plus modeste n'ont été mesurés.
 
-**Regarder l'essai** : `evo.FloraSet Leafy` dans une partie, `evo.FloraSet` seul pour revenir. Même planète que la mesure : `evo.PlantGrowthScale 8`, `evo.NewGame 8919 free`, `evo.Skip 5`, puis une forêt, `evo.Podium 10 0.1 forest`.
+**Regarder l'essai** : `evo.FloraSet Nanite` dans une partie, `evo.FloraSet` seul pour revenir. Même planète que la mesure : `evo.PlantGrowthScale 8`, `evo.NewGame 8919 free`, `evo.Skip 5`, puis une forêt, `evo.Podium 10 0.1 forest`.
 [De quoi il est fait](FLORE.md#essai).
 
-### Ce qui reste pour les vrais arbres (lots V2 et V3)
+<a id="reste-arbres"></a>
 
-- **Avant de modeler**, mettre dans [`DA_BlenderModels`](PASSAGE.md#niveaux) (*Tree Levels*) les seuils de l'essai : 0,33, 0,13 et 0,07. Ceux d'aujourd'hui gardent chaque niveau 1,4 fois trop loin. Régler aussi les parts de
-  feuilles et de bois pour tenir le budget : le chêne provisoire compte 7 082, 1 600, 702 et 314 triangles.
-- **Le vent coupé au loin** : la commande donne une seule matière à un arbre ; ses deux derniers niveaux devront prendre `MI_FoliageStill`, comme dans l'essai (`Dress`, dans `EvoBlenderModels.cpp`).
-- **Si le propriétaire préfère Nanite**, un arbre n'a plus qu'une version : cocher Nanite et *Preserve Area* sur le modèle, comme les `_Nanite` de l'essai.
+### Ce qui reste pour les vrais arbres
+
+- **Avant de modeler (lot V1 bis)** : la commande des arbres ne sort plus que l'arbre complet, et l'import coche Nanite avec *Preserve Area*. S'en vont les niveaux d'`evo_tree.py`, `FEvoTreeLevel` et `TreeLevels`
+  (`EvoBlenderModels`) avec leurs contrôles, puis dans l'essai `BuildLevels`, `MI_FoliageStill`, les modèles à quatre niveaux et les flores `Leafy`, `LeafyStill` et `LeafyLive`. Les plaques d'herbe et de fleurs ont aussi deux
+  niveaux faits par le code : essayer Nanite.
 - **Les textures de Blender avec le vent** : [prévu, pas écrit](PASSAGE.md#arbre-texture).
-- **L'allure** : entre 50 et 95 m, les feuilles agrandies rendent la couronne un peu grossière ; et les feuilles tirent plus vers le jaune que la flore du jeu (`LeafBright` et `LeafWarm` dans `M_Foliage`).
-- Les arbres de Blender remplacent alors ces formes provisoires. La matière, le vent, les réglages et la mesure restent ; le calcul des formes disparaît. Les 84 modèles actuels du jeu viennent du même générateur : à garder.
+- **Les couleurs** : les feuilles tirent plus vers le jaune que la flore du jeu (`LeafBright` et `LeafWarm` dans `M_Foliage`).
+- **Au lot V3**, regarder ce que montre une carte graphique qui n'a pas Nanite : Unreal y affiche un modèle de secours, jamais vu ici.
+- Les arbres de Blender remplacent alors ces formes provisoires. La matière, le vent et la mesure restent ; le calcul des formes disparaît. Les 84 modèles actuels du jeu viennent du même générateur : à garder.
 
 ## 9. Reprendre ce travail
 
@@ -761,8 +734,9 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 |---|---|---|---|
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
-| [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : quatre niveaux de détail, vent de la simulation, ombres figées, Nanite à côté, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures, choix et budget proposés](#mesure-v1) : **le propriétaire les valide avant V2**. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
-| [ ] | V2 | **Modeler les arbres dans Blender**, dans ce budget. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
+| [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Éteint dans le jeu ; `evo.FloraSet Nanite` le montre | Oui |
+| [ ] | V1 bis | **Simplifier la commande des arbres et l'essai** : un seul modèle par arbre, Nanite coché, plus aucun niveau fait par nous ([ce qui s'en va](#reste-arbres)). Avant V2 | Oui |
+| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
@@ -815,5 +789,5 @@ ce qui a été vérifié et ce qui ne l'est pas. Commiter et pousser.
 - Un premier essai de peau sur des os a été écrit dans Unreal, puis retiré le 23/12/2026 : la peau relève des modèles de cette refonte. Il se retrouve dans le commit `07083bc` (branche `claude/charming-newton-tbynam`).
 - L'essai de pièces a donné trois erreurs à ne pas refaire : lire le nombre de pattes dans l'ancien module `Legs` (4) au lieu du graphe du corps (8) ; planter le pelage après coup, d'après la direction que donnent les os (il
   passe sous la peau étirée) ; se fier au seul contrôle des bords ouverts (un cratère n'en est pas un).
-- **La taille d'un arbre à l'écran est, pour Unreal, celle de la diagonale de sa boîte**, pas de sa hauteur : 3,5 m pour un arbre de 2,4 m, soit 0,33 de l'écran à 20 m, 0,13 à 50 m et 0,05 depuis l'orbite. Calculés sur la
-  hauteur, les premiers seuils gardaient chaque niveau 1,4 fois trop loin, et le volume peint ne servait presque jamais.
+- **La taille d'un modèle à l'écran est, pour Unreal, celle de la diagonale de sa boîte**, pas de sa hauteur : 3,5 m pour un arbre de 2,4 m, soit 0,33 de l'écran à 20 m et 0,13 à 50 m. À savoir pour les niveaux de détail des
+  animaux : calculés sur la hauteur, ceux des arbres servaient chacun 1,4 fois trop loin.

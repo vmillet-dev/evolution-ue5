@@ -184,8 +184,7 @@ Un seul modèle suffit, Unreal se charge du reste :
 - **Nanite** : il remplacerait les LOD pour les modèles pleins. Unreal 5.9 propose aussi un mode « Voxelize » qui
   garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
   gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
-- **Arbres à feuilles** : pas de réduction automatique (décision du 23/12/2026). Le générateur fait lui-même un modèle par distance, avec de vraies
-  feuilles et le vent de la simulation. Nanite est [mesuré à côté](UNIVERS.md#mesure-v1).
+- **Arbres à feuilles** de la refonte : Nanite, avec un seul modèle par arbre ([décidé le 31/12/2026, après mesure](UNIVERS.md#mesure-v1)).
 
 <a id="essai"></a>
 
@@ -196,9 +195,9 @@ Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit [ce qu'
 | Où | Rôle |
 |---|---|
 | `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Painted** y est coché : un modèle à feuilles sort en deux versions |
-| `Content/Foliage/SM_*` | Quatre niveaux : toutes les feuilles, puis de moins en moins, de plus en plus grandes, enfin un volume peint. `_Nanite` : toutes les feuilles, allégées par Nanite |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora` avec ces modèles, des arbres une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
-| `DA_FloraNanite`, `DA_FloraLeafyStill`, `DA_FloraLeafyLive` | La même avec Nanite, sans vent, et avec des ombres qui suivent le vent : pour comparer leur prix |
+| `Content/Foliage/SM_*` | `_Nanite` : toutes les feuilles, allégées par Nanite. Les autres ont quatre niveaux faits par le code : toutes les feuilles, puis de moins en moins, de plus en plus grandes, enfin un volume peint |
+| `Content/Foliage/DA_FloraNanite` | **La version retenue.** Une copie de `DA_Flora` avec les modèles `_Nanite`, des arbres une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
+| `DA_FloraLeafy`, `DA_FloraLeafyStill`, `DA_FloraLeafyLive` | La même avec nos quatre niveaux, puis sans vent, puis avec des ombres qui suivent le vent. Elles ont servi à la mesure, [à retirer](UNIVERS.md#reste-arbres) |
 | `Content/Foliage/M_Foliage`, `MI_FoliageStill`, `T_FoliagePaint` | Leur matière, la même sans vent pour les deux derniers niveaux, et leur seule texture, peinte par le code |
 | `Content/Foliage/MF_PlantWind`, `RT_PlantWind`, `MI_GrassWind`, `MI_VegetationWind` | Le [vent de la simulation](UNIVERS.md#vent) dans les matières |
 
@@ -209,7 +208,7 @@ Un type de flore a trois réglages de plus, sans effet dans le jeu d'aujourd'hui
 **Shadow Cache** (`Rigid` : l'ombre ne suit pas le vent). Un jeu de flore en a un : **Wind Map**.
 
 - `evo.FloraSet Leafy|Nanite|LeafyStill|LeafyLive` montre une version dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
-- `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraLeafy` dans ce dossier et
+- `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraNanite` dans ce dossier et
   changer ses réglages : la mesure la prend d'elle-même.
 
 ## 7. Vérifier

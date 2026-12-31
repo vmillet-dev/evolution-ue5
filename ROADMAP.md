@@ -4,8 +4,8 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1) : **le propriétaire doit valider le choix et le budget proposés** avant de
-modeler les arbres (V2). Prochain lot possible sans attendre : A1, mesurer les animaux.
+**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
+choisi **Nanite, à 10 000 triangles par arbre**. Prochains lots : V1 bis, retirer nos niveaux de détail des arbres, puis V2, les modeler ; et A1, mesurer les animaux.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
@@ -65,8 +65,8 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
 
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
-  plantes du joueur (V5). *V1 fait le 31/12/2026, éteint dans le jeu : [les mesures, le choix et le budget proposés](Docs/Art/UNIVERS.md#mesure-v1) attendent
-  la validation du propriétaire. `evo.FloraSet Leafy` montre l’essai dans une partie.*
+  plantes du joueur (V5). *V1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-v1), puis Nanite et 10 000 triangles par
+  arbre. Éteint dans le jeu, `evo.FloraSet Nanite` le montre. Avant V2, [simplifier la commande des arbres et l’essai](Docs/Art/UNIVERS.md#reste-arbres) (V1 bis).*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *En cours : 35 pièces provisoires à raccords communs, avec leurs mèches, faites dans Blender et importées dans Unreal ; 180 animaux au
   hasard sans une ouverture, de zéro à huit paires de membres. Rien dans le jeu, coût non mesuré.*
@@ -113,11 +113,11 @@ restent dans le guide du sujet concerné.
   Toute innovation a un effet, un coût et un signe visible. Préserver les capacités initiales des anciens corps.
 - **Présentation.** Planète-jouet colorée, animaux en 3D et [interface Verre](Docs/INTERFACE.md).
   Avant un geste, montrer les enjeux sans prédire le résultat. Échap suspend le jeu, Espace arrête le temps.
-- **Univers 3D** (23 au 27/12/2026). Des feuilles et des mèches pleines de près, des volumes peints de très loin. Animaux en « grandes mèches » : pelage sculpté
+- **Univers 3D** (23 au 31/12/2026). Des feuilles et des mèches pleines. Nanite allège les arbres au loin, 10 000 triangles au plus chacun : à temps égal, laisser faire le moteur. Animaux en « grandes mèches » : pelage sculpté
   comme les feuilles, corps adulte, regard doux, pupilles rondes, pigments naturels, motif de lignée sans effet sur la survie. L’étrange vient de l’évolution.
   Blender produit les modèles : des arbres entiers qu’Unreal sème, des pièces sans limite de nombre qu’il assemble en une seule peau. Aucune forme permise par les
   gènes n’est retirée. La nature s’enrichit autant que les animaux, dans chacun des huit biomes. Arbres environ une fois et demie plus grands, nuit lumineuse.
-  Aucun budget de triangles fixé d’avance : on mesure avant de modeler, et la règle est 144 images/s avec 2 000 animaux. [Détail](Docs/Art/UNIVERS.md).
+  Pour les animaux, aucun budget de triangles fixé d’avance : on mesure avant de modeler, et la règle est 144 images/s avec 2 000 animaux. [Détail](Docs/Art/UNIVERS.md).
 - **Technique.** Deux modules, `evolution` et `evolutionEditor`, organisés par dossiers. Le C++ garde le cœur et la logique, les outils d’Unreal font le reste.
   La simulation est indépendante de la caméra. Garder les cadences par système. Mesurer avant d’introduire
   des niveaux de détail. Préserver les [choix de fluidité et de rendu](Docs/PERFORMANCES.md).

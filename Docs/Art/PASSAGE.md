@@ -124,27 +124,27 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z.
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
 - **Un arbre de plus** : copier le fichier sous un autre nom, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom.
-- **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs, le vent et les niveaux de détail du jeu, et le dit si elle
+- **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs et le vent du jeu, et le dit si elle
   laisse des images de côté. Le relier aux deux est prévu, voir ci-dessous.
 
 <a id="arbre-texture"></a>
 
-### Garder ses textures avec le vent et les versions légères (prévu, pas encore écrit)
+### Garder ses textures avec le vent (prévu, pas encore écrit)
 
-La [mesure du lot V1](UNIVERS.md#mesure-v1) propose de garder nos propres niveaux de détail. L'arbre reste donc dans `arbres`, dont la commande fait déjà les niveaux et le vent, et il y reçoit en plus
-l'habillage des décors. Pour qui modèle, rien à faire de plus : une image branchée sur *Base Color* suffira, comme pour un décor.
+Avec [Nanite](UNIVERS.md#mesure-v1), un arbre n'a plus qu'un modèle : aucune version légère à habiller. Il reste dans `arbres`, dont la commande écrit ce que lit le vent, et y reçoit en plus l'habillage des décors.
+Pour qui modèle, rien à faire de plus : une image branchée sur *Base Color* suffira, comme pour un décor.
 
 | Où | Ce qu'il faudra écrire |
 |---|---|
-| `evo_tree.py` | Habiller le bois et la feuille comme deux décors : `evo_decor.py` sait déjà lire une matière et peindre celles qu'Unreal ne calcule pas. Garder les UV de Blender dans un premier jeu et ceux de `M_Foliage` (le long de la feuille, traits du volume peint) dans un second : `evo_fbx.py` en accepte déjà plusieurs. Donner la couleur moyenne de la feuille et celle du bois, pour le dernier niveau, qui n'a plus de feuilles |
-| `M_Foliage` | Une case à cocher : couleur, relief et rugosité viennent des images de l'arbre au lieu des couleurs du jeu. Le vent et le niveau lointain ne changent pas |
-| `EvoBlenderModels.cpp` | `Wear` fait déjà une instance de matière avec les images de Blender : lui donner `M_Foliage` pour un arbre au lieu de `M_Decor`, et une seconde instance sans vent (`Wind` décoché) pour les deux derniers niveaux |
+| `evo_tree.py` | Habiller le bois et la feuille comme deux décors : `evo_decor.py` sait déjà lire une matière et peindre celles qu'Unreal ne calcule pas. Garder les UV de Blender dans un premier jeu, et la place le long de la feuille, que lit le vent, dans un second : `evo_fbx.py` en accepte déjà plusieurs |
+| `M_Foliage` | Une case à cocher : couleur, relief et rugosité viennent des images de l'arbre au lieu des couleurs du jeu. Le vent ne change pas |
+| `EvoBlenderModels.cpp` | `Wear` fait déjà une instance de matière avec les images de Blender : lui donner `M_Foliage` pour un arbre au lieu de `M_Decor` |
 
-Une même petite image habille toutes les feuilles d'un arbre. Feuilles moins nombreuses et plus grandes au loin : elles gardent leurs UV, donc leur image. **Reste à décider au lot V3** : la teinte que le jeu donne aux
+Une même petite image habille toutes les feuilles d'un arbre. **Reste à décider au lot V3** : la teinte que le jeu donne aux
 feuilles (sécheresse, froid, variété) doit-elle encore jouer sur une image ? Proposition : oui, en la multipliant, pour qu'une saison ou une sécheresse se lise toujours.
 
-**Avec Nanite, passer simplement par le chemin des décors ne suffirait pas.** Ce chemin transmet la forme et les images, mais pas ce que la matière lit pour le vent et les teintes : la souplesse et le ton de chaque
-feuille, rangés dans les couleurs de sommets. Nanite n'éviterait que les trois niveaux légers, que la commande sait déjà faire. Le travail du tableau resterait le même.
+**Le chemin des décors ne suffit pas, même avec Nanite** : il transmet la forme et les images, mais pas ce que la matière lit pour le vent et les teintes, la souplesse et le ton de chaque feuille, rangés dans les
+couleurs de sommets.
 
 <a id="refus"></a>
 
@@ -187,8 +187,10 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 **Un décor n'en a pas au départ.** Dans Unreal, ouvrir le modèle et choisir un *LOD Group* (`LargeProp` par exemple), ou cocher Nanite : Unreal les fait, et les refait après chaque retouche. Ce choix se règle d'avance pour les
 prochains modèles dans `IP_Decor`.
 
-Pour les animaux et les arbres, on ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
-concernés sont refaits. **Ces réglages sont un point de départ.** Ceux des arbres prendront le [budget et les seuils proposés](UNIVERS.md#mesure-v1) une fois validés, ceux des animaux la mesure du lot A1.
+**Les arbres passent à Nanite** (décidé le 31/12/2026) : un seul modèle, qu'Unreal allège. La commande leur fait encore les quatre niveaux ci-dessous, [à retirer avant de modeler](UNIVERS.md#reste-arbres).
+
+Pour les animaux, et pour l'instant les arbres, on ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
+concernés sont refaits. **Ces réglages sont un point de départ** : la mesure du lot A1 fixera ceux des animaux.
 
 | Niveau | Pièce d'animal | Arbre |
 |---|---|---|
