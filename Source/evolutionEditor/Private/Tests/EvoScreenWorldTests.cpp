@@ -22,6 +22,7 @@
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationSubsystem.h"
+#include "TextureResource.h"
 #include "UI/EvoBannerWidget.h"
 #include "UI/EvoHerdSubsystem.h"
 #include "UI/EvoHUDWidget.h"

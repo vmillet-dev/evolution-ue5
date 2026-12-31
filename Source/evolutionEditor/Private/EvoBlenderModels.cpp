@@ -18,6 +18,7 @@
 #include "InterchangeManager.h"
 #include "InterchangePipelineBase.h"
 #include "InterchangeSourceData.h"
+#include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Misc/FileHelper.h"

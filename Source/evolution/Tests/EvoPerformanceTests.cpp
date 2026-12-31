@@ -8,6 +8,7 @@
 
 #include "Algo/MaxElement.h"
 #include "AssetCompilingManager.h"
+#include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "ChartCreation.h"
 #include "Core/EvoOptions.h"
