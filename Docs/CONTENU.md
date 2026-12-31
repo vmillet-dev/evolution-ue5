@@ -83,7 +83,7 @@ partie **Languages** :
 |---|---|
 | Ajouter un texte | L’écrire en anglais, compiler, puis **Gather Text**. Ouvrir chaque langue avec le premier bouton de sa ligne, onglet **Untranslated**, taper la traduction. **Compile Text**, puis **Export Text**. |
 | Corriger une traduction | Ouvrir la langue, trouver le texte avec **Search**, le corriger. **Compile Text**, puis **Export Text**. |
-| Ajouter une langue | **Add New Language**, puis **Gather Text** et **Export Text** : son `Game.po` contient tous les textes à traduire. Une fois rempli, **Import Text** et **Compile Text**. Le menu Options la propose alors de lui-même. L’ajouter à **Project Settings > Packaging > Advanced > Languages to Package**, et vérifier que **Internationalization Support** la couvre. |
+| Ajouter une langue | **Add New Language**, puis **Gather Text** et **Export Text** : son `Game.po` contient tous les textes à traduire. Une fois rempli, **Import Text** et **Compile Text**. Le menu Options la propose alors de lui-même. L’ajouter à **Project Settings > Packaging > Advanced > Languages to Package**, et vérifier que **Internationalization Support** la couvre, sinon le jeu livré ne sait pas la nommer. |
 
 **F2** ouvre une traduction, Entrée l’enregistre. **Import Text** et **Export Text** demandent un dossier : garder celui qui est proposé,
 `Content/Localization/Game`. Un autre resterait écrit dans les réglages, que `Localize.ps1` lit aussi.
