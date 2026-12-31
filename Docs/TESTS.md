@@ -32,7 +32,7 @@ qu’un test y a touché.
 |---|---|---|
 | `Evolution.Rapide` | Calculs, mots, données du jeu, chartes, dépendances au moteur | secondes |
 | `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
-| `Evolution.Environnement` | Champs, chaleur, effets du milieu | secondes |
+| `Evolution.Environnement` | Champs, chaleur, effets du milieu, vent senti par les plantes | secondes |
 | `Evolution.Creatures` | Gestes, poses, démarches, passages d’une chose à l’autre et d’un milieu à l’autre sans à-coup | secondes |
 | `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
 | `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
@@ -52,6 +52,7 @@ qu’un test y a touché.
 | Un Widget Blueprint, ses rangées, sa classe | `Interface.Gabarits` (secondes), puis `Interface.MiseEnPage` |
 | Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps`, `Interface.Animaux` |
 | La commande des modèles, le gabarit, `M_CreatureHide`, `M_Decor` | `Modeles` |
+| Une plante, sa matière, le vent des feuilles | `Environnement.VentDesPlantes` et `Interface.Monde`, puis `Performances.Arbres` |
 
 Les tests longs n’apparaissent que si le menu des filtres est sur **All Tests** ou **Stress Tests** : les 30 parties témoins
 (`Evolution.Regression.Parties`, 2 min), l’écologie et les barrières (`Evolution.Simulation`, 40 s), les [expériences](#experiences).

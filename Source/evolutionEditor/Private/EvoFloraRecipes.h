@@ -164,10 +164,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
 	TObjectPtr<UMaterialInterface> StillMaterial;
 
-	/** Painted models: size on screen (diameter of the model, share of the view) under which the leaves give way to fewer ones, then to fewer still, then to the
-	 *  painted volume, reduced to PaintedReduction of its triangles. A tree of the game fills 0.13 at mid altitude, 0.036 from orbit. */
+	/** Painted models: size on screen under which the leaves give way to fewer ones, then to fewer still, then to the painted volume, reduced to PaintedReduction
+	 *  of its triangles. Unreal reads the diagonal of the box of the model, not its height: a tree of the game (2.4 m high, 3.5 m across the corners) fills 0.33 at
+	 *  20 m, 0.13 at 50 m, 0.07 at 95 m. */
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
-	FVector LevelScreens = FVector(0.24, 0.095, 0.036);
+	FVector LevelScreens = FVector(0.33, 0.13, 0.07);
 
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted", ClampMin = "0.05", ClampMax = "1"))
 	float PaintedReduction = 0.5f;

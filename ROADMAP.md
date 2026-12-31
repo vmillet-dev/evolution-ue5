@@ -4,7 +4,8 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Prochains lots : V1, mesurer les arbres, et A1, mesurer les animaux. Ils peuvent avancer en même temps.
+**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1) : **le propriétaire doit valider le choix et le budget proposés** avant de
+modeler les arbres (V2). Prochain lot possible sans attendre : A1, mesurer les animaux.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
@@ -64,7 +65,8 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
 
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
-  plantes du joueur (V5). *En cours : l’essai qui servira à mesurer est dans `Content/Foliage`, à adapter au lot V1 avant de conclure.*
+  plantes du joueur (V5). *V1 fait le 31/12/2026, éteint dans le jeu : [les mesures, le choix et le budget proposés](Docs/Art/UNIVERS.md#mesure-v1) attendent
+  la validation du propriétaire. `evo.FloraSet Leafy` montre l’essai dans une partie.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *En cours : 35 pièces provisoires à raccords communs, avec leurs mèches, faites dans Blender et importées dans Unreal ; 180 animaux au
   hasard sans une ouverture, de zéro à huit paires de membres. Rien dans le jeu, coût non mesuré.*

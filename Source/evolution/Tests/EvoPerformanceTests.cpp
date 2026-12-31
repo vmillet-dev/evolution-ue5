@@ -501,19 +501,26 @@ bool FEvoFoliageCostTest::RunTest(const FString&)
 		{ { TEXT("Foret de pres x1"), 0.1f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Wood }, { { TEXT("Prairie a mi-hauteur x1"), 0.3f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Meadow },
 		{ { TEXT("Prairie de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Meadow },
 		{ { TEXT("Foret en mouvement x1"), 0.2f, 0.f, 0.f, EEvoTimeSpeed::Normal, 12.f }, EEvoSubject::Wood }, { { TEXT("Prairie en mouvement x1"), 0.1f, 0.f, 0.f, EEvoTimeSpeed::Normal, 6.f }, EEvoSubject::Meadow } };
-	TArray<FEvoShot> Shots;
-	for (int32 I = -1; I <= Sets.Num(); ++I)
+	struct FFlora { FString Name; TStrongObjectPtr<UEvoFloraSet> Set; };
+	TArray<FFlora> Floras = { { TEXT("Jeu"), {} } };
+	for (const FAssetData& One : Sets)
 	{
-		const bool bTrial = Sets.IsValidIndex(I);
-		const FString Name = bTrial ? Sets[I].AssetName.ToString().RightChop(FString(TEXT("DA_Flora")).Len()) : I < 0 ? TEXT("Jeu") : TEXT("Jeu encore");
-		const TStrongObjectPtr<UEvoFloraSet> Flora(bTrial ? Cast<UEvoFloraSet>(Sets[I].GetAsset()) : nullptr);
-		if (bTrial && !TestNotNull(FString::Printf(TEXT("La flore %s"), *Name), Flora.Get())) { return false; }
-		for (const FPlace& Place : Places)
+		const FFlora& Flora = Floras.Add_GetRef({ One.AssetName.ToString().RightChop(FString(TEXT("DA_Flora")).Len()), TStrongObjectPtr<UEvoFloraSet>(Cast<UEvoFloraSet>(One.GetAsset())) });
+		if (!TestNotNull(FString::Printf(TEXT("La flore %s"), *Flora.Name), Flora.Set.Get())) { return false; }
+	}
+	// View by view, all of them in each, there and back: two that are compared are only seconds apart, before the herds have gone elsewhere, and none always comes
+	// first. How far apart the two passages of the same one are tells the noise.
+	TArray<FEvoShot> Shots;
+	for (const FPlace& Place : Places)
+	{
+		for (int32 I = 0; I < 2 * Floras.Num(); ++I)
 		{
-			Shots.Add({ FString::Printf(TEXT("%s - %s"), *Name, Place.View.Name), Place.View, [Flora](const AEvoPlanet& Planet)
+			const bool bBack = I >= Floras.Num();
+			const FFlora& Flora = Floras[bBack ? 2 * Floras.Num() - 1 - I : I];
+			Shots.Add({ FString::Printf(TEXT("%s%s - %s"), *Flora.Name, bBack ? TEXT(" encore") : TEXT(""), Place.View.Name), Place.View, [Set = Flora.Set](const AEvoPlanet& Planet)
 			{
 				UEvoVegetationComponent& Plants = *Planet.GetVegetation();
-				Plants.SetFlora(Flora ? Flora.Get() : CastChecked<UEvoVegetationComponent>(Plants.GetArchetype())->Flora.Get());
+				Plants.SetFlora(Set ? Set.Get() : CastChecked<UEvoVegetationComponent>(Plants.GetArchetype())->Flora.Get());
 			}, Place.Subject, true });
 		}
 	}

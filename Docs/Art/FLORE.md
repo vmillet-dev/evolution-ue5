@@ -70,7 +70,7 @@ Les maillages réécrits restent à enregistrer, comme toute modification dans l
 | Kelp | — (tiges ondulées, lanières, flotteurs) | Kelp ×3 |
 | Coral | Default (corne de cerf), Brain (dôme à sillons), Wide (table) | Coral ×3 |
 | Spray | — (bouffées d'écume, animées par `M_Spray`) | SprayPuff ×3 |
-| MeadowPatch, FlowerPatch | — (plaques d'herbe et de fleurs pour la mi-hauteur) | Seulement dans l'essai des [arbres à feuilles](#essai) |
+| MeadowPatch, FlowerPatch | Plaques d'herbe ; nappes de fleurs ouvertes (Default) ou en épis (Spike) | Seulement dans l'essai des [arbres à feuilles](#essai) |
 
 Les plantes à nourriture montrent un stock de la simulation : la partie mangée (R = 1) prend la couleur du type,
 pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles environ, car elles sont nombreuses.
@@ -185,27 +185,32 @@ Un seul modèle suffit, Unreal se charge du reste :
   garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
   gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
 - **Arbres à feuilles** : pas de réduction automatique (décision du 23/12/2026). Le générateur fait lui-même un modèle par distance, avec de vraies
-  feuilles et un vent léger qui suivra celui de la simulation. Nanite est mesuré à côté.
+  feuilles et le vent de la simulation. Nanite est [mesuré à côté](UNIVERS.md#mesure-v1).
 
 <a id="essai"></a>
 
 ## 6. L'essai des arbres à feuilles
 
-Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit ce qu'il doit devenir et comment le lire. La flore du jeu n'en dépend pas.
+Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit [ce qu'il a mesuré](UNIVERS.md#mesure-v1). La flore du jeu n'en dépend pas.
 
 | Où | Rôle |
 |---|---|
-| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Painted** y est coché : chaque modèle sort en trois versions |
-| `Content/Foliage/SM_*` | De près, des feuilles pleines ; plus loin, moins de feuilles, plus grandes ; très loin, un volume peint. `_Painted` : le volume peint seul. `_Nanite` : toutes les feuilles, allégées par Nanite |
-| `Content/Foliage/DA_FloraLeafy`, `DA_FloraPainted`, `DA_FloraNanite` | Trois copies de `DA_Flora`, une par version, avec des arbres une fois et demie plus grands et deux fois moins nombreux, et des plaques d'herbe et de fleurs |
-| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | Leur matière et sa seule texture, peinte par le code |
+| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Painted** y est coché : un modèle à feuilles sort en deux versions |
+| `Content/Foliage/SM_*` | Quatre niveaux : toutes les feuilles, puis de moins en moins, de plus en plus grandes, enfin un volume peint. `_Nanite` : toutes les feuilles, allégées par Nanite |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora` avec ces modèles, des arbres une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
+| `DA_FloraNanite`, `DA_FloraLeafyStill`, `DA_FloraLeafyLive` | La même avec Nanite, sans vent, et avec des ombres qui suivent le vent : pour comparer leur prix |
+| `Content/Foliage/M_Foliage`, `MI_FoliageStill`, `T_FoliagePaint` | Leur matière, la même sans vent pour les deux derniers niveaux, et leur seule texture, peinte par le code |
+| `Content/Foliage/MF_PlantWind`, `RT_PlantWind`, `MI_GrassWind`, `MI_VegetationWind` | Le [vent de la simulation](UNIVERS.md#vent) dans les matières |
 
 Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**, **Sharp Leaves** (aiguilles à deux triangles), et pour
-toute la série **Level Screens** (taille à l'écran où chaque niveau prend le relais) et **Painted Reduction**. Un type de flore a deux réglages de plus, à zéro dans
-le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente) et **Wind Distance** (immobile au-delà).
+toute la série **Level Screens** (taille à l'écran où chaque niveau prend le relais), **Painted Reduction**, **Material** et **Still Material**.
 
-- `evo.FloraSet Leafy|Painted|Nanite` montre une version dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
-- `Evolution.Performances.Arbres` mesure les quatre dans la même partie ([mesurer](../PERFORMANCES.md#mesurer)).
+Un type de flore a trois réglages de plus, sans effet dans le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente, jamais sur la plage ni sur la roche raide), **Wind Distance** (immobile au-delà) et
+**Shadow Cache** (`Rigid` : l'ombre ne suit pas le vent). Un jeu de flore en a un : **Wind Map**.
+
+- `evo.FloraSet Leafy|Nanite|LeafyStill|LeafyLive` montre une version dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
+- `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraLeafy` dans ce dossier et
+  changer ses réglages : la mesure la prend d'elle-même.
 
 ## 7. Vérifier
 

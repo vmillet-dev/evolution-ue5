@@ -107,6 +107,9 @@ Chaque travail a son fichier dans `Creatures`, et se lit seul :
 `FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords. Créer les instances via `UEvoInstancedMeshComponent::Make`.
 Répartir les envois périodiques au GPU sur plusieurs images et n’envoyer que les changements. Rien de tout cela ne modifie la partie.
 
+`UEvoVegetationComponent` sème les plantes d’un `UEvoFloraSet`, `UEvoGroundCoverComponent` le tapis près de la caméra. `FEvoPlantWind` porte le vent de chaque
+case jusqu’à leurs matières ([comment](Art/UNIVERS.md#vent)), seulement si le jeu de flore le demande.
+
 <a id="planetes"></a>
 
 ## Parties, planètes et voyages
