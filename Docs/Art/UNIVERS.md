@@ -592,6 +592,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main |
 | Arbres | **Des arbres entiers**, plusieurs par essence, avec de **vraies feuilles**. **Nanite les allège au loin** (31/12/2026) : un seul modèle par arbre et aucun niveau de détail fait par nous, car c'est au moteur de s'en charger. À temps égal, le plus simple à maintenir l'emporte (section 8) |
 | Nature | **Aussi riche que les animaux, dans chacun des huit biomes** : arbres, herbes, fleurs, pierres, fonds marins, plantes à manger (section 5) |
+| Premier arbre | **Le chêne est validé** (31/12/2026), sur des images du jeu. Les autres arbres suivent son allure ([section 8](#premier-arbre)) |
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux |
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
@@ -618,11 +619,11 @@ Décision du 26/12/2026 : des arbres complets, et non des morceaux à assembler.
 
 <a id="premier-arbre"></a>
 
-### Le premier arbre : un chêne, à valider
+### Le premier arbre : un chêne, validé
 
 ![En haut le chêne des maquettes et le nouveau, dans Blender ; au milieu la forêt des maquettes et celle du jeu ; en bas le nouveau chêne dans le jeu, de près et à mi-hauteur](Univers/chene.jpg)
 
-`chene.blend`, fait le 31/12/2026 : 9 996 triangles, dont 1 449 feuilles de six triangles et 1 172 triangles de bois. Regardé dans le vrai jeu à la place de `BroadTree`, dans une copie de `DA_FloraLeafy` qui n'est pas gardée.
+`chene.blend`, fait et **validé par le propriétaire le 31/12/2026** : c'est le modèle à suivre pour les autres arbres. 9 996 triangles, dont 1 449 feuilles de six triangles et 1 172 triangles de bois. Regardé dans le vrai jeu à la place de `BroadTree`, dans une copie de `DA_FloraLeafy` qui n'est pas gardée.
 
 **Ce qui sert aux arbres suivants :**
 
@@ -749,7 +750,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
-| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : un premier arbre, [le chêne](#premier-arbre), à valider par le propriétaire.* Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
+| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : un premier arbre, [le chêne](#premier-arbre), validé par le propriétaire le 31/12/2026.* Restent les autres, 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
