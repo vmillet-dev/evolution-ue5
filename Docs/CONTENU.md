@@ -76,17 +76,21 @@ Les textes s’écrivent en anglais : avec `LOCTEXT` ou `NSLOCTEXT` dans le code
 exemple `EvoAnimal,ItsMother`, et chaque langue traduit cette clé : un même mot anglais peut donc se traduire de deux façons.
 Tant qu’une traduction manque, le jeu montre l’anglais.
 
-Tout se fait dans l’éditeur, avec **Tools > Localization Dashboard**, cible **Game** :
+Tout se fait dans l’éditeur, avec **Tools > Localization Dashboard**. La cible **Game** s’ouvre à droite, ses langues et ses boutons sont en bas,
+partie **Languages** :
 
 | Je veux… | Procédure |
 |---|---|
-| Ajouter un texte | L’écrire en anglais, compiler, puis **Gather**. Ouvrir chaque langue, onglet **Untranslated**, taper la traduction, enregistrer. **Compile**, puis **Export**. |
-| Corriger une traduction | Ouvrir la langue, trouver le texte, le corriger, enregistrer. **Compile**, puis **Export**. |
-| Ajouter une langue | L’ajouter aux langues de la cible, puis **Gather** et **Export** : son `Game.po` contient tous les textes à traduire. Une fois rempli, **Import** et **Compile**. Le menu Options la propose alors de lui-même. L’ajouter à **Project Settings > Packaging > Localizations to Package**, et vérifier que **Internationalization Support** la couvre. |
+| Ajouter un texte | L’écrire en anglais, compiler, puis **Gather Text**. Ouvrir chaque langue avec le premier bouton de sa ligne, onglet **Untranslated**, taper la traduction. **Compile Text**, puis **Export Text**. |
+| Corriger une traduction | Ouvrir la langue, trouver le texte avec **Search**, le corriger. **Compile Text**, puis **Export Text**. |
+| Ajouter une langue | **Add New Language**, puis **Gather Text** et **Export Text** : son `Game.po` contient tous les textes à traduire. Une fois rempli, **Import Text** et **Compile Text**. Le menu Options la propose alors de lui-même. L’ajouter à **Project Settings > Packaging > Advanced > Languages to Package**, et vérifier que **Internationalization Support** la couvre. |
+
+**F2** ouvre une traduction, Entrée l’enregistre. **Import Text** et **Export Text** demandent un dossier : garder celui qui est proposé,
+`Content/Localization/Game`. Un autre resterait écrit dans les réglages, que `Localize.ps1` lit aussi.
 
 `Content/Localization/Game/<langue>/Game.po` est la référence : un fichier texte, que l’on peut aussi remplir à la main ou confier à un
-traducteur, puis ramener avec **Import** et **Compile**. **Export** y écrit ce qui a été tapé dans l’éditeur. Sans lui, l’import suivant
-remettrait l’ancienne traduction.
+traducteur, puis ramener avec **Import Text** et **Compile Text**. **Export Text** y écrit ce qui a été tapé dans l’éditeur. Sans lui,
+l’import suivant remettrait l’ancienne traduction.
 
 `.\Tools\Localize.ps1` enchaîne les quatre boutons avec les mêmes réglages : `Config/Localization/Game_*.ini`, que le Dashboard réécrit à chaque
 clic et qui ne se modifient pas à la main. Il nomme les textes sans traduction et ceux qui ont quitté le jeu. Il s’arrête avant d’écraser une

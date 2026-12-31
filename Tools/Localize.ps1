@@ -1,4 +1,4 @@
-# Presses the four buttons of Tools > Localization Dashboard one after the other: Gather, Import, Compile, Export. Then says what is left to translate.
+# Presses four buttons of Tools > Localization Dashboard one after the other: Gather Text, Import Text, Compile Text, Export Text. Then says what is left to translate.
 # The settings are those of the dashboard (Config/Localization/Game_*.ini, which it writes again at each click): change its target, never these files.
 # Import gives the dashboard what the .po files say. A correction typed there and not exported would be lost: the command stops first, and shows it.
 # Exit code: 0 everything is translated, 1 some texts are not, 2 stopped or failed.
@@ -50,7 +50,7 @@ if (-not (Test-Path $EvoEditorCmd)) { exit 2 }
 $languages = @(Get-Setting "Gather" "CulturesToGenerate" | Sort-Object)
 foreach ($step in $steps) {
 	if ("$languages" -ne "$(Get-Setting $step "CulturesToGenerate" | Sort-Object)") {
-		"Game_$step.ini does not have the languages of Game_Gather.ini ($languages): press $step once in the dashboard, then run this again."
+		"Game_$step.ini does not have the languages of Game_Gather.ini ($languages): press $step Text once in the dashboard, then run this again."
 		exit 2
 	}
 }
@@ -86,9 +86,9 @@ foreach ($language in $foreign) {
 	"${language}: typed in the dashboard and not exported."
 	$differ
 	if ($onlyInPo) {
-		"  The .po also has translations of its own ($onlyInPo), which Export would lose: write these lines in the .po instead, then run this again."
+		"  The .po also has translations of its own ($onlyInPo), which Export Text would lose: write these lines in the .po instead, then run this again."
 	} else {
-		"  Press Export in the dashboard to keep them, or Import to go back to the .po, then run this again."
+		"  Press Export Text in the dashboard to keep them, or Import Text to go back to the .po, then run this again."
 	}
 }
 if ($stopped) { exit 2 }
