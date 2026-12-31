@@ -7,6 +7,7 @@
 #include "Algo/MaxElement.h"
 #include "Core/EvoOptions.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Game/EvoPlayerController.h"
 #include "Materials/Material.h"
@@ -18,6 +19,7 @@
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoVegetationComponent.h"
 #include "Simulation/EvoHexGrid.h"
+#include "Simulation/EvoRegions.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSnapshot.h"
 #include "Simulation/EvoSimulationSubsystem.h"
@@ -292,6 +294,91 @@ void FEvoScreenWorldSpec::Define()
 		TestGreaterThan(TEXT("Modèles d'arbres"), Seen.Trees, 10);
 		TestEqual(TEXT("Modèles d'arbres que le vent fait bouger à toute distance"), Seen.Restless, 0);
 		TestEqual(TEXT("Modèles d'arbres que Nanite n'allège pas"), Seen.Whole, 0);
+	});
+
+	It(TEXT("Un fruit pend au bout d'une feuille d'un arbre de sa case, un saule ne pousse qu'au bord d'un lac, et la caméra ne traverse aucun arbre"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.InGame([]()
+		{
+			// Woods on every land, shores included.
+			UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			TArray<int32> Every;
+			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { Every.Add(Cell); }
+			Sim.GrowTrees(Every, {}, 1.f);
+			FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetVegetation()->SetFlora(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
+		});
+		S.Wait(3.);
+		struct FSeen { int32 Fruit = 0, Loose = 0, Left = 0, Willows = 0, Dry = 0, Trees = 0, Through = 0; };
+		auto Look = []()
+		{
+			FSeen Out;
+			const FVector Eye = FEvoScreen::GetPlayer()->PlayerCameraManager->GetCameraLocation();
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+			const FEvoRegions Waters = FEvoRegions::Find(Sim.GetGrid(), [&Sim](int32 Cell) { return Sim.GetAltitudes()[Cell] < 0.f; });
+			TMultiMap<int32, FVector> Places, Tops;
+			TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(&Planet);
+			for (const UEvoInstancedMeshComponent* Mesh : Meshes)
+			{
+				const UStaticMesh* Model = Mesh->GetStaticMesh();
+				const FString Name = GetNameSafe(Model);
+				const bool bTree = Model && Model->GetPathName().StartsWith(TEXT("/Game/Meshes/Trees/")), bFruit = Name.StartsWith(TEXT("SM_Fruit"));
+				if (!bTree && !bFruit) { continue; }
+				for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
+				{
+					const FTransform Place(Mesh->PerInstanceSMData[Index].Transform);
+					if (Place.GetScale3D().IsNearlyZero()) { continue; }
+					const int32 Cell = int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
+					if (bFruit) { Tops.Add(Cell, Place.TransformPosition(FVector(0., 0., 100.))); continue; }
+					++Out.Trees;
+					const FBox Box = Model->GetBoundingBox();
+					Out.Through += FVector::Dist(Eye, Place.TransformPosition(FVector(Box.GetCenter().X, Box.GetCenter().Y, 0.6 * Box.Max.Z))) < 0.5 * Box.GetSize().X * Place.GetScale3D().X;
+					for (const UStaticMeshSocket* Socket : Model->Sockets) { if (Socket->SocketName.GetPlainNameString() == TEXT("Fruit")) { Places.Add(Cell, Place.TransformPosition(Socket->RelativeLocation)); } }
+					if (!Name.StartsWith(TEXT("SM_Willow"))) { continue; }
+					++Out.Willows;
+					Out.Dry += !Sim.GetGrid().GetNeighbors(Cell).ContainsByPredicate([&](int32 Near) { const int32 Size = Waters.GetSizeAround(Near); return Size > 0 && Size <= Planet.GetVegetation()->Flora->LargestLake; });
+				}
+			}
+			for (const TPair<int32, FVector>& Top : Tops)
+			{
+				double Nearest = UE_BIG_NUMBER;
+				for (auto Place = Places.CreateConstKeyIterator(Top.Key); Place; ++Place) { Nearest = FMath::Min(Nearest, FVector::Dist(Place.Value(), Top.Value)); }
+				++Out.Fruit;
+				Out.Loose += Nearest > 2.;
+				// Beside the camera, where trees step aside.
+				Out.Left += Nearest > 2. && FVector::Dist(Eye, Top.Value) < 600.;
+			}
+			return Out;
+		};
+		const FSeen Seen = S.InGame(Look);
+		AddInfo(FString::Printf(TEXT("%d fruits, %d saules"), Seen.Fruit, Seen.Willows));
+		TestGreaterThan(TEXT("Fruits dessinés"), Seen.Fruit, 100);
+		// Where only dead wood stands, there is no leaf to hang from.
+		TestLessThan(TEXT("Part des fruits qui ne tiennent à aucune feuille"), float(Seen.Loose) / FMath::Max(Seen.Fruit, 1), 0.02f);
+		TestGreaterThan(TEXT("Saules dessinés"), Seen.Willows, 10);
+		TestEqual(TEXT("Saules loin d'un lac"), Seen.Dry, 0);
+
+		// Then among the crowns, in several woods: a tree that steps aside takes its fruit with it.
+		FSeen Low;
+		for (int32 Stop = 0; Stop < 6; ++Stop)
+		{
+			S.InGame([Stop]()
+			{
+				const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+				TArray<int32> Woods;
+				for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { if (Sim.GetTreeCover()[Cell] > 0.7f) { Woods.Add(Cell); } }
+				if (!Woods.IsEmpty()) { FEvoScreen::LookAt(Woods[Woods.Num() * Stop / 6], 0.07f); }
+			});
+			S.Wait(1.);
+			const FSeen Here = S.InGame(Look);
+			Low.Trees += Here.Trees;
+			Low.Through += Here.Through;
+			Low.Left += Here.Left;
+		}
+		TestGreaterThan(TEXT("Arbres dessinés, sur six arrêts"), Low.Trees, 12000);
+		TestEqual(TEXT("Arbres où se trouve la caméra"), Low.Through, 0);
+		TestEqual(TEXT("Fruits restés en l'air près de la caméra, sans leur arbre"), Low.Left, 0);
 	});
 
 	It(TEXT("Regarder ne change rien : de loin, de près, à la suite d'un animal, sous les cartes, en photographiant, la partie finit comme sans écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

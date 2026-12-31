@@ -6,12 +6,15 @@
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Planet/EvoCellParticlesComponent.h"
+#include "Simulation/EvoRegions.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoBiomeSet.h"
 #include "Ecology/EvoFoodResource.h"
 #include "Planet/EvoInstancedMeshComponent.h"
 #include "Async/ParallelFor.h"
 #include "Planet/EvoOrbitCameraPawn.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -172,6 +175,7 @@ void UEvoVegetationComponent::BuildSlots()
 	TypeMeshes.Reset();
 	Types.Reset();
 	Meshes.Reset();
+	LakesVersion = INDEX_NONE;
 	Types.SetNum(Flora->Types.Num());
 	for (TArray<int32>& Candidates : LayerTypes)
 	{
@@ -220,7 +224,17 @@ void UEvoVegetationComponent::BuildSlots()
 			}
 			Ism->ShadowCacheInvalidationBehavior = Type.ShadowCache;
 			Ism->RegisterComponent();
-			Meshes.AddDefaulted_GetRef().Ism = Ism;
+			FMeshRuntime& Made = Meshes.AddDefaulted_GetRef();
+			Made.Ism = Ism;
+			const FBox Box = Model->GetBoundingBox();
+			Made.Heart = FVector(Box.GetCenter().X, Box.GetCenter().Y, 0.6 * Box.Max.Z);
+			Made.Reach = 0.5 * FMath::Max(Box.GetSize().X, Box.GetSize().Y);
+			for (const UStaticMeshSocket* Socket : Model->Sockets)
+			{
+				const FString Use = Socket ? Socket->SocketName.GetPlainNameString() : FString();
+				if (Use == TEXT("Perch")) { Made.Perch = Socket->RelativeLocation; }
+				else if (Use == TEXT("Fruit")) { Made.Fruit.Add(Socket->RelativeLocation); }
+			}
 			TypeMeshes.Add(Ism);
 		}
 		// Types with slots of their own never compete for the shared slots of their layer.
@@ -296,11 +310,24 @@ void UEvoVegetationComponent::BuildSlots()
 	ChunkStarts.Add(Slots.Num());
 }
 
-bool UEvoVegetationComponent::IsEligible(const FEvoFloraType& Type, uint8 Biome, float Temperature, float Altitude) const
+void UEvoVegetationComponent::FindLakesides()
+{
+	const UEvoSimulation& Simulation = *GetPlanet()->GetSimulation();
+	const FEvoHexGrid& Grid = Simulation.GetGrid();
+	const FEvoRegions Waters = FEvoRegions::Find(Grid, [&Simulation](int32 Cell) { return Simulation.GetAltitudes()[Cell] < 0.f; });
+	Lakesides.Init(false, Grid.Num());
+	for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
+	{
+		// The sea is a region of water too, far larger.
+		for (const int32 Near : Grid.GetNeighbors(Cell)) { if (const int32 Size = Waters.GetSizeAround(Near); Size > 0 && Size <= Flora->LargestLake) { Lakesides[Cell] = true; } }
+	}
+}
+
+bool UEvoVegetationComponent::IsEligible(const FEvoFloraType& Type, int32 Cell, uint8 Biome, float Temperature, float Altitude) const
 {
 	const bool bWater = Altitude < 0.f;
 	const bool bAquatic = Type.Layer == EEvoFloraLayer::Aquatic || Type.Anchor == EEvoFloraAnchor::WaterSurface;
-	return bAquatic == bWater && Biome < EvoBiomeCount && Type.BiomeWeights[Biome] > 0.f
+	return bAquatic == bWater && Biome < EvoBiomeCount && Type.BiomeWeights[Biome] > 0.f && (!Type.bLakeside || Lakesides[Cell])
 		&& Temperature >= Type.TemperatureRange.X && Temperature <= Type.TemperatureRange.Y
 		&& (Type.Layer != EEvoFloraLayer::Aquatic || (Altitude >= Type.DepthRange.X && Altitude <= Type.DepthRange.Y));
 }
@@ -317,7 +344,7 @@ int32 UEvoVegetationComponent::ChooseType(const FSlot& Slot, uint8 Biome, float 
 		const FEvoFloraType& Type = Flora->Types[Candidates[K]];
 		float W = 0.f;
 		const bool bAquatic = Type.Layer == EEvoFloraLayer::Aquatic;
-		if (bAquatic == bWater && Biome < EvoBiomeCount
+		if (bAquatic == bWater && Biome < EvoBiomeCount && (!Type.bLakeside || Lakesides[Slot.Cell])
 			&& Temperature >= Type.TemperatureRange.X && Temperature <= Type.TemperatureRange.Y
 			&& (!bAquatic || (Altitude >= Type.DepthRange.X && Altitude <= Type.DepthRange.Y)))
 		{
@@ -351,20 +378,19 @@ bool UEvoVegetationComponent::FindNearestCrown(int32 Cell, const FVector& Positi
 
 bool UEvoVegetationComponent::FindNearestTree(int32 Cell, const FVector& Position, FVector& OutCrown, FVector& OutBase) const
 {
-	if (!Crowns.IsValidIndex(Cell) || Crowns[Cell].IsEmpty())
+	if (!Woods.IsValidIndex(Cell) || Woods[Cell].IsEmpty())
 	{
 		return false;
 	}
 	double Best = UE_BIG_NUMBER;
-	for (int32 Index = 0; Index < Crowns[Cell].Num(); ++Index)
+	for (const FTree& Tree : Woods[Cell])
 	{
-		const FVector& Crown = Crowns[Cell][Index];
-		const double Distance = FVector::DistSquared(Crown, Position);
+		const double Distance = FVector::DistSquared(Tree.Crown, Position);
 		if (Distance < Best)
 		{
 			Best = Distance;
-			OutCrown = Crown;
-			OutBase = CrownBases.IsValidIndex(Cell) && CrownBases[Cell].IsValidIndex(Index) ? CrownBases[Cell][Index] : Crown;
+			OutCrown = Tree.Crown;
+			OutBase = Tree.Base;
 		}
 	}
 	return true;
@@ -385,6 +411,11 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 	const float MaxB = Simulation->GetMaxBiomass();
 	const float Spacing = Planet->GetCellSpacing();
 	const int32 SurfaceVersion = Planet->GetSurfaceVersion();
+	if (LakesVersion != SurfaceVersion)
+	{
+		LakesVersion = SurfaceVersion;
+		FindLakesides();
+	}
 	const float Margin = ShoreMargin * Spacing;
 	const float BeachRadius = Planet->GetWaterRadius() + Flora->GroundCoverBeachHeight * Planet->PlanetRadius * Planet->ReliefHeight;
 
@@ -430,18 +461,24 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 	const float ClearRadius = ClearViewRadius * Spacing + (bCloseUp ? Wide : 0.f), Beside = bCloseUp && !bInTree ? 0.f : 0.22f * Spacing;
 	// What touches it hides it too, wherever it stands around it.
 	const float Touching = bCloseUp && !bInTree ? 0.9f * Wide + 0.5f * ClearViewRadius * Spacing : 0.f;
-	auto BlocksView = [&](const FVector& Point)
+	// Flying low, the camera goes through the crowns of tall trees. Following an animal, they hide it from further away.
+	const bool bThrough = Flora->ClearAroundCamera > 0.f && Controller && Controller->PlayerCameraManager;
+	const FVector Eye = bThrough ? Planet->GetActorTransform().InverseTransformPosition(Controller->PlayerCameraManager->GetCameraLocation()) : FVector::ZeroVector;
+	// Point, Reach: the middle of a plant, and how wide it is.
+	auto BlocksView = [&](const FVector& Point, double Reach)
 	{
+		if (bThrough && FVector::DistSquared(Point, Eye) < FMath::Square(Flora->ClearAroundCamera + Reach)) { return true; }
+		if (!bClearView) { return false; }
 		if (FVector::DistSquared(Point, ClearTo) < FMath::Square(Touching)) { return true; }
+		const double Clear = bThrough ? FMath::Max<double>(ClearRadius, 0.6 * ClearRadius + Reach) : ClearRadius;
 		const FVector Segment = ClearTo - ClearFrom;
 		const float T = FMath::Clamp(((Point - ClearFrom) | Segment) / FMath::Max(Segment.SizeSquared(), 1.f), 0.f, 1.f);
-		return T < 0.98f && FVector::DistSquared(Point, ClearFrom + Segment * T) < FMath::Square(ClearRadius)
+		return T < 0.98f && FVector::DistSquared(Point, ClearFrom + Segment * T) < FMath::Square(Clear)
 			&& FVector::DistSquared(Point, ClearTo) >= FMath::Square(Beside);
 	};
 
 	const float Step = GrowthSpeed * DeltaTime;
-	Crowns.SetNum(Grid.Num());
-	CrownBases.SetNum(Grid.Num());
+	Woods.SetNum(Grid.Num());
 	TArray<bool, TInlineAllocator<64>> TypeActive;
 	TypeActive.SetNum(Types.Num());
 	for (int32 T = 0; T < Types.Num(); ++T)
@@ -465,8 +502,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 	const int32 LastCell = Slots[ChunkStarts[Chunk + 1] - 1].Cell;
 	for (int32 Cell = Slots[ChunkStarts[Chunk]].Cell; Cell <= LastCell; ++Cell)
 	{
-		Crowns[Cell].Reset();
-		CrownBases[Cell].Reset();
+		Woods[Cell].Reset();
 		for (const FShownFood& Shown : ShownFoods)
 		{
 			const int32 F = Shown.Index;
@@ -493,7 +529,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		float DesiredGrowth = 1.f;
 		if (Slot.FixedType != INDEX_NONE)
 		{
-			Desired = IsEligible(Flora->Types[Slot.FixedType], Biomes[Cell], Temperature, Altitude) ? Slot.FixedType : INDEX_NONE;
+			Desired = IsEligible(Flora->Types[Slot.FixedType], Cell, Biomes[Cell], Temperature, Altitude) ? Slot.FixedType : INDEX_NONE;
 		}
 		else
 		{
@@ -534,7 +570,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 				bFollows = true;
 				Growth = UEvoCellParticlesComponent::ReadSignal(*Simulation, Type.Signal, INDEX_NONE, Cell);
 			}
-			if (Type.Anchor == EEvoFloraAnchor::TreeCrown && Crowns[Cell].IsEmpty())
+			if (Type.Anchor == EEvoFloraAnchor::TreeCrown && Woods[Cell].IsEmpty())
 			{
 				Growth = 0.f;
 			}
@@ -579,6 +615,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		}
 		FVector Position = Dir * Slot.GroundRadius;
 		float Sink = Type.Sink;
+		bool bHangs = false;
 		if (Type.Anchor == EEvoFloraAnchor::Ground)
 		{
 			// Smooth shores: land plants stay out of the water, water plants under it.
@@ -598,17 +635,33 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		}
 		else if (Type.Anchor == EEvoFloraAnchor::TreeCrown)
 		{
-			if (Crowns[Cell].IsEmpty())
+			const auto& Wood = Woods[Cell];
+			if (Wood.IsEmpty())
 			{
 				continue;
 			}
-			const FVector& Crown = Crowns[Cell][FMath::Min(FMath::FloorToInt(Slot.Pick * Crowns[Cell].Num()), Crowns[Cell].Num() - 1)];
-			const FVector CrownUp = Crown.GetSafeNormal();
-			const FVector Side = FVector::CrossProduct(CrownUp, FMath::Abs(CrownUp.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
-			const FVector Front = FVector::CrossProduct(CrownUp, Side);
-			const float Spread = Type.AnchorSpread * Spacing;
-			Position = Crown + (Side * Slot.Tilt.X + Front * Slot.Tilt.Y) * Spread - CrownUp * (0.35f * Spread * (1.f - Slot.Tilt.SizeSquared() * 0.5f));
-			Sink = 0.f;
+			int32 Pick = FMath::Min(FMath::FloorToInt(Slot.Pick * Wood.Num()), Wood.Num() - 1);
+			// Dead wood has no place for fruit: the next tree has.
+			for (int32 Tried = 0; Tried < Wood.Num() && Meshes[Wood[Pick].Mesh].Fruit.IsEmpty(); ++Tried) { Pick = (Pick + 1) % Wood.Num(); }
+			if (const TArray<FVector>& Places = Meshes[Wood[Pick].Mesh].Fruit; !Places.IsEmpty())
+			{
+				if (Wood[Pick].bAside)
+				{
+					continue;
+				}
+				Position = Wood[Pick].Place.TransformPosition(Places[FMath::Min(FMath::FloorToInt(Slot.WidthPick * Places.Num()), Places.Num() - 1)]);
+				bHangs = true;
+			}
+			else
+			{
+				const FVector& Crown = Wood[Pick].Crown;
+				const FVector CrownUp = Crown.GetSafeNormal();
+				const FVector Side = FVector::CrossProduct(CrownUp, FMath::Abs(CrownUp.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
+				const FVector Front = FVector::CrossProduct(CrownUp, Side);
+				const float Spread = Type.AnchorSpread * Spacing;
+				Position = Crown + (Side * Slot.Tilt.X + Front * Slot.Tilt.Y) * Spread - CrownUp * (0.35f * Spread * (1.f - Slot.Tilt.SizeSquared() * 0.5f));
+				Sink = 0.f;
+			}
 		}
 		const FVector Up = Position.GetSafeNormal();
 		FVector Stand = Up;
@@ -643,18 +696,21 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		const FTypeRuntime& Runtime = Types[Slot.Type];
 		const int32 MeshIndex = Runtime.FirstMesh + FMath::Min(FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), Runtime.NumMeshes - 1);
 
-		const FVector Base = Position - Up * (Height * Sink + 1.f);
+		// What hangs is held by its top, from the end of a leaf, however it leans.
+		const FVector Base = bHangs ? Position - Rotation.GetUpVector() * Height : Position - Up * (Height * Sink + 1.f);
+		const FTransform Place(Rotation, Base, FVector(Scale * Width, Scale * Width, Scale));
+		const FMeshRuntime& Model = Meshes[MeshIndex];
+		const bool bAside = (bClearView || bThrough) && (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) || Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Understory) || Type.Anchor == EEvoFloraAnchor::TreeCrown)
+			&& BlocksView(Place.TransformPosition(Model.Heart), Model.Reach * Scale * Width);
 		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
 		{
-			Crowns[Cell].Add(Base + Rotation.GetUpVector() * (Height * 0.89f));
-			CrownBases[Cell].Add(Base);
+			Woods[Cell].Add({ Model.Perch ? Place.TransformPosition(*Model.Perch) : Base + Rotation.GetUpVector() * (Height * 0.89f), Base, Place, MeshIndex, bAside });
 		}
-		if (bClearView && (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) || Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Understory) || Type.Anchor == EEvoFloraAnchor::TreeCrown)
-			&& BlocksView(Base + Up * (Height * 0.6f)))
+		if (bAside)
 		{
 			continue;
 		}
-		Out.Instances[MeshIndex].Emplace(FTransform(Rotation, Base, FVector(Scale * Width, Scale * Width, Scale)).ToMatrixWithScale());
+		Out.Instances[MeshIndex].Emplace(Place.ToMatrixWithScale());
 
 		FLinearColor Color;
 		const float Variation = 0.9f + 0.2f * FMath::Frac(Slot.Yaw * 3.7f);

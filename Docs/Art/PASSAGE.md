@@ -159,6 +159,8 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
 - **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, rentré de
   3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas. La [scène d'essai](#scene) montre l'arbre avec lui.
+- **La commande dit au jeu où pendent les fruits et où se perche un animal** : huit places au bout des feuilles, sur le pourtour de la couronne, et une près de son sommet. Ce sont des *sockets* du modèle, `Fruit_1` à `Fruit_8` et `Perch`,
+  recalculés à chaque passage. Rien à faire dans Blender. Un arbre mort n'a que `Perch`.
 - **Une belle couronne** : [ce que le chêne a appris](UNIVERS.md#premier-arbre), puis [ce que les autres essences ont appris](UNIVERS.md#essences).
 - **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
 - **Un arbre de plus de la même essence** : dans son fichier, copier l'arbre et ses points (Maj+D), le poser à côté, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom. **Sa hauteur compte** : un arbre modelé plus haut que le premier dépasse aussi les autres dans le jeu, qui varie ensuite la taille de chacun.

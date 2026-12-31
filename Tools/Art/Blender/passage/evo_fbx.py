@@ -127,21 +127,30 @@ def put_right(path, levels, note):
 
 
 def write(path, name, levels, bones=None, material=None, note=""):
-    """One model: its levels of detail, nearest first, and its bones. levels: see `mesh`, with which and w (bones and weights of each vertex). note: what else the
+    """One model: its levels of detail, nearest first, and its bones. levels: see `mesh`, with which and w (bones and weights of each vertex), and places (its sockets). note: what else the
     asset depends on. It is written in the file: when it changes, the file does, and Unreal imports the model again."""
     scene = bpy.context.scene
     scene.unit_settings.system, scene.unit_settings.scale_length = "METRIC", 1 / CM
     material = material or bpy.data.materials.new("Default")
     made, rig = [], skeleton(bones) if bones else None
-    group = bpy.data.objects.new(name, None)
-    group["fbx_type"] = "LodGroup"
-    scene.collection.objects.link(group)
-    made.append(group)
-    for k, level in enumerate(levels):
-        o = bpy.data.objects.new(f"{name}_LOD{k}", mesh(f"{name}_LOD{k}", level, material))
+    # Unreal does not see the sockets of a mesh that stands in a group of levels.
+    alone = len(levels) == 1 and "places" in levels[0]
+    names = [name] if alone else [f"{name}_LOD{k}" for k in range(len(levels))]
+    group = None if alone else bpy.data.objects.new(name, None)
+    if group:
+        group["fbx_type"] = "LodGroup"
+        scene.collection.objects.link(group)
+        made.append(group)
+    for key, level in zip(names, levels):
+        o = bpy.data.objects.new(key, mesh(key, level, material))
         scene.collection.objects.link(o)
         o.parent = group
         made.append(o)
+        for key, place in level.get("places", {}).items():  # Unreal makes a socket of what hangs from a mesh under such a name
+            e = bpy.data.objects.new("SOCKET_" + key, None)
+            scene.collection.objects.link(e)
+            e.parent, e.location = o, Vector(place) * CM
+            made.append(e)
         if rig:
             for b, key in enumerate(bones[0]):
                 g = o.vertex_groups.new(name=key)
@@ -162,7 +171,7 @@ def write(path, name, levels, bones=None, material=None, note=""):
         axis_forward="Y", axis_up="Z", primary_bone_axis="X", secondary_bone_axis="-Y", apply_scale_options="FBX_SCALE_NONE", add_leaf_bones=False,
         mesh_smooth_type="FACE", use_tspace=False, colors_type="LINEAR", path_mode="STRIP",
     )  # fmt: skip
-    put_right(path, {f"{name}_LOD{k}": (level["n"], level["tan"]) for k, level in enumerate(levels)}, note)
+    put_right(path, {key: (level["n"], level["tan"]) for key, level in zip(names, levels)}, note)
     for o in made:
         data = o.data
         bpy.data.objects.remove(o)

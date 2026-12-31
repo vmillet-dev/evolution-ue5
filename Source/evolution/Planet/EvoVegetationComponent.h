@@ -111,6 +111,23 @@ private:
 	{
 		TWeakObjectPtr<UInstancedStaticMeshComponent> Ism;
 		int32 Drawn = 0;
+		/** Sockets of a tree: where an animal that climbs it stands (Perch), and where its fruit hangs (Fruit_1, Fruit_2...). Tools/Art/Blender/passage/evo_tree.py. */
+		TOptional<FVector> Perch;
+		TArray<FVector> Fruit;
+		/** Middle of its crown, more or less, and how wide it is around it. */
+		FVector Heart = FVector::ZeroVector;
+		double Reach = 0.;
+	};
+
+	/** A tree drawn in a cell, in planet space. */
+	struct FTree
+	{
+		/** Where an animal stands in it, and its foot. */
+		FVector Crown, Base;
+		FTransform Place;
+		int32 Mesh = INDEX_NONE;
+		/** Not drawn: it stands before what the camera looks at. */
+		bool bAside = false;
 	};
 
 	struct FTypeRuntime
@@ -130,7 +147,8 @@ private:
 	void UpdateSlots(int32 FirstRange, int32 LastRange);
 	void WriteMeshes(int32 FirstMesh, int32 LastMesh);
 	int32 ChooseType(const FSlot& Slot, uint8 Biome, float Temperature, float Altitude) const;
-	bool IsEligible(const FEvoFloraType& Type, uint8 Biome, float Temperature, float Altitude) const;
+	bool IsEligible(const FEvoFloraType& Type, int32 Cell, uint8 Biome, float Temperature, float Altitude) const;
+	void FindLakesides();
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UInstancedStaticMeshComponent>> TypeMeshes;
@@ -140,9 +158,11 @@ private:
 	/** Candidate types per layer. */
 	TArray<int32> LayerTypes[static_cast<int32>(EEvoFloraLayer::Count)];
 	TArray<FSlot> Slots;
-	TArray<TArray<FVector, TInlineAllocator<4>>> Crowns;
-	/** Foot of the trunk of each crown (same order). */
-	TArray<TArray<FVector, TInlineAllocator<4>>> CrownBases;
+	/** Trees of each cell. */
+	TArray<TArray<FTree, TInlineAllocator<4>>> Woods;
+	/** Cells beside a lake, for the relief of that version. */
+	TBitArray<> Lakesides;
+	int32 LakesVersion = INDEX_NONE;
 	FEvoPlantWind Wind;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	float Timer = 0.f;

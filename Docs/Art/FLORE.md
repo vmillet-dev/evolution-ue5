@@ -195,15 +195,19 @@ Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit [ce qu'
 | Où | Rôle |
 |---|---|
 | `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
-| `Content/Foliage/SM_*` | Un seul modèle par arbre, 10 000 triangles au plus, comme les vrais arbres à venir. Un volume caché ferme la couronne sous les feuilles |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora` avec ces modèles, des arbres une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
+| `Content/Foliage/SM_*` | Buissons, plaques d'herbe et de fleurs. Les arbres provisoires (`SM_Tree*`) ne servent plus : ils partiront quand les vrais seront dans le jeu |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora` avec les [vrais arbres](UNIVERS.md#semer), une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
 | `Content/Foliage/M_Foliage`, `T_FoliagePaint` | Leur matière, et sa seule texture, peinte par le code |
 | `Content/Foliage/MF_PlantWind`, `RT_PlantWind`, `MI_GrassWind`, `MI_VegetationWind` | Le [vent de la simulation](UNIVERS.md#vent) dans les matières |
 
 Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**, **Sharp Leaves** (aiguilles à deux triangles).
 
-Un type de flore a trois réglages de plus, sans effet dans le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente, jamais sur la plage ni sur la roche raide), **Wind Distance** (immobile au-delà) et
-**Shadow Cache** (`Rigid` : l'ombre ne suit pas le vent). Un jeu de flore en a un : **Wind Map**.
+Un type de flore a quatre réglages de plus, sans effet dans le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente, jamais sur la plage ni sur la roche raide), **Lakeside** (seulement au bord d'un lac), **Wind Distance** (immobile
+au-delà) et **Shadow Cache** (`Rigid` : l'ombre ne suit pas le vent). Un jeu de flore en a trois : **Wind Map**, **Largest Lake** et **Clear Around Camera**
+(les arbres que la caméra traverse ne sont pas dessinés).
+
+Ce qui s'accroche à une couronne (**Anchor** = `TreeCrown`, les fruits) pend aux *sockets* `Fruit_1`, `Fruit_2`... du modèle de l'arbre, et un animal s'y perche sur `Perch`. Un arbre qui n'en a pas, comme ceux du jeu d'aujourd'hui, garde un cercle
+autour du sommet de sa couronne (**Anchor Spread**).
 
 - `evo.FloraSet Leafy` montre l'essai dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
 - `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraLeafy` dans ce dossier et

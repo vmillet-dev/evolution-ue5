@@ -22,6 +22,7 @@ WOODS = {"ecorce": 0.0, "ecorce claire": 0.5, "bois mort": 0.42, "tige": 1.0}  #
 TILE = 0.4  # the painted texture covers this share of the height of a tree
 MOSS = 0.17  # up to this share of its height, moss grows on the bark (M_Foliage)
 FREE = "libre"  # in the name of the points of the leaves that hang free
+FRUITS, PERCH = 8, 0.1  # places where fruit hangs, and how deep in the crown an animal stands, in heights of the tree
 VOLUME, SINK = 130, 0.03  # triangles of the hidden volume, and how deep under the leaves it is, in heights of the tree: any less, and it shows between them
 
 
@@ -39,6 +40,18 @@ def arrays(o):
     out = coordinates(m), t.reshape(-1, 3), n.reshape(-1, 3).astype(float), slot
     e.to_mesh_clear()
     return out
+
+
+def hull(p):
+    """The planes around these points: a normal that looks outwards and a point for each."""
+    b = bmesh.new()
+    for x in p.tolist():
+        b.verts.new(x)
+    bmesh.ops.convex_hull(b, input=b.verts)
+    n = np.array([f.normal[:] for f in b.faces])
+    d = np.array([f.verts[0].co[:] for f in b.faces])
+    b.free()
+    return n * np.sign(((d - p.mean(0)) * n).sum(1))[:, None], d
 
 
 def crown(p, sink, triangles):
@@ -61,14 +74,7 @@ def crown(p, sink, triangles):
         q = p if i < 0 else p[mine == i]
         if len(q) < 4:
             continue
-        b = bmesh.new()
-        for x in q.tolist():
-            b.verts.new(x)
-        bmesh.ops.convex_hull(b, input=b.verts)
-        n = np.array([f.normal[:] for f in b.faces])
-        d = np.array([f.verts[0].co[:] for f in b.faces])
-        b.free()
-        n = n * np.sign(((d - q.mean(0)) * n).sum(1))[:, None]
+        n, d = hull(q)
         own = (grid @ n.T - (d * n).sum(1)).max(1) + (6 * step if i < 0 else 0)
         h = np.maximum(melt - np.abs(field - own), 0) / melt
         field = np.minimum(field, own) - h**3 * melt / 6
@@ -148,7 +154,28 @@ class Tree:
         made = {key: np.concatenate([p[key] for p in parts]) for key in ("v", "n", "tan", "uv", "color")}
         made["t"] = np.concatenate([p["t"] + s for p, s in zip(parts, np.cumsum([0] + [len(p["v"]) for p in parts]))])
         made["leaves"] = [len(self.leaves), sum(self.free)]
+        made["places"] = self.places()
         return made
+
+    def places(self):
+        """What the game hangs or stands in the tree, as sockets of the model: Perch, near the top of the crown, for an animal that climbs, and Fruit_1, Fruit_2..."""
+        H, bare = self.height, not len(self.leaves)
+        palm = not bare and all(self.free)  # everything is at the heart of its crown, where its fronds start
+        tips = self.wood[0] if bare else self.leaves[:, :3, 3] + (0 if palm else self.leaves[:, :3, 0] * self.leaf[0][:, 0].max())
+        high = tips[tips[:, 2].argmax()]
+        near = tips[(np.linalg.norm(tips[:, :2] - high[:2], axis=1) < 0.2 * H) & (tips[:, 2] > high[2] - 0.15 * H)]
+        out = {"Perch": [*near[:, :2].mean(0), high[2] - (0 if palm else PERCH * H)]}
+        if bare:
+            return out  # dead wood bears none
+        # From the ends of the outermost leaves, on the sides of the crown, far from each other, and a little out of the leaves that would hide it.
+        n, d = hull(tips)
+        far = tips @ n.T - (d * n).sum(1)
+        away = n[far.argmax(1)]
+        low, high = np.quantile(tips[:, 2], (0.3, 0.9))
+        side = (far.max(1) > -0.06 * H) & (away[:, 2] < 0.6) & (tips[:, 2] > low) & (tips[:, 2] < high)
+        p = (tips + 0.02 * H * away)[side] if side.sum() >= FRUITS and not palm else tips
+        out.update({f"Fruit_{k + 1}": x.tolist() for k, x in enumerate(p[spread(p)[:FRUITS]])})
+        return out
 
     def open(self, p, n):
         """How open to the sky these places are, 0..1: rays sent out against the crown and the ground."""

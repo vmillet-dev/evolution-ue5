@@ -6,7 +6,7 @@ utilisent pas encore tous pour décider.
 
 **En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
 choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. V3 est en cours : la [scène d’essai](Docs/Art/PASSAGE.md#scene) est faite,
-reste à mettre ces arbres dans le jeu. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+et ces arbres sont [semés dans l’essai](Docs/Art/UNIVERS.md#semer), en attente de l’accord du propriétaire pour le jeu. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
 une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
@@ -69,7 +69,7 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
   plantes du joueur (V5). *V1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-v1), puis Nanite et 10 000 triangles par
   arbre. Éteint dans le jeu, `evo.FloraSet Leafy` le montre. V2 fait et validé le 31/12/2026 : [quatre arbres par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne en plus. V3 en cours : la [scène d’essai](Docs/Art/PASSAGE.md#scene) est faite le
-  31/12/2026, elle s’ouvre seule sur le modèle que l’on vient de mettre à jour. Reste à semer les vrais arbres, d’abord dans l’essai, puis dans le jeu après l’accord du propriétaire.*
+  31/12/2026, elle s’ouvre seule sur le modèle que l’on vient de mettre à jour. Les vrais arbres sont [semés dans l’essai](Docs/Art/UNIVERS.md#semer) et mesurés. Le propriétaire doit les voir avant qu’ils remplacent ceux du jeu.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
   au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une

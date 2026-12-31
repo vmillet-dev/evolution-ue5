@@ -7,6 +7,7 @@
 
 #include "Animation/AnimRuntimeTransformProviderData.h"
 #include "Animation/Skeleton.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedSkinnedMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -22,6 +23,7 @@
 #include "Editor.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureCube.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -897,6 +899,51 @@ void FEvoModelSpec::Define()
 		}
 		TestTrue(TEXT("Des branches sont regardées"), Bare + Mossy > 100);
 		TestEqual(TEXT("Coins de branches couverts de mousse"), Mossy, 0);
+	});
+
+	It(TEXT("Chaque arbre dit où pendent ses fruits, au bout de ses feuilles, et où se perche un animal, dans sa couronne"), [this]()
+	{
+		TArray<FAssetData> Assets;
+		IAssetRegistry::GetChecked().GetAssetsByPath(TEXT("/Game/Meshes/Trees"), Assets);
+		int32 Trees = 0, Bearing = 0;
+		for (const FAssetData& Asset : Assets)
+		{
+			const UStaticMesh* Tree = Cast<UStaticMesh>(Asset.GetAsset());
+			const FMeshDescription* Shape = Tree ? Tree->GetMeshDescription(0) : nullptr;
+			if (!TestNotNull(Asset.AssetName.ToString(), Shape)) { continue; }
+			++Trees;
+			const FStaticMeshConstAttributes Attributes(*Shape);
+			const double High = Tree->GetBoundingBox().Max.Z;
+			// How far a place is from the nearest corner of a leaf, or of the wood of a dead tree.
+			auto FindGap = [&](const FVector& Place, bool bLeaves)
+			{
+				double Out = UE_BIG_NUMBER;
+				for (const FVertexInstanceID Corner : Shape->VertexInstances().GetElementIDs())
+				{
+					const FVector4f Color = Attributes.GetVertexInstanceColors()[Corner];
+					if (!bLeaves || (Color.X > 0.5f && Color.Z > 0.001f)) { Out = FMath::Min(Out, FVector::DistSquared(Place, FVector(Attributes.GetVertexPositions()[Shape->GetVertexInstanceVertex(Corner)]))); }
+				}
+				return FMath::Sqrt(Out) / High;
+			};
+			int32 Fruit = 0;
+			const UStaticMeshSocket* Perch = nullptr;
+			for (const UStaticMeshSocket* Socket : Tree->Sockets)
+			{
+				const FString Use = Socket->SocketName.GetPlainNameString();
+				if (Use == TEXT("Perch")) { Perch = Socket; }
+				if (Use != TEXT("Fruit")) { continue; }
+				++Fruit;
+				const double Gap = FindGap(Socket->RelativeLocation, true);
+				TestTrue(FString::Printf(TEXT("%s : %s est à %.0f %% de sa hauteur de la feuille la plus proche"), *Tree->GetName(), *Socket->SocketName.ToString(), 100. * Gap), Gap < 0.05);
+			}
+			Bearing += Fruit > 0;
+			TestTrue(FString::Printf(TEXT("%s : %d places pour ses fruits"), *Tree->GetName(), Fruit), Fruit == (Tree->GetName().StartsWith(TEXT("SM_DeadTree")) ? 0 : 8));
+			if (!TestNotNull(Tree->GetName() + TEXT(" : son perchoir"), Perch)) { continue; }
+			const double Gap = FindGap(Perch->RelativeLocation, false);
+			TestTrue(FString::Printf(TEXT("%s : on s'y perche à %.0f %% de sa hauteur, à %.0f %% de l'arbre"), *Tree->GetName(), 100. * Perch->RelativeLocation.Z / High, 100. * Gap),
+				Perch->RelativeLocation.Z > 0.75 * High && Perch->RelativeLocation.Z < High && Gap < 0.12);
+		}
+		TestTrue(FString::Printf(TEXT("%d arbres regardés, %d portent des fruits"), Trees, Bearing), Trees > 30 && Bearing > 25);
 	});
 
 	It(TEXT("Rien ne ferme la vue entre les feuilles libres d'un arbre : ni le rideau d'un saule, ni les palmes d'un palmier"), [this]()

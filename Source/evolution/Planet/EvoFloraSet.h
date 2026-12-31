@@ -48,7 +48,7 @@ enum class EEvoFloraAnchor : uint8
 	Ground			UMETA(DisplayName = "Ground (terrain or seabed)"),
 	/** Floating on the sea surface (water cells only). */
 	WaterSurface	UMETA(DisplayName = "Water surface"),
-	/** Around the crowns of the trees drawn in the cell (nothing where no tree stands). */
+	/** Around the crowns of the trees drawn in the cell (nothing where no tree stands): from the sockets Fruit_1, Fruit_2... of their models, where they have some. */
 	TreeCrown		UMETA(DisplayName = "Tree crowns")
 };
 
@@ -115,6 +115,10 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	FVector2D TemperatureRange = FVector2D(-100.f, 100.f);
 
+	/** Only grows on the shores of a lake: fresh water, enclosed in a land (LargestLake). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	bool bLakeside = false;
+
 	/** Underwater types: altitude range below sea level (e.g. -0.2 to -0.01 for shallow seas). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	FVector2D DepthRange = FVector2D(-0.25f, -0.005f);
@@ -139,7 +143,7 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	EEvoFloraAnchor Anchor = EEvoFloraAnchor::Ground;
 
-	/** Distance from the crown centre (TreeCrown anchor), relative to the cell spacing. */
+	/** Distance from the crown centre (TreeCrown anchor), relative to the cell spacing. Only for trees whose models have no socket for it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "Anchor == EEvoFloraAnchor::TreeCrown"))
 	float AnchorSpread = 0.05f;
 
@@ -423,6 +427,15 @@ public:
 	/** Slots per cell for each layer (canopy, understory, ground, rocks, aquatic, remains). */
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (ArraySizeEnum = "/Script/evolution.EEvoFloraLayer", ClampMin = "0", ClampMax = "32"))
 	int32 SlotsPerLayer[6];
+
+	/** Cells of the largest stretch of water that is a lake, and not the sea (FEvoFloraType::bLakeside). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (ClampMin = "0"))
+	int32 LargestLake = 60;
+
+	/** A camera that flies through a wood does not see the trees whose crown is closer to it than this, and those that hide an animal it follows step aside further when
+	 *  they are wide (world units, 0: neither). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (ClampMin = "0"))
+	float ClearAroundCamera = 0.f;
 
 	/** Where the wind of the simulation is written for the materials, a point per cell (FEvoPlantWind). None: the plants sway by themselves. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
