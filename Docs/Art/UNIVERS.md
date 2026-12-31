@@ -878,7 +878,7 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 - **Le rose du cerisier** vient de la flore, pas de Blender. Essayé et beau : un type à lui, `Tint` = `Fixed`, `FixedColor` = (0,86, 0,40, 0,56), et une instance de `M_Foliage` accordée au rose, `LeafShade` = (0,50, 0,20, 0,42), `LeafBright` = (1,16, 1,55,
   1,35), `LeafWarm` = (0,05, 0,05, 0,06). Sans elle, ses creux virent au bleu, car l'ombre de la matière est réglée pour du vert.
 - **Les fruits** se posent autour des couronnes (`Anchor` = `TreeCrown`), à un écart pensé pour des arbres ronds : ils flottent à côté d'un sapin élancé. À revoir avec les nouvelles couronnes.
-- **Le bouleau 4 a un creux dans sa couronne** : d'un seul côté, on y voit le tronc et le volume caché. Vu après la validation du propriétaire : lui demander avant de le fermer, avec quelques feuilles libres.
+- **Le bouleau 4 a un creux dans sa couronne** : d'un seul côté, on y voit le volume caché. Vu après la validation du propriétaire : lui demander avant de le fermer, avec quelques feuilles libres.
 - **Au lot V3**, regarder ce que montre une carte graphique qui n'a pas Nanite : Unreal y affiche un modèle de secours, jamais vu ici.
 - Les arbres de Blender remplacent alors ces formes provisoires. La matière, le vent et la mesure restent ; le calcul des formes disparaît. Les 84 modèles actuels du jeu viennent du même générateur : à garder.
 
