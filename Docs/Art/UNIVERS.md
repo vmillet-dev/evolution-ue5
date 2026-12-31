@@ -730,13 +730,16 @@ Le premier donne la hauteur ordinaire, et **l'un des quatre dépasse** : un long
 | Bouleau 2 | 9 330 | ×1,3 | Un seul fût haut et fin, nu sur la moitié de sa hauteur, une couronne en fuseau |
 | Bouleau 3 | 9 966 | ×1 | Trois fûts en bouquet, trois cimes à trois hauteurs |
 | Bouleau 4 | 9 746 | ×1 | Penché, très pleureur : de longs rameaux jusqu'à mi-hauteur |
+| Arbre parasol 2 | 9 958 | ×1,35 | Un long fût, un petit plateau à mi-hauteur, un grand au-dessus de tout |
+| Arbre parasol 3 | 9 800 | ×1 | Couché par le vent, la couronne file d'un seul côté |
+| Arbre parasol 4 | 9 960 | ×1 | Fourchu dès le bas, un plateau par fût, à deux hauteurs |
 
 **Ce qu'ils ont appris** :
 
 - **Le volume caché d'un sapin se tient dans la partie droite du fût.** Il est bombé partout : entre deux cimes ou le long d'une cime couchée, il coupe en ligne droite et se voit. Là-haut, des feuilles libres suffisent.
 - **Un arbre clairsemé garde un petit volume caché dans sa partie la plus serrée.** Si toutes ses feuilles sont libres, la commande le prend pour une grande couronne pleine, et ses étages du bas sortent presque noirs.
 - **Un volume caché trop mince disparaît, et la commande s'arrête** (« division by zero » dans `models.log`). Il lui faut des feuilles à plus de 5 % de la hauteur autour du tronc.
-- **Plusieurs couronnes doivent se toucher.** Entre trois cimes trop écartées, le volume caché se voit. Rapprochées, elles gardent leurs trois hauteurs et ferment le milieu.
+- **Plusieurs couronnes doivent se toucher.** Entre trois cimes trop écartées, le volume caché se voit. Rapprochées, elles gardent leurs trois hauteurs et ferment le milieu. Pour deux plateaux vraiment séparés, seul le plus grand porte un volume : les feuilles de l'autre sont libres, et il reste assez dense.
 - **Au lot V3**, donner à `MeshHeight` la hauteur du premier arbre de l'essence, dans `DA_Flora` : le jeu divise tous les modèles par ce nombre, et le grand dépasse. Les fruits se posent à 89 % de la hauteur ordinaire : dans un grand arbre, ils tombent au milieu de la couronne.
 
 ### Un seul modèle par arbre, Nanite l'allège au loin
@@ -857,7 +860,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
-| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : [le premier chêne](#premier-arbre), trois autres et [un arbre de chaque autre essence](#essences) sont validés par le propriétaire (31/12/2026).* Restent [les variantes](#variantes), quatre arbres par essence. Faites : sapin, sapin élancé, bouleau. À faire : arbre parasol, palmier, cerisier, saule, arbre mort | Non |
+| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : [le premier chêne](#premier-arbre), trois autres et [un arbre de chaque autre essence](#essences) sont validés par le propriétaire (31/12/2026).* Restent [les variantes](#variantes), quatre arbres par essence. Faites : sapin, sapin élancé, bouleau, arbre parasol. À faire : palmier, cerisier, saule, arbre mort | Non |
 | [ ] | V3 | D'abord [la scène d'essai](../../ROADMAP.md#univers), pour voir un modèle de Blender comme dans le jeu. Puis **les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
