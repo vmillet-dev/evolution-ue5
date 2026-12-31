@@ -6,7 +6,7 @@ utilisent pas encore tous pour décider.
 
 **En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
 choisi **Nanite, à 10 000 triangles par arbre**. V2, modeler les arbres, est en cours : [quatre chênes](Docs/Art/UNIVERS.md#premier-arbre) et
-[un arbre de chaque autre essence](Docs/Art/UNIVERS.md#essences) sont validés, et [leurs 24 variantes](Docs/Art/UNIVERS.md#variantes) attendent l’accord du propriétaire. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+[un arbre de chaque autre essence](Docs/Art/UNIVERS.md#essences) sont validés, et [leurs 24 variantes](Docs/Art/UNIVERS.md#variantes), avec un grand chêne pour la canopée, attendent l’accord du propriétaire. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
 une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)

@@ -30,7 +30,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/membres.blend`, `pieds.blend` | 4 membres, 8 mains et pieds | `SK_Limb_*`, `SK_End_*`, un par côté |
 | `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
-| `arbres/chene.blend`, `chenes.blend` | Le premier chêne ; trois autres | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` |
+| `arbres/chene.blend`, `chenes.blend`, `chenes_hauts.blend` | Le premier chêne ; trois autres ; un grand, pour la canopée | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` ; `SM_Oak_5` |
 | `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend`, `arbres_morts.blend` | Quatre arbres chacun | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow`, `SM_DeadTree` ; puis `_2`, `_3`, `_4` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
