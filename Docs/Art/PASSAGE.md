@@ -31,8 +31,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend`, `chenes.blend` | Le premier chêne ; trois autres | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` |
-| `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend` | Quatre sapins, quatre sapins élancés, quatre bouleaux, quatre arbres parasols, quatre palmiers, quatre cerisiers | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry` ; puis `_2`, `_3`, `_4` |
-| `arbres/saules.blend` | Un saule | `SM_Willow` |
+| `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend` | Quatre sapins, quatre sapins élancés, quatre bouleaux, quatre arbres parasols, quatre palmiers, quatre cerisiers, quatre saules | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow` ; puis `_2`, `_3`, `_4` |
 | `arbres/arbres_morts.blend` | Un arbre mort | `SM_DeadTree` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
