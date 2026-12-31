@@ -2,7 +2,8 @@
 
 In the collection "Arbres", a tree is its wood, and under it (as its child) the places of its leaves: points on which Blender sets copies of one leaf. Change the
 leaf, and the whole tree changes. A leaf starts at its origin and grows along X, its upper side towards Z. Unreal gets one model, that Nanite thins out from afar:
-the tree as it is modelled, and under its leaves a hidden volume that closes the crown.
+the tree as it is modelled, and under its leaves a hidden volume that closes the crown. Leaves whose cloud of points is called "... (feuilles libres)" hang free, the
+curtain of a willow or the fronds of a palm: nothing closes the view between them.
 
 The vertices hold what M_Foliage reads (Docs/Art/FLORE.md): red, 1 on what takes the colour of the plant; green, how open to the sky; blue, the tone of each leaf, 0 on
 the volume, or the kind of wood (WOODS); alpha, how much the wind moves it. Section 8 of Docs/Art/UNIVERS.md.
@@ -20,6 +21,7 @@ TREES = "Arbres"
 WOODS = {"ecorce": 0.0, "ecorce claire": 0.5, "bois mort": 0.42, "tige": 1.0}  # names of the materials, as `spell` writes them
 TILE = 0.4  # the painted texture covers this share of the height of a tree
 MOSS = 0.17  # up to this share of its height, moss grows on the bark (M_Foliage)
+FREE = "libre"  # in the name of the points of the leaves that hang free
 VOLUME, SINK = 130, 0.03  # triangles of the hidden volume, and how deep under the leaves it is, in heights of the tree: any less, and it shows between them
 
 
@@ -102,11 +104,12 @@ class Tree:
         kind = np.zeros(len(v))
         kind[t.ravel()] = np.repeat([WOODS[names[min(k, len(names) - 1)]] for k in slot], 3)
         size = np.array(o.matrix_world.to_scale())
-        self.wood, self.leaves, self.leaf = (v * size, t, n, kind), [], None
+        self.wood, self.leaves, self.leaf, self.free = (v * size, t, n, kind), [], None, []
         for i in bpy.context.evaluated_depsgraph_get().object_instances:
             if i.is_instance and i.parent and i.parent.original.parent == o:
                 self.leaf = self.leaf or i.instance_object.original
                 self.leaves.append(np.array(i.matrix_world))
+                self.free.append(FREE in spell(i.parent.original.name))
         if self.leaves:
             turn = np.diag([*size, 1]) @ home
             self.leaves = turn @ np.array(self.leaves)
@@ -124,15 +127,19 @@ class Tree:
         if len(self.leaves):
             leaf, _, _ = self.leaf
             middle = self.leaves[:, :3, 3] + self.leaves[:, :3, 0] * leaf[:, 0].max() * 0.35
-            full = crown(middle, 0.02 * H, 4000)
+            free = np.array(self.free)
+            closed = middle if free.all() else middle[~free]
+            full = crown(closed, 0.02 * H, 4000)
             self.outside = BVHTree.FromPolygons(full[0].tolist(), full[1].tolist())
             # Which way the crown faces under each leaf, and away from the middle of the tree.
             face = unit(full[2][full[1][[self.outside.find_nearest(x)[2] for x in middle.tolist()], 0]] * 0.7 + unit(middle - middle.mean(0)) * 0.45)
+            face[free] = unit(self.leaves[free, :3, 2])  # a free leaf looks where it is turned
             low, high = middle[:, 2].min(), middle[:, 2].max()
             rise = lambda z: 0.62 + 0.38 * np.clip((z - low) / max(high - low, 1e-6), 0, 1)
             sway = lambda z: 0.55 + 0.45 * np.clip(z / H, 0, 1)
-            c, s, m = crown(middle, SINK * H, VOLUME)
-            parts.append(self.painted(c, s, m, lambda p, m: (1.0, np.clip(self.open(p, m) * rise(p[:, 2]) * 0.55, 0, 1), None, sway(p[:, 2])), 0 * c[:, 0]))
+            if not free.all():
+                c, s, m = crown(closed, SINK * H, VOLUME)
+                parts.append(self.painted(c, s, m, lambda p, m: (1.0, np.clip(self.open(p, m) * rise(p[:, 2]) * 0.55, 0, 1), None, sway(p[:, 2])), 0 * c[:, 0]))
             parts.append(self.crowned(middle, face, rise, sway))
         if len(t):
             parts.append(self.painted(v, t, n, lambda p, m: (0.0, self.open(p, m) if len(self.leaves) else 1.0, None, 0.0), kind))

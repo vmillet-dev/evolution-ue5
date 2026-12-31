@@ -891,6 +891,48 @@ void FEvoModelSpec::Define()
 		TestEqual(TEXT("Coins de branches couverts de mousse"), Mossy, 0);
 	});
 
+	It(TEXT("Rien ne ferme la vue entre les feuilles libres d'un arbre : ni le rideau d'un saule, ni les palmes d'un palmier"), [this]()
+	{
+		if (!Workshop) { return; }
+		const FString Kept = FPaths::ChangeExtension(Workshop->Tree(), TEXT("kept"));
+		IFileManager::Get().Copy(*Kept, *Workshop->Tree());
+		// Corners of the hidden volume and of leaves, from there on along X. Only the volume takes the colour of the plant without a tone of its own (evo_tree.py).
+		auto Look = [this](float From, int32& Volume, int32& Leaves)
+		{
+			const FMeshDescription& Shape = *Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetMeshDescription(0);
+			const FStaticMeshConstAttributes Attributes(Shape);
+			Volume = Leaves = 0;
+			for (const FVertexInstanceID Corner : Shape.VertexInstances().GetElementIDs())
+			{
+				const FVector4f Color = Attributes.GetVertexInstanceColors()[Corner];
+				if (Color.X < 0.5f || Attributes.GetVertexPositions()[Shape.GetVertexInstanceVertex(Corner)].X < From) { continue; }
+				++(Color.Z < 0.001f ? Volume : Leaves);
+			}
+		};
+		int32 Volume = 0, Leaves = 0, FarVolume = 0, FarLeaves = 0;
+		Look(-1e6f, Volume, Leaves);
+		TestTrue(TEXT("Un volume caché ferme la couronne du chêne"), Volume > 100 && Leaves > 1000);
+
+		// The same leaves once more, ten metres away and free.
+		if (!Edit(*this, Workshop->Tree(), TEXT("o = bpy.data.objects['Oak (feuilles)']; p = o.copy(); p.name = 'Oak (feuilles libres)'; bpy.data.collections['Arbres'].objects.link(p); p.location.x = 10"))) { return; }
+		TestTrue(TEXT("Le chêne passe avec ses feuilles libres"), Workshop->Models().Update().Succeeded());
+		Look(500.f, FarVolume, FarLeaves);
+		TestEqual(TEXT("Feuilles libres arrivées dans Unreal, coin par coin"), FarLeaves, Leaves);
+		TestEqual(TEXT("Coins du volume caché entre les feuilles libres"), FarVolume, 0);
+		Look(-1e6f, FarVolume, FarLeaves);
+		TestTrue(TEXT("La couronne garde le sien"), FarVolume > 100);
+
+		// All of them free.
+		if (!Edit(*this, Workshop->Tree(), TEXT("bpy.data.objects['Oak (feuilles)'].name = 'Oak (feuilles libres).001'"))) { return; }
+		TestTrue(TEXT("Un arbre qui n'a que des feuilles libres passe aussi"), Workshop->Models().Update().Succeeded());
+		Look(-1e6f, FarVolume, FarLeaves);
+		TestEqual(TEXT("Ses feuilles, coin par coin"), FarLeaves, 2 * Leaves);
+		TestEqual(TEXT("Il n'a aucun volume caché"), FarVolume, 0);
+
+		IFileManager::Get().Move(*Workshop->Tree(), *Kept);
+		TestTrue(TEXT("L'arbre de l'atelier est remis comme il était"), Workshop->Models().Update().Succeeded());
+	});
+
 	It(TEXT("Une retouche à la main arrive dans Unreal par la même commande, et rien d'autre ne bouge"), [this]()
 	{
 		if (!Workshop) { return; }
