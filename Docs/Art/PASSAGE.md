@@ -32,8 +32,8 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend`, `chenes.blend` | Le premier chêne ; trois autres | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` |
 | `arbres/cerisiers.blend`, `bouleaux.blend`, `saules.blend`, `parasols.blend` | Un cerisier, un bouleau, un saule, un arbre parasol | `SM_Cherry`, `SM_Birch`, `SM_Willow`, `SM_Parasol` |
-| `arbres/sapins.blend` | Quatre sapins | `SM_Fir` ; `SM_Fir_2`, `_3`, `_4` |
-| `arbres/sapins_elances.blend`, `palmiers.blend`, `arbres_morts.blend` | Un sapin élancé, un palmier, un arbre mort | `SM_SlimFir`, `SM_Palm`, `SM_DeadTree` |
+| `arbres/sapins.blend`, `sapins_elances.blend` | Quatre sapins, quatre sapins élancés | `SM_Fir`, `SM_SlimFir` ; puis `_2`, `_3`, `_4` |
+| `arbres/palmiers.blend`, `arbres_morts.blend` | Un palmier, un arbre mort | `SM_Palm`, `SM_DeadTree` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
