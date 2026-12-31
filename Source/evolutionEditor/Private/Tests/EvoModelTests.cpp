@@ -775,6 +775,25 @@ void FEvoModelSpec::Define()
 		}
 	});
 
+	It(TEXT("La mousse d'un arbre reste à son pied : aucune branche n'en porte"), [this]()
+	{
+		if (!Workshop) { return; }
+		// M_Foliage reads V, upside down, as a height: moss below 0.42, give or take the paint (0.175).
+		const UStaticMesh* Oak = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"));
+		const FMeshDescription& Shape = *Oak->GetMeshDescription(0);
+		const FStaticMeshConstAttributes Attributes(Shape);
+		const float Above = 0.3f * Oak->GetBoundingBox().Max.Z;
+		int32 Bare = 0, Mossy = 0;
+		for (const FVertexInstanceID Corner : Shape.VertexInstances().GetElementIDs())
+		{
+			const bool bWood = Attributes.GetVertexInstanceColors()[Corner].X < 0.5f;
+			if (!bWood || Attributes.GetVertexPositions()[Shape.GetVertexInstanceVertex(Corner)].Z < Above) { continue; }
+			++(-Attributes.GetVertexInstanceUVs().Get(Corner, 0).Y < 0.595f ? Mossy : Bare);
+		}
+		TestTrue(TEXT("Des branches sont regardées"), Bare + Mossy > 100);
+		TestEqual(TEXT("Coins de branches couverts de mousse"), Mossy, 0);
+	});
+
 	It(TEXT("Une retouche à la main arrive dans Unreal par la même commande, et rien d'autre ne bouge"), [this]()
 	{
 		if (!Workshop) { return; }

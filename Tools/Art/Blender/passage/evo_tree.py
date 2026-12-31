@@ -19,7 +19,8 @@ from evo_piece import lighten, spell, spread, unit
 TREES = "Arbres"
 WOODS = {"ecorce": 0.0, "ecorce claire": 0.5, "bois mort": 0.42, "tige": 1.0}  # names of the materials, as `spell` writes them
 TILE = 0.4  # the painted texture covers this share of the height of a tree
-VOLUME = 130  # triangles of the hidden one
+MOSS = 0.17  # up to this share of its height, moss grows on the bark (M_Foliage)
+VOLUME, SINK = 130, 0.03  # triangles of the hidden volume, and how deep under the leaves it is, in heights of the tree: any less, and it shows between them
 
 
 def arrays(o):
@@ -130,7 +131,7 @@ class Tree:
             low, high = middle[:, 2].min(), middle[:, 2].max()
             rise = lambda z: 0.62 + 0.38 * np.clip((z - low) / max(high - low, 1e-6), 0, 1)
             sway = lambda z: 0.55 + 0.45 * np.clip(z / H, 0, 1)
-            c, s, m = crown(middle, 0.02 * H, VOLUME)
+            c, s, m = crown(middle, SINK * H, VOLUME)
             parts.append(self.painted(c, s, m, lambda p, m: (1.0, np.clip(self.open(p, m) * rise(p[:, 2]) * 0.55, 0, 1), None, sway(p[:, 2])), 0 * c[:, 0]))
             parts.append(self.crowned(middle, face, rise, sway))
         if len(t):
@@ -157,10 +158,13 @@ class Tree:
         """Wood or volume: the painted texture seen along the main axis of each face, so that its strokes keep their size and the grain of the bark stands upright."""
         face = np.abs(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]))
         axis = np.where(face[:, 2] > face[:, :2].max(1), 2, np.where(face[:, 0] > face[:, 1], 0, 1))
+        axis[(axis == 2) & (v[t][:, :, 2].mean(1) > MOSS * self.height)] = 3
         key, back = np.unique(np.stack([t.ravel(), np.repeat(axis, 3)], 1), axis=0, return_inverse=True)
         of, axis = key.T
         p, n = v[of], n[of]
-        uv = np.where((axis == 2)[:, None], p[:, :2] * [1, -1], np.stack([np.where(axis == 0, -p[:, 1], p[:, 0]), -p[:, 2]], 1)) / (TILE * self.height)
+        uv = np.where((axis > 1)[:, None], p[:, :2] * [1, -1], np.stack([np.where(axis == 0, -p[:, 1], p[:, 0]), -p[:, 2]], 1)) / (TILE * self.height)
+        # M_Foliage reads V as a height, and grows moss at the foot. What lies flat higher up, the back of a limb, is some whole turns of the texture away from it.
+        uv[axis == 3, 1] -= 9
         red, green, _, alpha = look(p, n)
         color = np.stack([np.broadcast_to(np.asarray(x, float), (len(p),)) for x in (red, green, kind[of], alpha)], 1)
         return dict(v=p, t=back.reshape(-1, 3), n=n, tan=unit(np.cross([0.0, 1, 0.001], n)), uv=uv[:, None], color=color)

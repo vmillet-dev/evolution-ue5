@@ -3,7 +3,7 @@
 Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
 rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 30/12/2026 : la commande est en service. Les 35 pièces d'animaux, le chêne et les trois exemples de décor sont des formes provisoires, et rien dans le jeu ne les utilise encore.**
+**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Le chêne est un premier arbre fini, à valider par le propriétaire. Rien dans le jeu ne les utilise encore.**
 
 [Retoucher](#retoucher) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Niveaux de détail](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
@@ -121,9 +121,12 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 
 - **Un arbre est un objet de la collection « Arbres »** : son bois. Sous lui, un nuage de points donne la place de ses feuilles, un point par feuille. Déplacer, copier ou supprimer un point
   déplace, ajoute ou retire une feuille. Chaque point garde sa rotation (`tourne`) et sa taille (`taille`).
+- **Le bois du chêne est un squelette** : des points reliés, que le modificateur « Peau » (*Skin*) habille. En mode Édition, déplacer un point (G) plie la branche, Ctrl+A change son épaisseur, E en fait pousser une.
 - **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z.
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
-- **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, qui ferme le feuillage.
+- **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, rentré de
+  3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas.
+- **Une belle couronne** : [ce que le chêne a appris](UNIVERS.md#premier-arbre).
 - **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
 - **Un arbre de plus** : copier le fichier sous un autre nom, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom.
 - **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs et le vent du jeu, et le dit si elle
