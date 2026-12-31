@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "Planet/EvoFloraSet.h"
 #include "Planet/EvoInstancedMeshComponent.h"
+#include "Planet/EvoPlantWind.h"
 #include "EvoVegetationComponent.generated.h"
 
 class AEvoPlanet;
@@ -42,6 +43,9 @@ public:
 	/** Shows another flora set: every plant is placed again at the next frame. Rendering only. */
 	UFUNCTION(BlueprintCallable, Category = "Vegetation")
 	void SetFlora(UEvoFloraSet* NewFlora);
+
+	/** The wind its plants feel, when the flora set asks for it (UEvoFloraSet::WindMap). */
+	const FEvoPlantWind& GetWind() const { return Wind; }
 
 	/** Milliseconds spent by the last whole update (spread over several frames). */
 	float GetLastUpdateMs() const { return LastUpdateMs; }
@@ -120,6 +124,7 @@ private:
 
 	AEvoPlanet* GetPlanet() const;
 	void BuildSlots();
+	void UpdateWind(float DeltaTime, bool bAtOnce);
 	/** An update is spread over several frames: slots by ranges of cells (in parallel), then the meshes a few at a time. */
 	void AdvancePass();
 	void UpdateSlots(int32 FirstRange, int32 LastRange);
@@ -138,6 +143,7 @@ private:
 	TArray<TArray<FVector, TInlineAllocator<4>>> Crowns;
 	/** Foot of the trunk of each crown (same order). */
 	TArray<TArray<FVector, TInlineAllocator<4>>> CrownBases;
+	FEvoPlantWind Wind;
 	int32 BuiltWorldGeneration = INDEX_NONE;
 	float Timer = 0.f;
 	float LastUpdateMs = 0.f;

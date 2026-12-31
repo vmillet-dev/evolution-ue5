@@ -361,13 +361,15 @@ void UEvoGroundCoverComponent::Rebuild(const UEvoFloraSet& Flora, const FVector&
 		Mesh.CustomData.Reset();
 	}
 	DrawnItems = 0;
-	for (const TArray<FItem>& Items : PerCell)
+	for (int32 Index = 0; Index < PerCell.Num(); ++Index)
 	{
+		const TArray<FItem>& Items = PerCell[Index];
 		for (const FItem& Item : Items)
 		{
 			FMeshRuntime& Mesh = Meshes[Item.Mesh];
 			Mesh.Transforms.Add(Item.Transform);
-			Mesh.CustomData.Append({ Item.Color.R, Item.Color.G, Item.Color.B, 1.f });
+			// The last one: the point of the wind map it reads.
+			Mesh.CustomData.Append({ Item.Color.R, Item.Color.G, Item.Color.B, static_cast<float>(Cells[Index]) });
 		}
 		DrawnItems += Items.Num();
 	}

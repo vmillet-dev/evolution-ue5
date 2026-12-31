@@ -6,6 +6,8 @@
 #include "Engine/DataAsset.h"
 #include "EvoFloraRecipes.generated.h"
 
+class UMaterialInterface;
+
 /** Shape families of the flora generator (EvoFloraGenerator.cpp). */
 UENUM()
 enum class EEvoFloraGenerator : uint8
@@ -40,8 +42,8 @@ enum class EEvoFloraGenerator : uint8
 	Kelp			UMETA(ToolTip = "Wavy kelp stalks with ribbon blades and bladders."),
 	Coral			UMETA(ToolTip = "Coral taking the flower colour (Style Default staghorn, Brain, Wide table)."),
 	Spray			UMETA(ToolTip = "Spray of a breaker: puffs fanning up from the water line (animated by M_Spray)."),
-	MeadowPatch		UMETA(ToolTip = "Patch of meadow for mid altitude: clumps of broad blades over a disc (radius 100 units)."),
-	FlowerPatch		UMETA(ToolTip = "Drift of flowers for mid altitude: open heads taking the flower colour (radius 90 units).")
+	MeadowPatch		UMETA(ToolTip = "Patch of meadow: clumps of fine blades over a disc (radius 100 units)."),
+	FlowerPatch		UMETA(ToolTip = "Drift of flowers taking the flower colour, radius 100 units (Style Default open heads, Spike).")
 };
 
 /** Variation of a generator; each generator reads the styles that concern it (see the generator tooltips). */
@@ -129,18 +131,6 @@ struct FEvoFloraRecipe
 	int32 SeedHeads = 0;
 };
 
-/** How the models made for M_Foliage change with distance: one mesh of each model and one flora set (DA_Flora<version>) per version, to compare them in the game. */
-enum class EEvoFoliageVersion : uint8
-{
-	/** Leaves close up, then fewer and larger ones, then the bare volume under painted dabs, then that volume reduced. */
-	Leafy,
-	/** The painted volume at every distance. */
-	Painted,
-	/** Every leaf, thinned out by Nanite. */
-	Nanite,
-	Count
-};
-
 /**
  * The procedural flora models (DA_FloraRecipes, in /Game/Art): edit a recipe, add a
  * variant (a seed) or a species, then press Generate Meshes.
@@ -162,14 +152,22 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora")
 	FString Folder = TEXT("/Game/Meshes");
 
-	/** Models made for M_Foliage (leaves close to the camera, painted volumes farther away), in every version of EEvoFoliageVersion. */
+	/** Models made for M_Foliage. Those with leaves are made twice, to compare them in the game: SM_<Name> with our own levels of detail (fewer and larger leaves,
+	 *  then a painted volume), and SM_<Name>_Nanite with every leaf, thinned out by Nanite. */
 	UPROPERTY(EditAnywhere, Category = "Flora")
 	bool bPainted = false;
 
-	/** Painted models: size on screen (diameter of the model, share of the view) under which the leaves give way to fewer ones, then to the painted
-	 *  volume, then to that volume reduced to PaintedReduction of its triangles. A tree of the game fills 0.13 at mid altitude, 0.036 from orbit. */
+	/** What the painted models wear: close up, where the wind moves them (first two levels), then farther away, where it is not seen (the others). */
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
-	FVector LevelScreens = FVector(0.24, 0.095, 0.035);
+	TObjectPtr<UMaterialInterface> Material;
+
+	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
+	TObjectPtr<UMaterialInterface> StillMaterial;
+
+	/** Painted models: size on screen (diameter of the model, share of the view) under which the leaves give way to fewer ones, then to fewer still, then to the
+	 *  painted volume, reduced to PaintedReduction of its triangles. A tree of the game fills 0.13 at mid altitude, 0.036 from orbit. */
+	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
+	FVector LevelScreens = FVector(0.24, 0.095, 0.036);
 
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted", ClampMin = "0.05", ClampMax = "1"))
 	float PaintedReduction = 0.5f;
@@ -181,7 +179,7 @@ public:
 	virtual bool IsEditorOnly() const override { return true; }
 
 private:
-	FString MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant, EEvoFoliageVersion Version = EEvoFoliageVersion::Leafy) const;
-	/** The versions of one painted model. Returns how many meshes were written. */
-	int32 GeneratePainted(const FEvoFloraRecipe& Recipe, int32 Variant, const FString& ArchiveDir) const;
+	FString MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant) const;
+	/** One painted model, with our levels and with Nanite. */
+	void GeneratePainted(const FEvoFloraRecipe& Recipe, int32 Variant, const FString& ArchiveDir) const;
 };

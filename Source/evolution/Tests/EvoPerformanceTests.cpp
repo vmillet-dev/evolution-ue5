@@ -8,6 +8,7 @@
 
 #include "Algo/MaxElement.h"
 #include "AssetCompilingManager.h"
+#include "AssetRegistry/IAssetRegistry.h"
 #include "ChartCreation.h"
 #include "Core/EvoOptions.h"
 #include "Engine/Engine.h"
@@ -198,13 +199,14 @@ namespace
 		TArray<FFrameData> All;
 	};
 
-	struct FEvoView { const TCHAR* Name; float Altitude, Latitude, Longitude; EEvoTimeSpeed Speed; };
+	/** Pace: metres per second the camera travels over the land, as a player who looks around. What it uncovers has to be drawn anew: shadows, carpet of grass. */
+	struct FEvoView { const TCHAR* Name; float Altitude, Latitude, Longitude; EEvoTimeSpeed Speed; float Pace = 0.f; };
 	const FEvoView MeasuredViews[] = {
 		{ TEXT("Orbite x1"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Mi-hauteur x1"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::Normal }, { TEXT("Sol x1"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::Normal },
 		{ TEXT("Orbite x100"), 2.2f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Mi-hauteur x100"), 0.6f, 20.f, 40.f, EEvoTimeSpeed::VeryFast }, { TEXT("Sol x100"), 0.06f, 10.f, -150.f, EEvoTimeSpeed::VeryFast } };
 
-	/** Where a shot looks: the place of its view, the cell that holds the most animals, or the heart of the thickest wood. */
-	enum class EEvoSubject : uint8 { Place, Herd, Wood };
+	/** Where a shot looks: the place of its view, the cell that holds the most animals, or the heart of the widest forest or plain. */
+	enum class EEvoSubject : uint8 { Place, Herd, Wood, Meadow };
 
 	/** A view, and what is changed in the drawing before it is measured. */
 	struct FEvoShot
@@ -213,17 +215,52 @@ namespace
 		FEvoView View;
 		TFunction<void(const AEvoPlanet&)> Prepare;
 		EEvoSubject Subject = EEvoSubject::Place;
+		/** The planet is at its greenest (MakeGreen). */
+		bool bGreen = false;
 	};
 
 	int32 FindSubject(const UEvoSimulation& Sim, EEvoSubject Subject)
 	{
 		TArray<float> Weights;
+		TArray<int32> Around;
+		TArray<float> Shares;
+		const uint8 Biome = static_cast<uint8>(Subject == EEvoSubject::Wood ? EEvoBiome::Forest : EEvoBiome::Plain);
 		for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
 		{
-			float& Weight = Weights.Add_GetRef(Subject == EEvoSubject::Herd ? Sim.GetCreatureCounts()[Cell] : Sim.GetTreeCover()[Cell]);
-			if (Subject == EEvoSubject::Wood) { for (const int32 Near : Sim.GetGrid().GetNeighbors(Cell)) { Weight += Sim.GetTreeCover()[Near]; } }
+			float& Weight = Weights.Add_GetRef(Subject == EEvoSubject::Herd ? Sim.GetCreatureCounts()[Cell] : 0.f);
+			if (Subject == EEvoSubject::Herd || Sim.GetBiomes()[Cell] != Biome)
+			{
+				continue;
+			}
+			// As much of its kind around it as there can be, and little water.
+			Sim.GetGrid().GatherCellsInRadius(Cell, 3.5f, Around, Shares);
+			for (const int32 Near : Around)
+			{
+				Weight += Sim.GetBiomes()[Near] == Biome ? 1.f : Sim.GetAltitudes()[Near] < 0.f ? -0.6f : 0.f;
+			}
 		}
 		return int32(Algo::MaxElement(Weights) - Weights.GetData());
+	}
+
+	/**
+	 * All the grass the land can bear, every wood at its thickest and a wide forest around the heart of one, as the hand of a player could make them. Two thousand
+	 * animals leave neither grass nor thick woods: on their planet, plants would seem to cost nothing.
+	 */
+	void MakeGreen(UEvoSimulation& Sim, int32 Heart)
+	{
+		TArray<int32> Land, Woods;
+		TArray<float> Weights;
+		Sim.GetGrid().GatherCellsInRadius(Heart, 8.f, Woods, Weights);
+		for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
+		{
+			Land.Add(Cell);
+			if (Sim.GetTreeCover()[Cell] > 0.2f)
+			{
+				Woods.Add(Cell);
+			}
+		}
+		Sim.AddBiomass(Land, {}, 1.f);
+		Sim.GrowTrees(Woods, {}, 1.f, 1.f);
 	}
 
 	/**
@@ -245,7 +282,11 @@ namespace
 		const double Opened = FPlatformTime::Seconds();
 		bool bReady = false, bCounting = false;
 		int32 Shot = 0, Steps = 0;
+		/** The forest and the plain of the shots: the same ones to the end. */
+		TMap<EEvoSubject, int32> Lands;
 		float Clock = 0.f, NextFill = 0.f;
+		/** Where the camera is, and the axis it travels around. */
+		FVector Looked = FVector::UpVector, Axis = FVector::ZeroVector;
 		double Simulated = 0., Worked = 0.;
 		/** Frames of the list spent adding animals: not those of a game. */
 		TSet<int32> Skipped;
@@ -297,7 +338,15 @@ namespace
 				return false;
 			}
 			// A frame that prepared the world is no part of the warm-up.
-			Clock += FMath::Min(float(FApp::GetDeltaTime()), 0.1f);
+			const float Delta = FMath::Min(float(FApp::GetDeltaTime()), 0.1f);
+			Clock += Delta;
+			if (const FEvoView& View = Shots[Shot].View; View.Pace > 0.f)
+			{
+				// Around the place, and back after a turn of eight seconds: the same way for every shot.
+				const float Way = FMath::Cos(2.f * UE_PI * Clock / 8.f);
+				Looked = Looked.RotateAngleAxisRad(Way * Delta * 100.f * View.Pace / Eyes->GetPlanet()->PlanetRadius, Axis);
+				Camera->JumpTo(Looked, View.Altitude);
+			}
 			const float Every = Shots[Shot].View.Speed == EEvoTimeSpeed::VeryFast ? 0.1f : 1.f;
 			const bool bFilled = Clock >= NextFill && Fill(*Sim) > 0;
 			if (Clock >= NextFill) { NextFill = Clock + Every; }
@@ -339,6 +388,15 @@ namespace
 		}
 
 	private:
+		int32 GetSubject(const UEvoSimulation& Sim, EEvoSubject Subject)
+		{
+			if (Subject == EEvoSubject::Herd)
+			{
+				return FindSubject(Sim, Subject);
+			}
+			const int32* Known = Lands.Find(Subject);
+			return Known ? *Known : Lands.Add(Subject, FindSubject(Sim, Subject));
+		}
 		void Point(AEvoOrbitCameraPawn& Camera, const AEvoPlanet& Planet, UEvoSimulationSubsystem& Time, UEvoSimulation& Sim)
 		{
 			const FEvoView& One = Shots[Shot].View;
@@ -346,11 +404,19 @@ namespace
 			{
 				Shots[Shot].Prepare(Planet);
 			}
+			if (Shots[Shot].bGreen)
+			{
+				// Both are chosen before the planet turns green.
+				GetSubject(Sim, EEvoSubject::Meadow);
+				MakeGreen(Sim, GetSubject(Sim, EEvoSubject::Wood));
+			}
 			Fill(Sim);
 			const float Lat = FMath::DegreesToRadians(One.Latitude), Lon = FMath::DegreesToRadians(One.Longitude);
 			FVector Place(FMath::Cos(Lat) * FMath::Cos(Lon), FMath::Cos(Lat) * FMath::Sin(Lon), FMath::Sin(Lat));
-			if (Shots[Shot].Subject != EEvoSubject::Place) { Place = FVector(Sim.GetGrid().GetCellCenter(FindSubject(Sim, Shots[Shot].Subject))); }
+			if (Shots[Shot].Subject != EEvoSubject::Place) { Place = FVector(Sim.GetGrid().GetCellCenter(GetSubject(Sim, Shots[Shot].Subject))); }
 			Camera.JumpTo(Place, One.Altitude);
+			Looked = Place;
+			Axis = FVector::CrossProduct(Place, FVector::UpVector).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
 			Time.SetTimeSpeed(One.Speed);
 			Clock = NextFill = 0.f;
 			bCounting = false;
@@ -416,28 +482,39 @@ bool FEvoFrameTest::RunTest(const FString&)
 	return Shoot(*this, MoveTemp(Shots), true);
 }
 
-/** The trees of the 3D overhaul beside those of the game, in the same world (Docs/Art/UNIVERS.md). The flora of the game comes first and last: the gap
- *  between the two is the noise of the measure. */
+/** The plants of the 3D overhaul beside those of the game, on the same planet at its greenest (Docs/Art/UNIVERS.md, section 8): every flora set of /Game/Foliage, one
+ *  after the other. Those of the game come first and last: the gap between the two is the noise of the measure. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFoliageCostTest, "Evolution.Performances.Arbres", MeasureFlags | EAutomationTestFlags::NonNullRHI)
 
 bool FEvoFoliageCostTest::RunTest(const FString&)
 {
-	const TCHAR* Names[] = { TEXT("Jeu"), TEXT("Leafy"), TEXT("Painted"), TEXT("Nanite"), TEXT("Jeu encore") };
-	// The planet, then a wood from mid altitude and among its trees.
-	const FEvoView Views[] = { MeasuredViews[0], { TEXT("Foret a mi-hauteur x1"), 0.6f, 0.f, 0.f, EEvoTimeSpeed::Normal }, { TEXT("Foret de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal } };
+	TArray<FAssetData> Sets;
+	IAssetRegistry::GetChecked().GetAssetsByPath(TEXT("/Game/Foliage"), Sets);
+	Sets.RemoveAll([](const FAssetData& One) { return One.AssetClassPath != UEvoFloraSet::StaticClass()->GetClassPathName(); });
+	if (!TestGreaterThan(TEXT("Flores à comparer dans /Game/Foliage"), Sets.Num(), 0)) { return false; }
+	Sets.Sort([](const FAssetData& A, const FAssetData& B) { return A.AssetName.LexicalLess(B.AssetName); });
+	// The planet, a forest from mid altitude then among its crowns, a meadow from as high as its carpet of grass is sown, then close to the ground; and a camera
+	// that travels over both.
+	struct FPlace { FEvoView View; EEvoSubject Subject; };
+	const FPlace Places[] = {
+		{ { TEXT("Planete x1"), 2.2f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Wood }, { { TEXT("Foret a mi-hauteur x1"), 0.6f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Wood },
+		{ { TEXT("Foret de pres x1"), 0.1f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Wood }, { { TEXT("Prairie a mi-hauteur x1"), 0.3f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Meadow },
+		{ { TEXT("Prairie de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Meadow },
+		{ { TEXT("Foret en mouvement x1"), 0.2f, 0.f, 0.f, EEvoTimeSpeed::Normal, 12.f }, EEvoSubject::Wood }, { { TEXT("Prairie en mouvement x1"), 0.1f, 0.f, 0.f, EEvoTimeSpeed::Normal, 6.f }, EEvoSubject::Meadow } };
 	TArray<FEvoShot> Shots;
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Names); ++I)
+	for (int32 I = -1; I <= Sets.Num(); ++I)
 	{
-		const bool bTrial = I > 0 && I + 1 < UE_ARRAY_COUNT(Names);
-		const TStrongObjectPtr<UEvoFloraSet> Flora(bTrial ? LoadObject<UEvoFloraSet>(nullptr, *FString::Printf(TEXT("/Game/Foliage/DA_Flora%s.DA_Flora%s"), Names[I], Names[I])) : nullptr);
-		if (bTrial && !TestNotNull(FString::Printf(TEXT("La flore %s"), Names[I]), Flora.Get())) { return false; }
-		for (int32 View = 0; View < UE_ARRAY_COUNT(Views); ++View)
+		const bool bTrial = Sets.IsValidIndex(I);
+		const FString Name = bTrial ? Sets[I].AssetName.ToString().RightChop(FString(TEXT("DA_Flora")).Len()) : I < 0 ? TEXT("Jeu") : TEXT("Jeu encore");
+		const TStrongObjectPtr<UEvoFloraSet> Flora(bTrial ? Cast<UEvoFloraSet>(Sets[I].GetAsset()) : nullptr);
+		if (bTrial && !TestNotNull(FString::Printf(TEXT("La flore %s"), *Name), Flora.Get())) { return false; }
+		for (const FPlace& Place : Places)
 		{
-			Shots.Add({ FString::Printf(TEXT("%s - %s"), Names[I], Views[View].Name), Views[View], [Flora](const AEvoPlanet& Planet)
+			Shots.Add({ FString::Printf(TEXT("%s - %s"), *Name, Place.View.Name), Place.View, [Flora](const AEvoPlanet& Planet)
 			{
 				UEvoVegetationComponent& Plants = *Planet.GetVegetation();
 				Plants.SetFlora(Flora ? Flora.Get() : CastChecked<UEvoVegetationComponent>(Plants.GetArchetype())->Flora.Get());
-			}, View > 0 ? EEvoSubject::Wood : EEvoSubject::Place });
+			}, Place.Subject, true });
 		}
 	}
 	return Shoot(*this, MoveTemp(Shots), false);

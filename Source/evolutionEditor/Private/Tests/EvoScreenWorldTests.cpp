@@ -4,12 +4,20 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Algo/MaxElement.h"
 #include "Core/EvoOptions.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Game/EvoPlayerController.h"
+#include "Materials/Material.h"
 #include "Planet/EvoSelectionComponent.h"
 #include "Planet/EvoFieldArrowsComponent.h"
+#include "Planet/EvoFloraSet.h"
+#include "Planet/EvoInstancedMeshComponent.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
+#include "Planet/EvoVegetationComponent.h"
+#include "SceneInterface.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSnapshot.h"
@@ -227,6 +235,67 @@ void FEvoScreenWorldSpec::Define()
 		});
 		S.InGame([]() { FEvoScreen::GetPlayer()->SetHeatmap(0); });
 		S.Expect(TEXT("Plus aucune flèche"), []() { return FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetFieldArrows()->GetArrowCount() == 0; });
+	});
+
+	It(TEXT("Une plante lit le vent de la case où elle pousse, et de loin elle ne bouge plus"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.InGame([]()
+		{
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			FEvoScreen::LookAt(int32(Algo::MaxElement(Sim.GetTreeCover()) - Sim.GetTreeCover().GetData()), 0.15f);
+			FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetVegetation()->SetFlora(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
+		});
+		S.Wait(2.);
+		struct FSeen { int32 Plants = 0, Elsewhere = 0, Trees = 0, Restless = 0; float Gap = 0.f; };
+		const FSeen Seen = S.InGame([]()
+		{
+			FSeen Out;
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+			const UEvoVegetationComponent& Plants = *Planet.GetVegetation();
+			TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(&Planet);
+			for (const UEvoInstancedMeshComponent* Mesh : Meshes)
+			{
+				UMaterialInterface* Material = Mesh->GetMaterial(0);
+				const FString Kind = Material ? GetNameSafe(Material->GetBaseMaterial()) : FString();
+				if (Kind != TEXT("M_Foliage") && Kind != TEXT("M_Grass") && Kind != TEXT("M_Vegetation")) { continue; }
+				int32 Near = 0;
+				for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
+				{
+					const FMatrix& Place = Mesh->PerInstanceSMData[Index].Transform;
+					if (Place.GetScaleVector().IsNearlyZero()) { continue; }
+					Near = Sim.GetGrid().FindNearestCell(FVector3f(Place.GetOrigin().GetSafeNormal()), Near);
+					++Out.Plants;
+					Out.Elsewhere += Near != int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
+				}
+				// From the third level of detail on, nothing moves.
+				const UStaticMesh* Model = Mesh->GetStaticMesh();
+				if (Kind != TEXT("M_Foliage") || Model->GetNumLODs() < 3) { continue; }
+				++Out.Trees;
+				for (int32 Level = 0; Level < Model->GetNumLODs(); ++Level)
+				{
+					const UMaterialInterface* Worn = Mesh->GetMaterial(Model->GetLODForExport(Level).Sections[0].MaterialIndex);
+					Out.Restless += Worn->IsUsingWorldPositionOffset_Concurrent(FEvoScreen::GetWorld()->Scene->GetShaderPlatform()) != (Level < 2);
+				}
+			}
+			// What the graphics card holds, against what the plants must feel.
+			TArray<FFloat16Color> Points;
+			Plants.Flora->WindMap->GameThread_GetRenderTargetResource()->ReadFloat16Pixels(Points);
+			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell)
+			{
+				const FVector3f Held(Points[Cell].R.GetFloat(), Points[Cell].G.GetFloat(), Points[Cell].B.GetFloat());
+				Out.Gap = FMath::Max(Out.Gap, FVector3f::Dist(Held, Plants.GetWind().Get()[Cell]));
+			}
+			return Out;
+		});
+		AddInfo(FString::Printf(TEXT("%d plantes, %d modèles d'arbres et de plaques"), Seen.Plants, Seen.Trees));
+		TestGreaterThan(TEXT("Plantes dessinées"), Seen.Plants, 5000);
+		// On the edge between two cells, the nearest centre may be the other one.
+		TestLessThan(TEXT("Part des plantes qui lisent une autre case que la leur"), float(Seen.Elsewhere) / FMath::Max(Seen.Plants, 1), 0.02f);
+		TestLessThan(TEXT("Écart entre la carte graphique et le vent des cases"), Seen.Gap, 0.01f);
+		TestGreaterThan(TEXT("Modèles à plusieurs niveaux de détail"), Seen.Trees, 10);
+		TestEqual(TEXT("Niveaux qui bougent de loin, ou restent raides de près"), Seen.Restless, 0);
 	});
 
 	It(TEXT("Regarder ne change rien : de loin, de près, à la suite d'un animal, sous les cartes, en photographiant, la partie finit comme sans écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

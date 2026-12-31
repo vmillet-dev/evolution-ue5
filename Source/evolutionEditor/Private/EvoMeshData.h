@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+class UMaterialInterface;
 class UStaticMesh;
 
 /** Triangles one after the other: three corners each, with their normals and their colours. */
@@ -25,7 +26,9 @@ struct FEvoMeshData
 	UStaticMesh* WriteAsset(const FString& PackagePath, bool bLODs) const;
 	/**
 	 * The same from a model for each distance, nearest first, then the last one reduced to each of these shares of its triangles. Screens: size on screen
-	 * under which each of them but the first one shows. bNanite: Nanite thins out the first model by itself.
+	 * under which each of them but the first one shows. Materials: what each model wears (none: left to whoever shows it). bNanite: Nanite thins out the
+	 * first model by itself.
 	 */
-	static UStaticMesh* WriteAsset(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced, bool bNanite = false);
+	static UStaticMesh* WriteAsset(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced,
+		TConstArrayView<UMaterialInterface*> Materials = {}, bool bNanite = false);
 };

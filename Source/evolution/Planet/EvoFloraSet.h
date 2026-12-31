@@ -5,10 +5,12 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "Core/EvoTypes.h"
+#include "SceneTypes.h"
 #include "EvoFloraSet.generated.h"
 
 class UStaticMesh;
 class UMaterialInterface;
+class UTextureRenderTarget2D;
 
 /** Vertical layer of a cell: each cell owns a few slots per layer, each slot shows one plant type. */
 UENUM(BlueprintType)
@@ -201,6 +203,10 @@ struct EVOLUTION_API FEvoFloraType
 	/** Still beyond this camera distance (0 = the wind moves it at any distance). A plant that stands still keeps the shadows already drawn for it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering", meta = (ClampMin = "0"))
 	float WindDistance = 0.f;
+
+	/** Rigid: its shadow stays as it was first drawn, and does not follow the leaves in the wind. Auto: drawn again at every frame wherever the material moves something. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
+	EShadowCacheInvalidationBehavior ShadowCache = EShadowCacheInvalidationBehavior::Auto;
 };
 
 /** What makes a ground cover type grow in a cell. */
@@ -417,6 +423,10 @@ public:
 	/** Slots per cell for each layer (canopy, understory, ground, rocks, aquatic, remains). */
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (ArraySizeEnum = "/Script/evolution.EEvoFloraLayer", ClampMin = "0", ClampMax = "32"))
 	int32 SlotsPerLayer[6];
+
+	/** Where the wind of the simulation is written for the materials, a point per cell (FEvoPlantWind). None: the plants sway by themselves. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
+	TObjectPtr<UTextureRenderTarget2D> WindMap;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Colors")
 	FLinearColor LushLeafColor = FLinearColor(0.07f, 0.38f, 0.025f);

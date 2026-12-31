@@ -1,6 +1,7 @@
 // Evolution — decorative flora.
 
 #include "Planet/EvoVegetationComponent.h"
+#include "Planet/EvoFieldArrowsComponent.h"
 #include "Planet/EvoFloraSet.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
@@ -85,8 +86,10 @@ void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType
 		PassStep = 0;
 		Timer = UpdateInterval;
 		while (PassStep != INDEX_NONE) { AdvancePass(); }
+		UpdateWind(DeltaTime, true);
 		return;
 	}
+	UpdateWind(DeltaTime, false);
 
 	Timer -= DeltaTime;
 	if (PassStep == INDEX_NONE && Timer <= 0.f)
@@ -98,6 +101,21 @@ void UEvoVegetationComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	// Enough steps per frame to end the update before the next one is due.
 	const int32 Steps = FMath::Clamp(FMath::CeilToInt((SlotSteps + MeshSteps) * DeltaTime / FMath::Max(UpdateInterval, 0.01f)), 1, SlotSteps + MeshSteps);
 	for (int32 Step = 0; Step < Steps && PassStep != INDEX_NONE; ++Step) { AdvancePass(); }
+}
+
+void UEvoVegetationComponent::UpdateWind(float DeltaTime, bool bAtOnce)
+{
+	if (!Flora->WindMap)
+	{
+		return;
+	}
+	const AEvoPlanet& Planet = *GetPlanet();
+	// As strong as the arrows of its map draw it.
+	const UEvoFieldArrowsComponent* Arrows = Planet.GetFieldArrows();
+	if (Wind.Follow(*Planet.GetSimulation(), Arrows ? Arrows->FullSpeed : 0.45f, DeltaTime, bAtOnce))
+	{
+		Wind.Write(*Flora->WindMap, Planet.GetActorTransform());
+	}
 }
 
 void UEvoVegetationComponent::AdvancePass()
@@ -200,6 +218,7 @@ void UEvoVegetationComponent::BuildSlots()
 			{
 				Ism->SetWorldPositionOffsetDisableDistance(FMath::RoundToInt(Type.WindDistance));
 			}
+			Ism->ShadowCacheInvalidationBehavior = Type.ShadowCache;
 			Ism->RegisterComponent();
 			Meshes.AddDefaulted_GetRef().Ism = Ism;
 			TypeMeshes.Add(Ism);
@@ -367,6 +386,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 	const float Spacing = Planet->GetCellSpacing();
 	const int32 SurfaceVersion = Planet->GetSurfaceVersion();
 	const float Margin = ShoreMargin * Spacing;
+	const float BeachRadius = Planet->GetWaterRadius() + Flora->GroundCoverBeachHeight * Planet->PlanetRadius * Planet->ReliefHeight;
 
 	// Food stocks and what each cell could grow, read by each range for its cells and the foods shown.
 	const TArray<FEvoPlanting>& Plantings = Simulation->GetPlantings();
@@ -603,6 +623,11 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 				const FVector Across = FVector::CrossProduct(East * Planet->GetSurfaceRadius(East, Cell) - Position, North * Planet->GetSurfaceRadius(North, Cell) - Position).GetSafeNormal();
 				Slot.GroundNormal = FVector3f((Across | Up) < 0.0 ? -Across : Across);
 			}
+			// What lies on the ground grows where the carpet of grass does: neither on the beaches nor on steep rock.
+			if (Slot.GroundRadius < BeachRadius || 1.f - (FVector(Slot.GroundNormal) | Up) > Flora->GroundCoverMaxSlope)
+			{
+				continue;
+			}
 			Stand = FMath::Lerp(Up, FVector(Slot.GroundNormal), Type.AlignToGround).GetSafeNormal();
 		}
 		const FQuat Upright = FRotationMatrix::MakeFromZ(Stand).ToQuat();
@@ -668,7 +693,8 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		Data.Add(Color.R);
 		Data.Add(Color.G);
 		Data.Add(Color.B);
-		Data.Add(1.f);
+		// The point of the wind map it reads.
+		Data.Add(static_cast<float>(Cell));
 	}
 	});
 }

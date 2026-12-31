@@ -98,7 +98,8 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) co
 	return WriteAsset(PackagePath, MakeArrayView(this, 1), MakeArrayView(Screens, Lighter), MakeArrayView(Reduced, Lighter));
 }
 
-UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced, bool bNanite)
+UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, TConstArrayView<FEvoMeshData> Levels, TConstArrayView<float> Screens, TConstArrayView<float> Reduced,
+	TConstArrayView<UMaterialInterface*> Materials, bool bNanite)
 {
 	const FString Name = FPackageName::GetShortName(PackagePath);
 	UStaticMesh* Mesh = FPackageName::DoesPackageExist(PackagePath) ? LoadObject<UStaticMesh>(nullptr, *(PackagePath + TEXT(".") + Name)) : nullptr;
@@ -116,7 +117,17 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, TConstArrayVie
 		FAssetRegistryModule::AssetCreated(Mesh);
 	}
 
-	Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, TEXT("Default"), TEXT("Default")));
+	TArray<UMaterialInterface*, TInlineAllocator<2>> Slots;
+	for (UMaterialInterface* Material : Materials) { Slots.AddUnique(Material); }
+	if (Slots.IsEmpty()) { Slots.Add(nullptr); }
+	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
+	{
+		const FName Label = Slot == 0 ? FName(TEXT("Default")) : FName(*FString::Printf(TEXT("Default_%d"), Slot));
+		Mesh->GetStaticMaterials().Add(FStaticMaterial(Slots[Slot], Label, Label));
+	}
+	Mesh->GetSectionInfoMap().Clear();
+	for (int32 Level = 0; Level < Materials.Num(); ++Level) { Mesh->GetSectionInfoMap().Set(Level, 0, FMeshSectionInfo(Slots.Find(Materials[Level]))); }
+	Mesh->GetOriginalSectionInfoMap().CopyFrom(Mesh->GetSectionInfoMap());
 	FMeshBuildSettings BuildSettings;
 	for (int32 Level = 0; Level < Levels.Num(); ++Level)
 	{

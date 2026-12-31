@@ -27,10 +27,12 @@ namespace EvoFloraGenerator
 	FEvoMeshData Build(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant);
 
 	/**
-	 * The same model from close up to far away, for M_Foliage: its crown under solid leaves (Recipe.Leaves), under fewer and larger ones, then its bare
-	 * volume, on which the material paints dabs. A recipe without leaves gives the volume alone. On leaves, vertex B holds the tone of each leaf.
+	 * The same model from close up to far away, for M_Foliage (Docs/Art/UNIVERS.md, section 8). Under solid leaves (Recipe.Leaves), the first ones of an order that
+	 * covers the crown evenly, twice fewer and larger, a light volume closes the crown. The last level is the bare model, reduced to PaintedShare of its triangles, on
+	 * which the material paints dabs. The first two levels move in the wind, the others do not. A patch of meadow has only two. On leaves, vertex B holds the tone
+	 * of each leaf.
 	 */
-	TArray<FEvoMeshData> BuildLevels(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant);
+	TArray<FEvoMeshData> BuildLevels(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant, float PaintedShare);
 
 	/**
 	 * The one texture of M_Foliage, painted by code: it wraps around and covers 40 units of a model (see BuildLevels). R tone of each dab, G inside of the dabs (0 on
