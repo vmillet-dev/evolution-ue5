@@ -31,8 +31,6 @@ namespace EvoFloraPrivate
 		/** Length of a leaf, in units of the model (a tree is about 100 high), and width relative to it. */
 		float LeafSize = 7.f;
 		float LeafWidth = 0.74f;
-		/** Seven points a leaf (close up), or a kite of four. */
-		bool bRounded = true;
 		/** Texture coordinates for the painted dabs and the bark (M_Foliage). */
 		bool bPaint = false;
 	};
@@ -655,23 +653,14 @@ namespace EvoFloraPrivate
 				return C;
 			};
 			const FCorner Foot = Corner(0.f, 0.f, 0.f, 0.f), Tip = Corner(1.f, 0.f, 0.f, 1.f), Rib = Corner(0.58f, 0.f, 0.f, 0.12f);
-			if (Dress.bRounded)
-			{
-				const FCorner Low1 = Corner(0.28f, 0.4f, 0.8f, 0.f), Low2 = Corner(0.28f, -0.4f, 0.8f, 0.f);
-				const FCorner High1 = Corner(0.72f, 0.46f, 1.f, 0.35f), High2 = Corner(0.72f, -0.46f, 1.f, 0.35f);
-				AddCorners(Out, Foot, Low1, Rib, Face);
-				AddCorners(Out, Foot, Rib, Low2, Face);
-				AddCorners(Out, Low1, High1, Rib, Face);
-				AddCorners(Out, Rib, High2, Low2, Face);
-				AddCorners(Out, High1, Tip, Rib, Face);
-				AddCorners(Out, Rib, Tip, High2, Face);
-			}
-			else
-			{
-				const FCorner Wing1 = Corner(0.5f, 0.5f, 1.f, 0.1f), Wing2 = Corner(0.5f, -0.5f, 1.f, 0.1f);
-				AddCorners(Out, Foot, Wing1, Tip, Face);
-				AddCorners(Out, Foot, Tip, Wing2, Face);
-			}
+			const FCorner Low1 = Corner(0.28f, 0.4f, 0.8f, 0.f), Low2 = Corner(0.28f, -0.4f, 0.8f, 0.f);
+			const FCorner High1 = Corner(0.72f, 0.46f, 1.f, 0.35f), High2 = Corner(0.72f, -0.46f, 1.f, 0.35f);
+			AddCorners(Out, Foot, Low1, Rib, Face);
+			AddCorners(Out, Foot, Rib, Low2, Face);
+			AddCorners(Out, Low1, High1, Rib, Face);
+			AddCorners(Out, Rib, High2, Low2, Face);
+			AddCorners(Out, High1, Tip, Rib, Face);
+			AddCorners(Out, Rib, Tip, High2, Face);
 		}
 	}
 
@@ -2384,7 +2373,7 @@ FEvoMeshData EvoFloraGenerator::Build(const FEvoFloraRecipe& Recipe, const FEvoF
 	using namespace EvoFloraPrivate;
 	using S = EEvoFloraStyle;
 	DetailScale = FMath::Clamp(Recipe.Detail, 0.25f, 4.f);
-	if (bLeafy) { Dress = { .Leaves = Recipe.Leaves, .LeafSize = Recipe.LeafSize, .LeafWidth = Recipe.LeafWidth, .bRounded = !Recipe.bSharpLeaves, .bPaint = true }; }
+	if (bLeafy) { Dress = { .Leaves = Recipe.Leaves, .LeafSize = Recipe.LeafSize, .LeafWidth = Recipe.LeafWidth, .bPaint = true }; }
 	const int32 Seed = Variant.Seed;
 	FEvoMeshData Mesh;
 	switch (Recipe.Generator)

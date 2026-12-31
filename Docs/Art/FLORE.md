@@ -6,13 +6,16 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 | Où | Rôle | Qui le lit |
 |---|---|---|
 | `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
-| `Content/Meshes/SM_*` | Les modèles générés : `SM_TreePine`, `SM_TreePine_1`, `SM_TreePine_2`... | `DA_Flora` |
+| `Content/Meshes/Trees/SM_*` | Les arbres, [faits dans Blender](PASSAGE.md#arbres) : `SM_Oak`, `SM_Oak_2`... | `DA_Flora` |
+| `Content/Meshes/SM_*` | Les modèles générés : `SM_Bush`, `SM_Bush_1`, `SM_GrassTuft`... | `DA_Flora` |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
 | `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
 
 ## 1. Modèles 3D générés dans Unreal
 
-Les arbres, plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, avec le
+**Les arbres du jeu viennent de Blender** depuis le 31/12/2026 ([le passage](PASSAGE.md#arbres), [comment ils sont semés](UNIVERS.md#semer)). Les recettes d'arbres de `DA_FloraRecipes` et leurs 22 modèles ne sont plus affichés.
+
+Les petites plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, avec le
 code Geometry Processing d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
 assemble :
 
@@ -70,7 +73,7 @@ Les maillages réécrits restent à enregistrer, comme toute modification dans l
 | Kelp | — (tiges ondulées, lanières, flotteurs) | Kelp ×3 |
 | Coral | Default (corne de cerf), Brain (dôme à sillons), Wide (table) | Coral ×3 |
 | Spray | — (bouffées d'écume, animées par `M_Spray`) | SprayPuff ×3 |
-| MeadowPatch, FlowerPatch | Plaques d'herbe ; nappes de fleurs ouvertes (Default) ou en épis (Spike) | Seulement dans l'essai des [arbres à feuilles](#essai) |
+| MeadowPatch, FlowerPatch | Plaques d'herbe ; nappes de fleurs ouvertes (Default) ou en épis (Spike) | Seulement dans l'essai de la [prairie dense](#essai) |
 
 Les plantes à nourriture montrent un stock de la simulation : la partie mangée (R = 1) prend la couleur du type,
 pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles environ, car elles sont nombreuses.
@@ -115,7 +118,7 @@ Un modèle qui a ses propres textures, et se passe du vent et des teintes du jeu
 
 ### Plantes des cases (`Types`)
 
-Chaque case de la planète a quelques emplacements par étage (`SlotsPerLayer` : 20 arbres, 4 arbustes, 12 au sol,
+Chaque case de la planète a quelques emplacements par étage (`SlotsPerLayer` : 10 arbres, 4 arbustes, 12 au sol,
 3 rochers...). Un emplacement affiche le type de son étage le mieux adapté à la case (poids par biome, température).
 Il pousse et dépérit avec la simulation : couvert forestier pour les arbres, herbe pour les plantes, stock pour les
 nourritures. Par type :
@@ -124,7 +127,16 @@ nourritures. Par type :
 - **Size**, **SizeJitter** : hauteur, en fraction de la taille d'une case.
 - **WidthJitter** : largeur relative tirée par plante (individus élancés ou étalés).
 - **SizeFromGrowth** : arbres plus petits là où le couvert est faible, grands dans les vieilles forêts.
-- **Density**, **BiomeWeights**, **TemperatureRange**, **CullDistance** : présence et distance d'affichage.
+- **Density**, **BiomeWeights**, **TemperatureRange**, **CullDistance** : présence et distance d'affichage. Les poids sont des parts d'emplacements : sous un total de 1, le reste demeure vide. Une forêt doit avoir des arbres pour un total de 1 à
+  chaque température de 0 à 40 °C, saules non compris : l'éditeur refuse la flore sinon. [Le climat de chaque arbre](UNIVERS.md#semer).
+- **Lakeside** : seulement au bord d'un lac, une eau fermée de **Largest Lake** cases au plus.
+- **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide.
+- **Wind Distance** : immobile au-delà. **Shadow Cache** : avec `Rigid`, l'ombre ne suit pas le vent.
+
+Deux réglages valent pour toute la flore : **Wind Map**, la texture où s'écrit [le vent de la simulation](UNIVERS.md#vent), et **Clear Around Camera**, sous laquelle les arbres que la caméra traverse ne sont pas dessinés.
+
+Ce qui s'accroche à une couronne (**Anchor** = `TreeCrown`, les fruits) pend aux *sockets* `Fruit_1`, `Fruit_2`... du modèle de l'arbre, et un animal s'y perche sur `Perch`. Un modèle qui n'en a pas garde un cercle autour du sommet de sa
+couronne (**Anchor Spread**).
 
 ### Tapis de sol près de la caméra (`GroundCover`)
 
@@ -150,8 +162,10 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 
 ## 4. Matériaux
 
+- **M_Foliage** : les arbres. Vraies feuilles, ombre entre les bouquets, vent dans la branche et dans la feuille. `MI_FoliageCherry` l'accorde au rose du cerisier.
 - **M_Vegetation / M_Grass** : couleur de l'instance, écorces et tiges selon B, vent selon A. `M_Grass` est à deux
   faces et éclairé par le haut de la planète : brins, frondes et pétales.
+- **MF_PlantWind** : le vent de la case, lu par ces trois matières.
 - **M_Terrain** : plages, roche, neige, nuances d'herbe. De près (`DetailNear` → `DetailFar`), chaque sol reçoit son
   détail et un léger relief (bump calculé sans texture) :
   - herbe : touffes et terre entre elles, cailloux sur le sol sec ;
@@ -177,37 +191,29 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 
 Un seul modèle suffit, Unreal se charge du reste :
 
-- **Modèles pleins** (arbres, buissons, rochers, souches) : le générateur leur ajoute deux LOD réduits
+- **Modèles pleins** (buissons, rochers, souches) : le générateur leur ajoute deux LOD réduits
   automatiquement (case `bLODs` de la recette).
-- **Modèles fins** (herbe, palmes, fougères, fleurs) : la réduction les ferait disparaître. Ils restent en pleine
+- **Modèles fins** (herbe, fougères, fleurs) : la réduction les ferait disparaître. Ils restent en pleine
   définition, mais ils sont légers et masqués au-delà de leur `CullDistance`.
 - **Nanite** : il remplacerait les LOD pour les modèles pleins. Unreal 5.9 propose aussi un mode « Voxelize » qui
   garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
   gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
-- **Arbres à feuilles** de la refonte : Nanite, avec un seul modèle par arbre ([décidé le 31/12/2026, après mesure](UNIVERS.md#mesure-v1)).
+- **Arbres** : Nanite, avec un seul modèle par arbre ([décidé le 31/12/2026, après mesure](UNIVERS.md#mesure-v1)).
 
 <a id="essai"></a>
 
-## 6. L'essai des arbres à feuilles
+## 6. L'essai de la prairie dense
 
-Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit [ce qu'il a mesuré](UNIVERS.md#mesure-v1). La flore du jeu n'en dépend pas.
+Des buissons à feuilles et une prairie visible à mi-hauteur, qui attendent le lot V4 de la [refonte de l'univers 3D](UNIVERS.md). La flore du jeu n'en dépend pas.
 
 | Où | Rôle |
 |---|---|
-| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
-| `Content/Foliage/SM_*` | Buissons, plaques d'herbe et de fleurs. Les arbres provisoires (`SM_Tree*`) ne servent plus : ils partiront quand les vrais seront dans le jeu |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora` avec les [vrais arbres](UNIVERS.md#semer), une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
-| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | Leur matière, et sa seule texture, peinte par le code |
-| `Content/Foliage/MF_PlantWind`, `RT_PlantWind`, `MI_GrassWind`, `MI_VegetationWind` | Le [vent de la simulation](UNIVERS.md#vent) dans les matières |
+| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
+| `Content/Foliage/SM_*` | Buissons, plaques d'herbe et de fleurs |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces buissons et cette prairie |
+| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | La matière des feuilles, celle des arbres du jeu, et sa seule texture, peinte par le code |
 
-Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**, **Sharp Leaves** (aiguilles à deux triangles).
-
-Un type de flore a quatre réglages de plus, sans effet dans le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente, jamais sur la plage ni sur la roche raide), **Lakeside** (seulement au bord d'un lac), **Wind Distance** (immobile
-au-delà) et **Shadow Cache** (`Rigid` : l'ombre ne suit pas le vent). Un jeu de flore en a trois : **Wind Map**, **Largest Lake** et **Clear Around Camera**
-(les arbres que la caméra traverse ne sont pas dessinés).
-
-Ce qui s'accroche à une couronne (**Anchor** = `TreeCrown`, les fruits) pend aux *sockets* `Fruit_1`, `Fruit_2`... du modèle de l'arbre, et un animal s'y perche sur `Perch`. Un arbre qui n'en a pas, comme ceux du jeu d'aujourd'hui, garde un cercle
-autour du sommet de sa couronne (**Anchor Spread**).
+Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**.
 
 - `evo.FloraSet Leafy` montre l'essai dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
 - `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraLeafy` dans ce dossier et

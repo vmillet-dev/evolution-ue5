@@ -246,7 +246,6 @@ void FEvoScreenWorldSpec::Define()
 		{
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 			FEvoScreen::LookAt(int32(Algo::MaxElement(Sim.GetTreeCover()) - Sim.GetTreeCover().GetData()), 0.15f);
-			FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetVegetation()->SetFlora(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
 		});
 		S.Wait(2.);
 		struct FSeen { int32 Plants = 0, Elsewhere = 0, Trees = 0, Restless = 0, Whole = 0; float Gap = 0.f; };
@@ -306,7 +305,6 @@ void FEvoScreenWorldSpec::Define()
 			TArray<int32> Every;
 			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { Every.Add(Cell); }
 			Sim.GrowTrees(Every, {}, 1.f);
-			FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetVegetation()->SetFlora(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
 		});
 		S.Wait(3.);
 		struct FSeen { int32 Fruit = 0, Loose = 0, Left = 0, Willows = 0, Dry = 0, Trees = 0, Through = 0; };

@@ -3,7 +3,7 @@
 Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
 rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Rien dans le jeu ne les utilise encore.**
+**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer) depuis le 31/12/2026.**
 
 [Retoucher](#retoucher) · [Le voir comme dans le jeu](#scene) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
@@ -181,7 +181,7 @@ Pour qui modèle, rien à faire de plus : une image branchée sur *Base Color* s
 | `M_Foliage` | Une case à cocher : couleur, relief et rugosité viennent des images de l'arbre au lieu des couleurs du jeu. Le vent ne change pas |
 | `EvoBlenderModels.cpp` | `Wear` fait déjà une instance de matière avec les images de Blender : lui donner `M_Foliage` pour un arbre au lieu de `M_Decor` |
 
-Une même petite image habille toutes les feuilles d'un arbre. **Reste à décider au lot V3** : la teinte que le jeu donne aux
+Une même petite image habille toutes les feuilles d'un arbre. **Reste à décider** : la teinte que le jeu donne aux
 feuilles (sécheresse, froid, variété) doit-elle encore jouer sur une image ? Proposition : oui, en la multipliant, pour qu'une saison ou une sécheresse se lise toujours.
 
 **Le chemin des décors ne suffit pas, même avec Nanite** : il transmet la forme et les images, mais pas ce que la matière lit pour le vent et les teintes, la souplesse et le ton de chaque feuille, rangés dans les

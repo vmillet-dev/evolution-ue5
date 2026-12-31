@@ -415,6 +415,10 @@ class EVOLUTION_API UEvoFloraSet : public UPrimaryDataAsset
 	GENERATED_BODY()
 
 public:
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
 	UEvoFloraSet()
 	{
 		// Twenty tree slots spread over the cell: wooded cells read as a dense carpet of crowns, creatures of the canopy sit among them.

@@ -15,6 +15,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/DataValidation.h"
 #include "Objectives/EvoObjective.h"
+#include "Planet/EvoFloraSet.h"
 #include "Planet/EvoLensSet.h"
 #include "Powers/EvoPowerDefinition.h"
 #include "PropertyEditorUtils.h"
@@ -57,6 +58,8 @@ namespace EvoContentTests
 	const TCHAR* Raise = TEXT("/Game/Data/Powers/DA_Power_Raise");
 
 	const FCase Cases[] = {
+		// Flora
+		{ TEXT("Forêt sans arbres dans la chaleur"), TEXT("/Game/Data/DA_Flora"), TEXT("Types (trees of a forest at 24 degrees)"), [](UObject& O) { As<UEvoFloraSet>(O).Types.RemoveAll([](const FEvoFloraType& Type) { return Type.Name == TEXT("PalmTree"); }); } },
 		// Powers
 		{ TEXT("a tool that plants an unknown plant"), Reef, TEXT("Planting"), [](UObject& O) { Action<UEvoAction_Plant>(O).Planting = TEXT("Nowhere"); } },
 		{ TEXT("a tool that plants nothing"), Reef, TEXT("Planting"), [](UObject& O) { Action<UEvoAction_Plant>(O).Planting = NAME_None; } },

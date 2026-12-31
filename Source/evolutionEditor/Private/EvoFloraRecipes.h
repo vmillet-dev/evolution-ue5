@@ -106,13 +106,9 @@ struct FEvoFloraRecipe
 	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "1", ClampMax = "30", EditCondition = "Leaves > 0"))
 	float LeafSize = 7.5f;
 
-	/** Width of a leaf relative to its length (sprays of needles: about 0.3). */
+	/** Width of a leaf relative to its length. */
 	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0.1", ClampMax = "1.5", EditCondition = "Leaves > 0"))
 	float LeafWidth = 0.74f;
-
-	/** Two triangles a leaf instead of six: needles, or small leaves in great number. */
-	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (EditCondition = "Leaves > 0"))
-	bool bSharpLeaves = false;
 
 	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides, ClampMin = "1", ClampMax = "80"))
 	int32 Blades = 20;
@@ -137,7 +133,7 @@ struct FEvoFloraRecipe
  * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora. The assets changed are left to be saved.
  * Every generated model is also written as an OBJ with vertex colours to Saved/FloraModels (Blender archive: flora.blend).
  * Editor only: nothing here is cooked into the game, which only reads the meshes through DA_Flora.
- * DA_FoliageRecipes is a second set, for the trees with leaves of the 3D overhaul (Docs/Art/UNIVERS.md): it has a Material.
+ * DA_FoliageRecipes is a second set, for the bushes, the meadow and the flowers of the 3D overhaul to come (Docs/Art/UNIVERS.md): it has a Material.
  */
 UCLASS()
 class UEvoFloraRecipes : public UDataAsset

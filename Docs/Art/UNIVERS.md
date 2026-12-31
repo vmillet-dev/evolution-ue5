@@ -1,7 +1,7 @@
 # Refonte de l'univers 3D
 
-**Statut au 31/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Dans le jeu, il y a pour l'instant les
-animations des corps, validées, et deux essais que l'on montre à la demande : les arbres et la prairie, et les animaux en une seule peau. Ils sont mesurés ([arbres](#mesure-v1), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
+**Statut au 31/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Le jeu a déjà les animations des corps et [les vrais arbres, avec leur vent](#semer), validés.
+Deux essais se montrent à la demande : la prairie dense, et les animaux en une seule peau. Tout est mesuré ([arbres](#mesure-v3), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
 allège les deux, avec 10 000 triangles au plus par arbre et 40 000 par pièce d'animal. Les modèles passent de Blender à Unreal [en une seule commande](PASSAGE.md).
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
@@ -379,7 +379,7 @@ lancement, sur cinq secondes de trace) : aucune image longue sur 795, contre 6 e
 **Comment c'est mesuré.** `Evolution.Performances.Animaux`, dans le jeu ([commande](../TESTS.md#ligne)) : 1600 × 900, RTX 5070 Ti, 2 000 animaux, l'herbe et les bois au plus haut, comme pour les arbres. Dans chaque vue, les versions se suivent, à l'aller
 puis au retour. Ces temps comprennent ceux de l'éditeur. Ni le paquet livré ni une carte graphique plus modeste n'ont été mesurés.
 
-**Regarder l'essai** : `.\Tools\Models.ps1` une fois, puis dans une partie `evo.WholeSkin 1`, et `evo.FloraSet Leafy` pour les arbres. `evo.Podium 8` donne huit paires à un animal, `evo.Podium 9` un long cou.
+**Regarder l'essai** : `.\Tools\Models.ps1` une fois, puis dans une partie `evo.WholeSkin 1`, et `evo.FloraSet Leafy` pour la prairie dense. `evo.Podium 8` donne huit paires à un animal, `evo.Podium 9` un long cou.
 
 ### Couleurs et motifs
 
@@ -546,7 +546,7 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
 
 ### Aucune plante du jeu ne disparaît
 
-Tout ce que sème `DA_Flora` aujourd'hui garde sa place, son rôle et ses réglages (biomes, températures, quantité). Seul le modèle change.
+Tout ce que sème `DA_Flora` garde sa place, son rôle et ses réglages (biomes, températures, quantité). Seul le modèle change. Les arbres sont faits, et ont depuis [chacun leur climat](#semer).
 
 | Dans le jeu | Nouveau modèle |
 |---|---|
@@ -637,6 +637,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Arbres | **Des arbres entiers**, plusieurs par essence, avec de **vraies feuilles**. **Nanite les allège au loin** (31/12/2026) : un seul modèle par arbre et aucun niveau de détail fait par nous, car c'est au moteur de s'en charger. À temps égal, le plus simple à maintenir l'emporte (section 8) |
 | Nature | **Aussi riche que les animaux, dans chacun des huit biomes** : arbres, herbes, fleurs, pierres, fonds marins, plantes à manger (section 5) |
 | Arbres modelés | **Tous validés le 31/12/2026**, sur des images du jeu : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée |
+| Arbres dans le jeu | **Oui, avec leur vent** (31/12/2026), à la place de ceux du générateur (section 8) |
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux. **Des arbres plus hauts que les autres pour les canopées** (31/12/2026) : dans une même essence, les hauteurs ne sont plus toutes égales |
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
@@ -768,30 +769,43 @@ sapin élancé 3, 141 sur 149 pour le bouleau 4, 124 sur 180 pour le parasol 3, 
 
 <a id="semer"></a>
 
-### Semés dans l'essai (lot V3)
+### Semés dans le jeu (lot V3)
 
-Fait le 31/12/2026 dans `DA_FloraLeafy`, que montre `evo.FloraSet Leafy`. **Le jeu ne change pas avant l'accord du propriétaire.**
+Fait le 31/12/2026 dans `DA_Flora`, **avec l'accord du propriétaire**. Aucune plante ni aucun aliment n'a disparu : les 38 sortes dessinées avant, tapis du sol compris, le sont encore, plus le cerisier et le saule (comptées avec `evo.Visuals` sur la même planète).
 
-- **Qui remplace qui** : le [tableau des plantes](#aucune-plante-du-jeu-ne-disparaît), avec les mêmes biomes, les mêmes températures et le même nombre d'arbres que les formes provisoires.
+- **Qui remplace qui** : le [tableau des plantes](#aucune-plante-du-jeu-ne-disparaît). Deux fois moins d'arbres qu'avant, une fois et demie plus grands.
+- **Chaque arbre dans son climat**, comme sur les images des biomes. Avant, un chêne poussait jusqu'à 28 °C au milieu des palmiers, et un bouleau jusqu'à 22 °C. Demandé par le propriétaire le même jour ; il doit encore le voir.
+
+  | Arbre | Température | Où il pousse surtout |
+  |---|---|---|
+  | Sapin élancé (`FirTree`) | jusqu'à 8 °C | Forêts froides, toundra, au pied des neiges |
+  | Sapin (`PineTree`) | jusqu'à 12 °C | Forêts froides et fraîches, toundra |
+  | Bouleau (`BirchTree`) | jusqu'à 15 °C | Forêts froides et fraîches |
+  | Chêne (`RoundTree`) | 6 à 23 °C | Forêts tempérées, dont il est l'arbre principal |
+  | Cerisier (`CherryTree`) | 7 à 21 °C | Forêts tempérées |
+  | Saule (`WillowTree`) | 4 à 23 °C | Bord des lacs |
+  | Arbre parasol (`BroadTree`) | 15 °C et plus | Isolé dans les plaines, ou en forêt chaude |
+  | Palmier (`PalmTree`) | 22 °C et plus | Côtes et forêts chaudes |
+
 - **Hauteurs** : `MeshHeight` reçoit la hauteur du premier arbre de l'essence. Le jeu divise tous ses modèles par ce nombre, et le grand dépasse. Tirés à parts égales, un arbre sur quatre ou cinq est un grand : regardé dans six biomes, la canopée
   a plusieurs étages sans devenir une forêt de géants. Pour en voir moins, répéter les autres modèles dans `Variants`.
-- **Le cerisier** (`CherryTree`) ne pousse qu'en forêt, avec un poids de 0,1 contre 0,3 à 0,6 pour les autres : quelques taches roses. Son rose vient de la flore, et `MI_FoliageCherry` accorde l'ombre et la lumière de `M_Foliage`, réglées pour du vert.
-- **Le saule** (`WillowTree`) ne pousse qu'au bord d'un lac : case **Lakeside** du type. Un lac est une eau fermée de 60 cases au plus (**Largest Lake**), la mer est bien plus grande.
-- **Les teintes** : `M_Foliage` est accordée à la flore d'aujourd'hui, mesurée dans la [scène d'essai](PASSAGE.md#scene) sous la même lumière. Le vert, le sec, le froid et le chaud sont à trois degrés de teinte au plus de ceux de `M_Vegetation`, au
+- **Le cerisier** a un poids de 0,12 en forêt contre 0,3 à 0,9 pour les autres, et presque rien ailleurs : quelques taches roses. Son rose vient de la flore, et `MI_FoliageCherry` accorde l'ombre et la lumière de `M_Foliage`, réglées pour du vert.
+- **Le saule** ne pousse qu'au bord d'un lac : case **Lakeside** du type. Un lac est une eau fermée de 60 cases au plus (**Largest Lake**), la mer est bien plus grande.
+- **Les teintes** : `M_Foliage` est accordée à la flore d'avant, mesurée dans la [scène d'essai](PASSAGE.md#scene) sous la même lumière. Le vert, le sec, le froid et le chaud sont à trois degrés de teinte au plus de ceux de `M_Vegetation`, au
   lieu de six. Ils restent un peu plus sombres, à cause de l'ombre entre les feuilles.
 - **Les fruits pendent au bout des feuilles, et un grimpeur se tient dans la couronne**, quels que soient le port et la hauteur de l'arbre : la commande des modèles pose [ces places](PASSAGE.md#arbres) sur chacun. Ils sont aussi une fois et demie plus gros,
   comme les arbres.
-- **La caméra ne traverse plus les couronnes.** Avec des arbres plus grands, elle finissait dans les feuilles dès qu'elle descendait dans un bois. Les arbres à moins de 1,2 m d'elle s'effacent (**Clear Around Camera**, à zéro dans la flore
-  d'aujourd'hui), et ceux qui cachent un animal suivi s'écartent selon leur largeur. Vue de plus haut, une canopée cache le sol : c'est voulu.
+- **La caméra ne traverse plus les couronnes.** Avec des arbres plus grands, elle finissait dans les feuilles dès qu'elle descendait dans un bois. Les arbres à moins de 1,2 m d'elle s'effacent
+  (**Clear Around Camera**), et ceux qui cachent un animal suivi s'écartent selon leur largeur. Vue de plus haut, une canopée cache le sol : c'est voulu.
 - **Sans Nanite** (`r.Nanite 0`), Unreal affiche son modèle de secours : mêmes arbres, mêmes feuilles. Seules les marques noires des bouleaux disparaissent.
 
-![À gauche la flore d'aujourd'hui, à droite les vrais arbres : un bois et son lac, la forêt vue de haut, des saules au bord de l'eau, la planète](Univers/arbres_semes.jpg)
+![À gauche la flore d'avant, à droite les vrais arbres : un bois et son lac, la forêt vue de haut, des saules au bord de l'eau, la planète](Univers/arbres_semes.jpg)
 
 <a id="mesure-v3"></a>
 
 **Mesuré le 31/12/2026**, avec 2 000 animaux, comme [les formes provisoires](#mesure-v1), dans le pire des cas : herbe au plus haut, forêt pleine. Temps moyen par image, en millisecondes, moyenne de deux passages ; le repère est **6,94**.
 
-| Vue | Flore du jeu | **Vrais arbres** | Écart | Hasard | 99 % sous |
+| Vue | Flore d'avant | **Vrais arbres** | Écart | Hasard | 99 % sous |
 |---|---|---|---|---|---|
 | Orbite | 5,53 | **5,53** | 0,00 | 0,07 | 6,86 |
 | Forêt à mi-hauteur | 5,51 | **5,66** | +0,15 | 0,08 | 7,16 |
@@ -813,7 +827,7 @@ On ne modèle que l'arbre complet, et Unreal n'en reçoit qu'un modèle. Plus il
 - **La commande s'en charge** : l'import coche Nanite, et met `ShapePreservation` sur *Preserve Area*, sinon la couronne s'éclaircit au loin. Pas *Voxelize* : expérimental, il écrase la souplesse au vent, rangée dans l'alpha des sommets.
 - **Alléger plus tard sans retoucher l'arbre** : `KeepPercentTriangles`, dans les réglages Nanite du modèle. Ce choix reste d'un passage à l'autre.
 - **Une seule matière**, `M_Foliage`, avec le vent.
-- **Dans l'essai** (`evo.FloraSet Leafy`), les arbres pèsent déjà ce que pèseront les vrais. Les plaques d'herbe et de fleurs passent aussi par Nanite, au même prix qu'avant.
+- **Les plaques d'herbe et de fleurs** de l'essai (`evo.FloraSet Leafy`) passent aussi par Nanite, au même prix qu'avant.
 
 ### Les bonnes pratiques retenues
 
@@ -831,15 +845,15 @@ Source : [Virtual Shadow Maps](https://dev.epicgames.com/documentation/unreal-en
 
 ### Le vent vient de la simulation
 
-La direction et la force du vent des feuilles sont celles de l'environnement (règle du propriétaire, 23/12/2026). **En service dans l'essai, éteint dans le jeu.**
+La direction et la force du vent des feuilles sont celles de l'environnement (règle du propriétaire, 23/12/2026). **En service dans le jeu** depuis le 31/12/2026, pour toutes les plantes.
 
 - **Source.** `UEvoSimulation::GetWind(Cell)` : un vecteur par case, direction et vitesse en cases par seconde. C'est déjà lui qui porte les planés, les odeurs et les feux. Il dépend des bandes de vent,
   de la saison, des tourbillons, du relief et de l'outil « Vent » du joueur.
 - **Chemin.** `FEvoPlantWind` (dans `UEvoVegetationComponent`) le suit et l'écrit dans `RT_PlantWind`, une petite texture d'un point par case, seulement quand il change. Chaque plante y lit sa case : son
   numéro est le quatrième nombre de ses données par instance. Rien n'est donc renvoyé arbre par arbre quand le vent tourne.
-- **Matières.** Une seule fonction, `MF_PlantWind`, pour les feuilles (`M_Foliage`), l'herbe (`M_Grass`) et les autres plantes (`M_Vegetation`). Ces deux dernières gardent leur balancement d'aujourd'hui,
-  sans lien avec le vent : l'essai prend leurs instances `MI_GrassWind` et `MI_VegetationWind`, où **PlantWind** est coché. Au lot V3, cocher la case dans les matières elles-mêmes et retirer les deux instances.
-- **Allumer.** Remplir **Wind Map** dans un jeu de flore. Vide, comme dans `DA_Flora`, rien n'est calculé.
+- **Matières.** Une seule fonction, `MF_PlantWind`, pour les feuilles (`M_Foliage`), l'herbe (`M_Grass`) et les autres plantes (`M_Vegetation`), où la case **PlantWind** est cochée. Vérifié à l'image dans une prairie :
+  0,2 % des points changent sans vent, 4 % par fort vent.
+- **Allumer.** Remplir **Wind Map** dans un jeu de flore. Vide, rien n'est calculé et les plantes ne bougent plus.
 - **Ce qu'on voit.** Par temps calme, les feuilles bougent à peine. Quand le vent monte, elles battent plus et l'arbre penche sous le vent. Les rafales courent sur la forêt dans le sens du vent. Force pleine à
   0,45 case par seconde, comme les flèches de la carte du vent (`FullSpeed`). Déplacement borné à 8 unités (`WindReach`).
 - **Rythme.** Direction et force glissent vers leur nouvelle valeur en une seconde réelle environ. Le battement reste en temps réel, même à ×100.
@@ -906,8 +920,7 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 ### Ce qui reste pour les vrais arbres
 
 - **Les textures de Blender avec le vent** : [prévu, pas écrit](PASSAGE.md#arbre-texture).
-- **Dans le jeu, après l'accord du propriétaire** : passer ces arbres et leur vent dans `DA_Flora`, cocher **PlantWind** dans `M_Grass` et `M_Vegetation`, puis retirer les formes provisoires des arbres, leurs recettes, `MI_GrassWind` et
-  `MI_VegetationWind`. La matière, le vent et la mesure restent. Les 84 modèles actuels du jeu viennent du même générateur : à garder.
+- **Les anciens arbres du générateur** (22 modèles `SM_Tree*`, `SM_PalmTree*` et `SM_DeadTree*` de `Content/Meshes`, avec leurs recettes) ne sont plus affichés. À retirer si le propriétaire le veut.
 
 ## 9. Reprendre ce travail
 
@@ -920,8 +933,8 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
-| [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée. Rien ne change encore dans le jeu | Non |
-| [ ] | V3 | En cours. Fait le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les vrais arbres semés dans l'essai](#semer) et mesurés. **Attend l'accord du propriétaire**, puis [les passer dans la flore du jeu](#reste-arbres) ([vérifier](FLORE.md#7-vérifier)) | Oui |
+| [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
+| [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires des arbres et leurs recettes sont retirées | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
