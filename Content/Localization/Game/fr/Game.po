@@ -12534,14 +12534,14 @@ msgstr "niveau {0}"
 #: Source/evolution/UI/EvoAnimalPageWidget.cpp(523)
 msgctxt "EvoAnimal,ItsGrandmother"
 msgid "grandparent"
-msgstr "grand-parent"
+msgstr "grand-mère"
 
 #. Key:	ItsGrandfather
 #. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(524)
 #: Source/evolution/UI/EvoAnimalPageWidget.cpp(524)
 msgctxt "EvoAnimal,ItsGrandfather"
 msgid "grandparent"
-msgstr "grand-parent"
+msgstr "grand-père"
 
 #. Key:	ItsHalf
 #. SourceLocation:	Source/evolution/UI/EvoAnimalPageWidget.cpp(536)
