@@ -57,7 +57,7 @@ La **scène d'essai** s'ouvre toute seule sur le modèle que l'on vient de mettr
 
 La touche G cache le contour orange, Alt + clic gauche tourne autour du modèle, la molette avance. Pour y revenir sans rien mettre à jour, ouvrir `Content/Tests/L_ModelStage`, et cliquer `ModelStage` dans la liste des acteurs.
 
-**C'est le jeu que l'on voit** : son ciel, son soleil, son sol, ses matières. Une plante que la flore sème y a la taille, la couleur et la matière qu'elle a dans le jeu. Un modèle qui n'y est pas encore garde sa taille, et ses feuilles
+**C'est le jeu que l'on voit** : son ciel, son soleil, le sol d'une prairie, ses matières. Les autres plantes n'y sont pas (**Show Preview Plants**, décoché sur la planète de cette carte). Une plante que la flore sème y a la taille, la couleur et la matière qu'elle a dans le jeu. Un modèle qui n'y est pas encore garde sa taille, et ses feuilles
 le vert ordinaire.
 
 - Si le niveau ouvert n'est pas enregistré, Unreal demande d'abord quoi en faire. En quittant la scène, répondre non : elle n'a rien à garder.

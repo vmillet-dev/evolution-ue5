@@ -2,7 +2,6 @@
 
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
-#include "Simulation/EvoPlanetGenerator.h"
 #include "Planet/EvoPlanetTerrainComponent.h"
 #include "Planet/EvoSphereMeshComponent.h"
 #include "Planet/EvoVegetationComponent.h"
@@ -14,6 +13,7 @@
 #include "Planet/EvoCellParticlesComponent.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoGameSetup.h"
 #include "Simulation/EvoLevelDefinition.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/World.h"
@@ -95,9 +95,14 @@ void AEvoPlanet::OnConstruction(const FTransform& Transform)
 
 	Water->SetSphereRadius(GetWaterRadius());
 	Atmosphere->SetSphereRadius(PlanetRadius * AtmosphereScale);
+}
 
-	UWorld* World = GetWorld();
-	const bool bEditorWorld = World && !World->IsGameWorld();
+void AEvoPlanet::PostRegisterAllComponents()
+{
+	Super::PostRegisterAllComponents();
+	// Not in OnConstruction: after a property is edited there, the components are not in the world yet.
+	const UWorld* World = GetWorld();
+	const bool bEditorWorld = World && !World->IsGameWorld() && !IsRunningCommandlet();
 	if (bEditorWorld && bShowEditorPreview)
 	{
 		BuildEditorPreview();
@@ -106,16 +111,22 @@ void AEvoPlanet::OnConstruction(const FTransform& Transform)
 
 void AEvoPlanet::BuildEditorPreview()
 {
-	const FEvoPlanetGenParams Params = PreviewLevel ? PreviewLevel->Planet : FEvoPlanetGenParams();
-	const int32 Seed = (PreviewLevel && PreviewLevel->Seed != 0) ? PreviewLevel->Seed : 1337;
-
-	if (!PreviewGrid.IsValid() || PreviewGrid->GetSubdivisions() != Params.GridSubdivisions)
+	FEvoGameSetup Setup;
+	Setup.Seed = (PreviewLevel && PreviewLevel->Seed != 0) ? PreviewLevel->Seed : 1337;
+	Setup.bWithLife = false;
+	if (!Preview)
 	{
-		PreviewGrid = MakeShared<FEvoHexGrid>();
-		PreviewGrid->Generate(Params.GridSubdivisions);
+		Preview = NewObject<UEvoSimulation>(this, NAME_None, RF_Transient);
 	}
-	EvoPlanetGenerator::GenerateAltitudes(*PreviewGrid, Params, Seed, PreviewAltitudes);
-	Terrain->BuildPreview(*PreviewGrid, PreviewAltitudes);
+	Preview->StartGame(PreviewLevel, Setup);
+	CachedSimulation = Preview;
+	Terrain->TickComponent(0.f, LEVELTICK_ViewportsOnly, nullptr);
+	if (bShowPreviewPlants)
+	{
+		// Sown, then grown.
+		Vegetation->TickComponent(0.f, LEVELTICK_ViewportsOnly, nullptr);
+		Vegetation->TickComponent(10.f, LEVELTICK_ViewportsOnly, nullptr);
+	}
 }
 
 void AEvoPlanet::BeginPlay()
@@ -124,8 +135,6 @@ void AEvoPlanet::BeginPlay()
 	CloudLayer->BuildClouds(PlanetRadius);
 
 	// The editor preview is replaced by the live simulation.
-	PreviewGrid.Reset();
-	PreviewAltitudes.Reset();
 	Terrain->ClearAllMeshSections();
 
 	Super::BeginPlay();
@@ -146,7 +155,7 @@ const FEvoHexGrid* AEvoPlanet::GetGrid() const
 	{
 		return &Simulation->GetGrid();
 	}
-	return PreviewGrid.Get();
+	return nullptr;
 }
 
 TConstArrayView<float> AEvoPlanet::GetAltitudes() const
@@ -155,7 +164,7 @@ TConstArrayView<float> AEvoPlanet::GetAltitudes() const
 	{
 		return Simulation->GetAltitudes();
 	}
-	return PreviewAltitudes;
+	return {};
 }
 
 float AEvoPlanet::AltitudeToRadius(float Altitude) const

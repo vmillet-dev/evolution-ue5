@@ -38,9 +38,6 @@ public:
 	void SetHeatmapLayer(int32 LayerIndex);
 	int32 GetHeatmapLayer() const { return HeatmapLayer; }
 
-	/** Builds geometry and colours from raw data (editor preview). */
-	void BuildPreview(const FEvoHexGrid& Grid, TConstArrayView<float> Altitudes);
-
 	/** Rendered ground radius in a direction (planet space, unit vector) inside or next to Cell; negative before the first build. */
 	float GetSurfaceRadius(const FVector& LocalDir, int32 Cell) const;
 

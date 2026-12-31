@@ -134,7 +134,7 @@ case jusqu’à leurs matières ([comment](Art/UNIVERS.md#vent)), seulement si l
   sinon aucun ne part et une carte le dit. Une planète supprimée reste trente jours dans la corbeille.
 - `UEvoJourneySubsystem` mène d’un monde à l’autre : lire celui où l’on va, garder celui que l’on quitte, couvrir l’écran, ouvrir la carte, puis
   remettre le tout au mode de jeu. Rien n’est quitté avant que l’autre monde soit lu. Un voyage de plus passe par lui.
-- `UEvoPlanetPreview` produit les aperçus. `AEvoMenuGameMode` pilote le décor du menu, que les pages connaissent par `IEvoMenuBackdrop`.
+- `UEvoPlanetPreview` produit les aperçus. Dans l’éditeur, `AEvoPlanet::BuildEditorPreview` ouvre la planète d’une partie sans ses animaux, et les composants du jeu la dessinent : la fenêtre de l’éditeur montre ce qui sera joué. `AEvoMenuGameMode` pilote le décor du menu, que les pages connaissent par `IEvoMenuBackdrop`.
   Un décor ne doit ni progresser, ni écrire des records, ni remplacer une sauvegarde. Séparer les records de défis des parties libres.
 - `FEvoProfile` donne leur place à toutes les données gardées. Le joueur n’a pas de nom ; un [test](TESTS.md#creer) reçoit un profil à lui
   (`FEvoTestProfile`), options et touches comprises, effacé à la fin.

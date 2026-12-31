@@ -40,6 +40,7 @@ public:
 	static AEvoPlanet* Find(const UObject* WorldContextObject);
 
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void PostRegisterAllComponents() override;
 	virtual void BeginPlay() override;
 
 	// ---------------------------------------------------------------- Shape
@@ -69,12 +70,16 @@ public:
 
 	// ---------------------------------------------------------------- Editor preview
 
-	/** Builds a preview of this level's relief in the editor viewport. */
+	/** The planet a game of this level opens on, without its animals, drawn in the editor viewport as the game draws it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Preview")
 	TObjectPtr<UEvoLevelDefinition> PreviewLevel;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Preview")
 	bool bShowEditorPreview = true;
+
+	/** With its plants. Off: the ground alone, to look at something else on it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Planet|Preview", meta = (EditCondition = "bShowEditorPreview"))
+	bool bShowPreviewPlants = true;
 
 	// ---------------------------------------------------------------- Geometry API
 
@@ -202,7 +207,8 @@ protected:
 	TObjectPtr<UInstancedStaticMeshComponent> CloudPuffs;
 
 private:
-	TSharedPtr<FEvoHexGrid> PreviewGrid;
-	TArray<float> PreviewAltitudes;
+	/** The world of the editor viewport: it never ticks. */
+	UPROPERTY(Transient, DuplicateTransient)
+	TObjectPtr<UEvoSimulation> Preview;
 	mutable TWeakObjectPtr<UEvoSimulation> CachedSimulation;
 };
