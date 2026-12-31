@@ -6,6 +6,7 @@
 
 #include "Save/EvoSaveGame.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Tests/EvoTestGame.h"
 
@@ -26,6 +27,9 @@ bool FEvoTimeline::Look(FEvoTestGame& Game)
 bool FEvoTimeline::Live(FEvoTestGame& Game, int32 Intervals, int64 StepsEach, const FPace& Pace)
 {
 	check(StepsEach > 0 && Pace.ImagesPerSecond > 0.f);
+	// What an image may spend on the planet is measured on the clock: on a busy computer a step waits for the next one, and what goes by the image sees one image more.
+	UEvoSimulationConfig& Config = *Game.Simulation().GetConfig();
+	const TGuardValue<float> NoFrameRate(Config.TargetFrameRate, 0.f), WholeImage(Config.FrameBudgetMs, 1e6f);
 	if (Looks.IsEmpty() && !Look(Game))
 	{
 		return false;
