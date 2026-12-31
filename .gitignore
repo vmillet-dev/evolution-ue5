@@ -11,6 +11,10 @@ Plugins/*/Intermediate/
 Content/Developers/
 Content/Collections/
 
+# Reports of the Localization Dashboard: words per language and conflicts, written again at each Gather
+Content/Localization/*/*.csv
+Content/Localization/*/*_Conflicts.txt
+
 # IDE / generated project files
 .vs/
 .idea/

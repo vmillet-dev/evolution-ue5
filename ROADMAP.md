@@ -64,6 +64,7 @@ utilisent pas encore tous pour décider.
 | Vitesse | Cible de 144 images/s à 2 000 individus avec ×100 effectif. L’affichage la tient, la planète avance entre ×49 et ×74. Le [calcul sur un autre fil](Docs/PERFORMANCES.md#parallele) reste reporté sur décision du propriétaire. |
 | Même graine, même planète | Entre l’éditeur et le jeu livré, le relief d’une graine diffère d’un arrondi : le bruit d’Unreal est compilé avec le moteur. Un bruit écrit chez nous les rendrait identiques, mais changerait toutes les planètes, défis compris. |
 | Manette | Menus et pages se parcourent à la manette, vérifiés par des touches envoyées au jeu. Les essayer manette en main. |
+| Traduction | Écrit sans Unreal, à vérifier sur un poste qui l’a. Compiler, puis `Evolution.Rapide.Options`, `Interface.Gabarits` et `Interface`. Dans le Localization Dashboard, la cible **Game** montre l’anglais et le français, et **Gather** ne perd aucun des 3 036 textes. Deux passages de `Localize.ps1` gardent « grand-mère » et « grand-père ». Confirmer les noms des boutons du [guide](Docs/CONTENU.md#traduire). |
 
 <a id="decisions"></a>
 
@@ -98,6 +99,8 @@ restent dans le guide du sujet concerné.
 - **Tests.** Uniquement ceux d’Unreal, lancés depuis l’éditeur. Pas d’outil de test maison sans justification écrite ici.
   Le [guide](Docs/TESTS.md) dit lesquels lancer. Laisser ouverte toute tâche de code qui n’a pas été compilée et vérifiée.
 - **Contenu.** Les assets de `Content` sont la référence. Aucun script ne les réécrit.
+- **Traduction.** L’anglais est dans le code et les assets, chaque traduction dans un `.po`, par clé, avec les seuls [outils d’Unreal](Docs/CONTENU.md#traduire).
+  Pas de String Tables : elles ne tiennent que l’anglais.
 - **Commandes.** Menus et pages au clavier et à la manette, planète à la souris et au clavier.
 
 ## En réserve

@@ -70,8 +70,30 @@ les cycles d’ancrage, les limites, les effets annoncés et l’existence d’u
 
 <a id="traduire"></a>
 
-## Traduire un libellé
+## Traduire
 
-Écrire les textes en anglais, avec `LOCTEXT` ou `NSLOCTEXT` dans le code et directement dans les assets.
-`.\Tools\Localize.ps1` collecte les textes et compile les traductions. Compléter les entrées vides de
-`Content/Localization/Game/fr/Game.po` avec un éditeur de fichiers PO, relancer la commande, puis vérifier le texte dans les deux langues.
+Les textes s’écrivent en anglais : avec `LOCTEXT` ou `NSLOCTEXT` dans le code, directement dans le champ d’un asset. Chacun a une clé, par
+exemple `EvoAnimal,ItsMother`, et chaque langue traduit cette clé : un même mot anglais peut donc se traduire de deux façons.
+Tant qu’une traduction manque, le jeu montre l’anglais.
+
+Tout se fait dans l’éditeur, avec **Tools > Localization Dashboard**, cible **Game** :
+
+| Je veux… | Procédure |
+|---|---|
+| Ajouter un texte | L’écrire en anglais, compiler, puis **Gather**. Ouvrir chaque langue, onglet **Untranslated**, taper la traduction, enregistrer. **Compile**, puis **Export**. |
+| Corriger une traduction | Ouvrir la langue, trouver le texte, le corriger, enregistrer. **Compile**, puis **Export**. |
+| Ajouter une langue | L’ajouter aux langues de la cible, puis **Gather** et **Export** : son `Game.po` contient tous les textes à traduire. Une fois rempli, **Import** et **Compile**. Le menu Options la propose alors de lui-même. L’ajouter à **Project Settings > Packaging > Localizations to Package**, et vérifier que **Internationalization Support** la couvre. |
+
+`Content/Localization/Game/<langue>/Game.po` est la référence : un fichier texte, que l’on peut aussi remplir à la main ou confier à un
+traducteur, puis ramener avec **Import** et **Compile**. **Export** y écrit ce qui a été tapé dans l’éditeur. Sans lui, l’import suivant
+remettrait l’ancienne traduction.
+
+`.\Tools\Localize.ps1` enchaîne les quatre boutons avec les mêmes réglages : `Config/Localization/Game_*.ini`, que le Dashboard réécrit à chaque
+clic et qui ne se modifient pas à la main. Il nomme les textes sans traduction et ceux qui ont quitté le jeu. Il s’arrête avant d’écraser une
+correction tapée dans l’éditeur et jamais exportée.
+
+- Changer l’anglais d’un texte, ou sa clé, oblige à le retraduire.
+- Pour relire une langue dans l’éditeur : **Editor Preferences > General > Region & Language > Preview Game Language**.
+- Le code met en minuscule la première lettre de certains mots traduits (`EvoTell::Small`). En allemand, les noms la gardent en majuscule : à revoir
+  avant d’ajouter cette langue.
+- La ligne du menu Options a la place d’environ sept langues.

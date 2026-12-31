@@ -62,7 +62,7 @@ Sur la révision livrée, dans cet ordre. Un échec se corrige, puis la liste re
 1. `.\Tools\Build.ps1 -Strict` : l’éditeur et le jeu, chaque fichier seul. Un en-tête oublié et une fonction qui ne s’assemble que par
    chance s’y voient. Recompiler ensuite avec `.\Tools\Build.ps1`.
 2. **Validate Assets in Folder** sur `Content`, ou `-run=DataValidation`, puis `-run=CompileAllBlueprints -ProjectOnly`. Seuls les brouillons des
-   chartes donnent des avertissements.
+   chartes donnent des avertissements. `.\Tools\Localize.ps1` ne laisse [aucun texte à traduire](CONTENU.md#traduire).
 3. Le groupe **Evolution** entier, écrans compris, puis les tests longs. Un nombre de tests qui change s’explique.
 4. Un paquet Development et un paquet Shipping ([comment](../README.md#lancer)). Jouer le second dans un espace vide : créer une planète, agir,
    fermer, reprendre, changer de langue.
