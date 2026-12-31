@@ -724,7 +724,7 @@ Faits le 31/12/2026 sur le modèle des premiers arbres, et **validés par le pro
 Le premier donne la hauteur ordinaire, et **l'un des quatre dépasse** : le plus souvent un long fût nu et une couronne de même taille, posée plus haut, donc sans une feuille de plus.
 
 **Vérifié dans le vrai jeu** le 31/12/2026 : chaque arbre sous deux côtés au moins, de près, par-dessous et de haut, puis la forêt depuis l'orbite. Par vent ordinaire, à l'image, les morceaux de feuillage qui avancent dans son sens : 36 sur 40 pour le
-sapin élancé 3, 212 sur 256 pour le bouleau 4, 124 sur 180 pour le parasol 3, 196 sur 204 pour le cerisier 2, 151 sur 174 pour le grand chêne ; 2 à 10 vont à contresens. Les performances restent à mesurer, au lot V3.
+sapin élancé 3, 141 sur 149 pour le bouleau 4, 124 sur 180 pour le parasol 3, 196 sur 204 pour le cerisier 2, 151 sur 174 pour le grand chêne ; 2 à 10 vont à contresens. Les performances restent à mesurer, au lot V3.
 
 | Arbre | Triangles | Hauteur | Ce qui le distingue |
 |---|---|---|---|
@@ -736,7 +736,7 @@ sapin élancé 3, 212 sur 256 pour le bouleau 4, 124 sur 180 pour le parasol 3, 
 | Sapin élancé 4 | 8 686 | ×1 | La cime penche |
 | Bouleau 2 | 9 330 | ×1,3 | Un seul fût haut et fin, nu sur la moitié de sa hauteur, une couronne en fuseau |
 | Bouleau 3 | 9 966 | ×1 | Trois fûts en bouquet, trois cimes à trois hauteurs |
-| Bouleau 4 | 9 746 | ×1 | Penché, très pleureur : de longs rameaux jusqu'à mi-hauteur |
+| Bouleau 4 | 9 854 | ×1 | Penché, très pleureur : de longs rameaux jusqu'à mi-hauteur |
 | Arbre parasol 2 | 9 958 | ×1,35 | Un long fût, un petit plateau à mi-hauteur, un grand au-dessus de tout |
 | Arbre parasol 3 | 9 800 | ×1 | Couché par le vent, la couronne file d'un seul côté |
 | Arbre parasol 4 | 9 960 | ×1 | Fourchu dès le bas, un plateau par fût, à deux hauteurs |
@@ -760,6 +760,8 @@ sapin élancé 3, 212 sur 256 pour le bouleau 4, 124 sur 180 pour le parasol 3, 
 - **Un arbre clairsemé garde un petit volume caché dans sa partie la plus serrée.** Si toutes ses feuilles sont libres, la commande le prend pour une grande couronne pleine, et ses étages du bas sortent presque noirs.
 - **Un arbre très étroit, une colonne ou un cyprès**, garde un volume caché plus mince que les autres : la commande le rentre deux fois moins, autant de fois qu'il faut pour qu'il en reste.
 - **Plusieurs couronnes doivent se toucher.** Entre trois cimes trop écartées, le volume caché se voit. Rapprochées, elles gardent leurs trois hauteurs et ferment le milieu. Pour deux plateaux vraiment séparés, seul le plus grand porte un volume : les feuilles de l'autre sont libres, et il reste assez dense.
+- **Un pli profond entre deux bouquets se voit comme un trou** : la commande prend les feuilles du fond pour l'intérieur de l'arbre et les peint presque noires. Poser devant quelques feuilles libres, à la surface de la couronne : 27 ont suffi au bouleau 4.
+  Le chercher en faisant tout le tour de l'arbre, car il ne se voit que d'un côté.
 - **Des étages de fleurs se font avec des masses allongées**, deux bouquets inégaux côte à côte et aplatis. Un bouquet rond par étage fait des boules empilées.
 - **Une grosse branche qui part bas étrangle le fût** si elle est reliée au squelette, comme sur un arbre mort. La planter dedans : une suite de points à part, qui commence au cœur du tronc.
 - **Sur du bois mort**, une branche arrachée finit en éclat, pas en bouchon, et un gros bras sort du fût par une épaule plus large que lui.
@@ -878,7 +880,6 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 - **Le rose du cerisier** vient de la flore, pas de Blender. Essayé et beau : un type à lui, `Tint` = `Fixed`, `FixedColor` = (0,86, 0,40, 0,56), et une instance de `M_Foliage` accordée au rose, `LeafShade` = (0,50, 0,20, 0,42), `LeafBright` = (1,16, 1,55,
   1,35), `LeafWarm` = (0,05, 0,05, 0,06). Sans elle, ses creux virent au bleu, car l'ombre de la matière est réglée pour du vert.
 - **Les fruits** se posent autour des couronnes (`Anchor` = `TreeCrown`), à un écart pensé pour des arbres ronds : ils flottent à côté d'un sapin élancé. À revoir avec les nouvelles couronnes.
-- **Le bouleau 4 a un creux dans sa couronne** : d'un seul côté, on y voit le volume caché. Vu après la validation du propriétaire : lui demander avant de le fermer, avec quelques feuilles libres.
 - **Au lot V3**, regarder ce que montre une carte graphique qui n'a pas Nanite : Unreal y affiche un modèle de secours, jamais vu ici.
 - Les arbres de Blender remplacent alors ces formes provisoires. La matière, le vent et la mesure restent ; le calcul des formes disparaît. Les 84 modèles actuels du jeu viennent du même générateur : à garder.
 
