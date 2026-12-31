@@ -263,19 +263,28 @@ void UEvoInputSettings::AdoptFormerKeys()
 	}
 	// Changed by the player since: the later choice wins. Looked at before the exchanges below, which change other keys than the one asked for.
 	TSet<FName> ChangedSince;
-	for (const FEvoKeyChoice& One : FormerKeys)
+	TSet<FKey> ChosenKeys;
+	if (!FormerKeys.IsEmpty())
 	{
-		const FPlayerKeyMapping* Mapping = FindMapping(One.Action);
-		if (Mapping && Mapping->IsCustomized())
+		for (FName Action : GetActions())
 		{
-			ChangedSince.Add(One.Action);
+			for (const FPlayerKeyMapping& Mapping : FindMappingsInRow(Action))
+			{
+				if (!Mapping.IsCustomized()) { continue; }
+				ChosenKeys.Add(Mapping.GetCurrentKey());
+				if (Mapping.GetSlot() == EPlayerMappableKeySlot::First)
+				{
+					ChangedSince.Add(Action);
+				}
+			}
 		}
 	}
 	for (int32 Index = 0; Index < FormerKeys.Num();)
 	{
 		const FEvoKeyChoice One = FormerKeys[Index];
 		bool bSettled = ChangedSince.Contains(One.Action);
-		if (!bSettled)
+		// An action arriving late must wait while another owns the key by choice.
+		if (!bSettled && !ChosenKeys.Contains(One.Key))
 		{
 			FName SwappedWith;
 			const EEvoKeyAnswer Answer = Take(One.Action, One.Key, SwappedWith);

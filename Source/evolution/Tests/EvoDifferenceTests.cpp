@@ -6,6 +6,7 @@
 
 #include "Save/EvoSaveGame.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
 #include "Tests/EvoTestCompare.h"
 
 BEGIN_DEFINE_SPEC(FEvoCompareSpec, "Evolution.Rapide.Comparaison", EvoTest::Quick)
@@ -58,6 +59,42 @@ void FEvoCompareSpec::Define()
 		}
 		Other->Simulation.Creatures[0].Genome.BodyGraph.Senses[0].Height += 0.25f;
 		Expect(EvoTest::EPart::Life, TEXT("Senses[0]"));
+	});
+
+	It(TEXT("Chaque attribut d'un sens compte dans l'empreinte actuelle, à nombre de sens égal"), [this]()
+	{
+		UEvoSimulation& Sim = Game->Simulation();
+		FEvoSimulationLab Lab(Sim);
+		const FEvoCreature& Animal = Sim.GetCreatures()[0];
+		FEvoGenome Genome = Animal.Genome;
+		FEvoBodyGenome& Body = Genome.BodyGraph;
+		Body.Version = FEvoBodyGenome::CurrentVersion;
+		Body.NumSenses = 1;
+		FEvoSenseSlotGene& Sense = Body.Senses[0];
+		Sense = FEvoSenseSlotGene();
+		Sense.Key = 1;
+		Sense.Kind = EEvoSenseSlotKind::Eye;
+		if (!TestTrue(TEXT("Génome en place"), Lab.SetGenome(Animal.Id, Genome))) { return; }
+		const FEvoSenseSlotGene Original = Sense;
+		const uint32 Current = Sim.ComputeStateChecksum();
+		const uint32 Legacy = Sim.ComputeStateChecksum(UEvoSimulation::EChecksum::V20);
+		auto Check = [&](const TCHAR* Name)
+		{
+			Lab.SetGenome(Animal.Id, Genome);
+			TestTrue(Name, Sim.ComputeStateChecksum() != Current);
+			TestEqual(TEXT("Compatibilité V20"), Sim.ComputeStateChecksum(UEvoSimulation::EChecksum::V20), Legacy);
+			Sense = Original;
+		};
+		Sense.Key = 2;
+		Check(TEXT("Identifiant"));
+		Sense.Kind = EEvoSenseSlotKind::Ear;
+		Check(TEXT("Nature"));
+		Sense.bPaired = false;
+		Check(TEXT("Symétrie"));
+		Sense.Position += 0.25f;
+		Check(TEXT("Position"));
+		Sense.Height += 0.25f;
+		Check(TEXT("Hauteur"));
 	});
 
 	It(TEXT("L'énergie divine est une différence de règles"), [this]()

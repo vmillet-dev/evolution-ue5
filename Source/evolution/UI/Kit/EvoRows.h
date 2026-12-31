@@ -8,11 +8,14 @@
 #include "UI/Kit/EvoStyled.h"
 #include "EvoRows.generated.h"
 
+// Pages use the Blueprint layouts. The native classes hidden from the palette also work
+// without a layout: InitializeNativeClassData supplies exactly the pieces each page writes.
 /** A tab, or a filter: underlined when it is the one chosen. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoTabRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -96,10 +99,11 @@ private:
 };
 
 /** An animal, a species or a planet by its picture, and what is said of it. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoPortraitRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoPortraitDisc> Portrait;
@@ -122,10 +126,11 @@ protected:
 };
 
 /** Something measured: its name, a gauge, its value in words or in numbers. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoGaugeRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoTrack> Track;
@@ -138,10 +143,11 @@ public:
 };
 
 /** A factor of the place on its scale, with the animal where it stands (sheet of an animal). */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoFactorRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
@@ -152,10 +158,11 @@ public:
 };
 
 /** What a species has become: where it stood, where it stands (page of a species). */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoChangeRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
@@ -164,10 +171,11 @@ public:
 };
 
 /** A few words, maybe with a pictogram and a second line. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoFactRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> Text;
@@ -184,10 +192,11 @@ protected:
 };
 
 /** One of the two populations compared, known by its letter. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoComparedRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	/** The letter stands on the other side of the portrait. */
@@ -204,10 +213,11 @@ protected:
 };
 
 /** The date over a form of the tree of the species. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoDateRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	/** Others can take the place of this form: an arrow on each side. */
@@ -227,20 +237,22 @@ protected:
 };
 
 /** What changed between two forms of the tree of the species. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoFormChangeRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> Text;
 };
 
 /** A moment or a goal: its sign or its portrait, its title, a line under it. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoStepRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> TitleText;
@@ -254,10 +266,11 @@ public:
 };
 
 /** A way out of a silent planet. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoDoorRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -274,10 +287,11 @@ protected:
 };
 
 /** A photograph and its words. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoPictureRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -289,10 +303,11 @@ public:
 };
 
 /** A species of the collection, or the room left for one still to come. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoCaseRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -305,20 +320,22 @@ public:
 };
 
 /** A pictogram among others: a discovery on the path of a game. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoSignRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UImage> Sign;
 };
 
 /** A first of the planet: its pictogram, ringed once it has come. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoFirstRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -327,10 +344,11 @@ public:
 };
 
 /** A discovery proposed by the page of the ideas. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoIdeaRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<USizeBox> PictureFrame;
@@ -357,10 +375,11 @@ protected:
 };
 
 /** A starting world, or a relief kept by the player. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoWorldRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -372,10 +391,11 @@ public:
 };
 
 /** Two populations on one line, and which one does better. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoCompareRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
@@ -386,10 +406,11 @@ public:
 };
 
 /** What sets a body apart: what it brings, what it costs. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoAssetRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
@@ -398,10 +419,11 @@ public:
 };
 
 /** What weighs on a species, on three steps. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoWeightRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
@@ -414,10 +436,11 @@ public:
 };
 
 /** A branch of the tree of the species: its disc, its name, how many live. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoBranchRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UEvoIdButton> Button;
@@ -428,10 +451,11 @@ public:
 };
 
 /** A block of traits: their names, and a column of values per form. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoTraitRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> NameText;
@@ -472,10 +496,11 @@ protected:
 };
 
 /** What lives on a band of the year, and between which dates. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoBandRow : public UEvoRow
 {
 	GENERATED_BODY()
+	virtual void InitializeNativeClassData() override;
 
 public:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget)) TObjectPtr<UTextBlock> LifeText;

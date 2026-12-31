@@ -3,6 +3,9 @@
 #include "evolution.h"
 #include "Core/EvoTypes.h"
 #include "Modules/ModuleManager.h"
+#if WITH_DEV_AUTOMATION_TESTS
+#include "Tests/EvoTestProfile.h"
+#endif
 
 DEFINE_LOG_CATEGORY(LogEvolution);
 
@@ -28,4 +31,16 @@ FLinearColor FEvoColorRamp::EvaluateOver(const FLinearColor& Ground, float Value
 	return Stops.Num() > 1 && T < 1.f ? FMath::Lerp(Ground, Stops[1], T) : Evaluate(Value);
 }
 
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, evolution, "evolution");
+class FEvolutionModule : public FDefaultGameModuleImpl
+{
+#if WITH_DEV_AUTOMATION_TESTS
+public:
+	virtual void StartupModule() override
+	{
+		FDefaultGameModuleImpl::StartupModule();
+		EvoTest::RememberSettingsAtStartup();
+	}
+#endif
+};
+
+IMPLEMENT_PRIMARY_GAME_MODULE(FEvolutionModule, evolution, "evolution");

@@ -18,6 +18,31 @@
 #include "Components/SizeBox.h"
 #include "Editor/WidgetCompilerLog.h"
 
+// Native rows only. A Blueprint binds its own pieces in UWidgetBlueprintGeneratedClass.
+void UEvoTabRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Text, Mark, Sign); }
+void UEvoPortraitRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Portrait, Button, NameText, LineText, RecordText, Globe, Room); }
+void UEvoGaugeRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Track, NameText, WordText, ValueText, Sign, Portrait, Button); }
+void UEvoFactorRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, NameText, WordText, ValueText, Track, Portrait); }
+void UEvoChangeRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, NameText, WordText, Track); }
+void UEvoFactRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Text, NoteText, Sign, SignFrame); }
+void UEvoComparedRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, LineText, NameText, Portrait, LetterText, LetterPart); }
+void UEvoDateRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Text, OlderButton, NewerButton, OlderPart, NewerPart); }
+void UEvoFormChangeRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Text); }
+void UEvoStepRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, TitleText, Sign, LineText, Disc, Portrait, Button, Track); }
+void UEvoDoorRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Sign, TitleText, LineText, Room); }
+void UEvoPictureRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Picture, TitleText, LineText, Plate, Room); }
+void UEvoCaseRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Light, Figure, Sign, NameText, LineText, HintText); }
+void UEvoSignRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Sign); }
+void UEvoFirstRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Ring, Sign); }
+void UEvoIdeaRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, PictureFrame, Light, Picture, Sign, Words, NameText, BriefText, WhyFrame, WhySign, WhyText, PriceRow, PriceText, OpenButton, Frame, OpenText); }
+void UEvoWorldRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Lit, Globe, NameText, LineText); }
+void UEvoCompareRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, NameText, TextA, TextB, BarA, BarB); }
+void UEvoAssetRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, NameText, GainText, PriceText); }
+void UEvoWeightRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, NameText, LineText, Steps); }
+void UEvoBranchRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, Button, Room, Portrait, NameText, LineText); }
+void UEvoTraitRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, NameText, Columns); }
+void UEvoBandRow::InitializeNativeClassData() { EvoRows::MakePieces(*this, LifeText, Band, RangeText, NameText); }
+
 void UEvoRow::NativePreConstruct()
 {
 	Super::NativePreConstruct();

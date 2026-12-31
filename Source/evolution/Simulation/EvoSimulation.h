@@ -100,7 +100,8 @@ public:
 	void Close();
 
 	/** Hash of the simulated state (time, random stream, layers, creatures, species): equal seeds must give equal values. */
-	uint32 ComputeStateChecksum() const;
+	enum class EChecksum { V20, WithSenseSlots };
+	uint32 ComputeStateChecksum(EChecksum Format = EChecksum::WithSenseSlots) const;
 
 	/** Hash of the fields of the world, apart from the biological checksum: fields without a reader leave a game unchanged. */
 	uint32 ComputeFieldChecksum() const;
@@ -462,7 +463,7 @@ public:
 	void WatchDecisions(int32 CreatureId);
 	int32 GetWatchedCreature() const { return WatchedCreature; }
 	/** The last choice of a place by the animal watched. Null: it has made none since. */
-	const FEvoDecision* GetWatchedDecision() const { return WatchedDecision.Compared > 0 ? &WatchedDecision : nullptr; }
+	const FEvoDecision* GetWatchedDecision() const { return WatchedDecision.Intention != EEvoIntention::None ? &WatchedDecision : nullptr; }
 
 	// ---------------------------------------------------------------- Chronicle (EvoSimulationChronicle.cpp)
 
@@ -898,11 +899,9 @@ private:
 	int32 ChooseMeal(FEvoCreature& C, FEvoMeal& OutMeal) const;
 	/** Energy under which a hunter looks for prey. */
 	static float GetHungerLevel(const FEvoCreature& C, const UEvoSpeciesArchetype& Archetype);
-	/** Looks around, weighs what it sees and goes there (EvoSimulationDecisions.cpp). The parts below, in this order; only Wander and ChoosePlace draw. */
+	/** Looks around, weighs what it sees and goes there (EvoSimulationDecisions.cpp). The parts below, in this order; only ChoosePlace draws. */
 	void ChooseDestination(FEvoCreature& Creature);
 	FEvoChooser ReadChooser(FEvoCreature& C) const;
-	/** Goes to a neighbour at random, from time to time. */
-	bool Wander(FEvoCreature& C, const FEvoChooser& Who);
 	FEvoDecision ChoosePlace(const FEvoCreature& C, const FEvoChooser& Who);
 	FEvoPlace PerceivePlace(const FEvoCreature& C, const FEvoChooser& Who, int32 Cell, uint8 Layer, float Hardship) const;
 	void PerceiveKin(const FEvoCreature& C, const FEvoChooser& Who, FEvoPlace& Place) const;

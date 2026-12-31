@@ -29,8 +29,15 @@ namespace EvoRows
 		}
 	}
 
-	/** A row that is written like the others and never shown. A family without any layout is made with every piece its layout would have bound. */
-	EVOLUTION_API UWidget* MakeUnseen(UWidgetTree& Tree, const UClass& Class);
+	/** A concrete widget outside the visible tree. */
+	EVOLUTION_API UWidget* MakeUnseen(UObject& Owner, const UClass& Class);
+
+	/** Explicit bindings for a native row. Adding a widget property never creates it implicitly. */
+	template <typename... T>
+	void MakePieces(UObject& Owner, TObjectPtr<T>&... Pieces)
+	{
+		((Pieces = CastChecked<T>(MakeUnseen(Owner, *T::StaticClass()))), ...);
+	}
 }
 
 /**

@@ -7,6 +7,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Core/EvoOptions.h"
+#include "HAL/IConsoleManager.h"
 #include "Scalability.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -34,8 +35,12 @@ private:
 
 	TStrongObjectPtr<UEvoOptions> Options;
 	Scalability::FQualityLevels Quality;
-	/** By name, in the order of ListVariables. */
-	TMap<FString, FString> Variables;
+	struct FVariable
+	{
+		FString Value;
+		EConsoleVariableFlags Priority;
+	};
+	TMap<FString, FVariable> Variables;
 	float InterfaceScale = 1.f;
 	FString Language;
 	FString Locale;
@@ -69,6 +74,9 @@ private:
 
 namespace EvoTest
 {
+	/** Called at module startup, before the game saves its initial settings. */
+	void RememberSettingsAtStartup();
+
 	/**
 	 * For what plays in the game that is already open (Evolution.Performances.Images): its services chose their places long ago, a test profile would come too late.
 	 * The whole process must have been started on a space of its own, with -UserDir=<empty folder>.

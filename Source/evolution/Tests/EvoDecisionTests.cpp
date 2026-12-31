@@ -108,7 +108,7 @@ void FEvoDecisionSpec::Define()
 	{
 		const FEvoTestProfile Profile;
 		uint32 Worlds[2] = {};
-		int32 Told = 0, Went = 0;
+		int32 Told = 0, Went = 0, Explored = 0;
 		for (const bool bWatched : { false, true })
 		{
 			FEvoTestGame Game;
@@ -124,9 +124,17 @@ void FEvoDecisionSpec::Define()
 					Sim.WatchDecisions(Id);
 					TestNull(TEXT("Aucune raison avant un premier choix"), Sim.GetWatchedDecision());
 				}
+				const FEvoDecision* Previous = Sim.GetWatchedDecision();
+				const bool bCompared = Previous && Previous->Compared > 0;
 				Sim.RunFor(Sim.GetStepDuration());
 				const FEvoDecision* Choice = Sim.GetWatchedDecision();
 				const FEvoCreature* Animal = Sim.FindCreature(Id);
+				if (bCompared && Animal && Animal->Intention == EEvoIntention::Explore)
+				{
+					++Explored;
+					TestTrue(TEXT("L'exploration remplace le choix précédent"), Choice && Choice->Intention == EEvoIntention::Explore
+						&& static_cast<float>(Choice->Time) == Sim.GetSimTime() && Choice->Compared == 0 && Choice->Place.Ring == 1);
+				}
 				if (!Choice || !Animal || static_cast<float>(Choice->Time) != Sim.GetSimTime())
 				{
 					continue;
@@ -143,6 +151,7 @@ void FEvoDecisionSpec::Define()
 			Worlds[bWatched] = Sim.ComputeStateChecksum();
 		}
 		TestTrue(FString::Printf(TEXT("Assez de choix gardés (%d), et de départs (%d)"), Told, Went), Told > 20 && Went > 5);
+		TestGreaterThan(TEXT("Une exploration après un choix comparé"), Explored, 0);
 		TestEqual(TEXT("Le monde, avec et sans témoin de ses choix"), Worlds[1], Worlds[0]);
 	});
 }

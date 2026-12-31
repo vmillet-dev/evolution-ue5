@@ -33,6 +33,11 @@ namespace EvoPlanetsWords
 
 // ------------------------------------------------------------------------------------------------ One planet
 
+void UEvoPlanetTileWidget::InitializeNativeClassData()
+{
+	EvoRows::MakePieces(*this, Button, Globe, NamePart, NameText, LineText, RenameButton, NameBox, PortraitPart);
+}
+
 void UEvoPlanetTileWidget::DeclareLayout(FEvoLayoutReader& Layout)
 {
 	Layout.Rows(GET_MEMBER_NAME_CHECKED(ThisClass, PortraitPart), 5, Portraits);

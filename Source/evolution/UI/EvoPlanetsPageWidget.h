@@ -19,7 +19,7 @@ struct FEvoMomentCard;
 struct FEvoPlanetEntry;
 
 /** One planet of the list: its globe, its name, its age, its animals. */
-UCLASS(Abstract)
+UCLASS(HideDropdown)
 class EVOLUTION_API UEvoPlanetTileWidget : public UEvoUserWidget
 {
 	GENERATED_BODY()
@@ -36,6 +36,7 @@ public:
 	UEditableTextBox* GetNameBox() const { return NameBox; }
 
 protected:
+	virtual void InitializeNativeClassData() override;
 	virtual void DeclareLayout(FEvoLayoutReader& Layout) override;
 	virtual void NativeTick(const FGeometry& Geometry, float InDeltaTime) override;
 	virtual void Refresh() override;
