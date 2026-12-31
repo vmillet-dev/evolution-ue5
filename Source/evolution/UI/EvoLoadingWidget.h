@@ -72,6 +72,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Loading") float Reveal = 0.5f;
 
 private:
+	/** The side of a new planet its maker was looking at may be empty: it turns to the first animals as it appears. */
+	void TurnToFirstHerd() const;
+
 	enum class EStep : uint8 { Idle, Covering, Reading, Going, Arriving, Revealing, GivingBack };
 	void Cover(const FEvoJourney& Where);
 	void Dress();

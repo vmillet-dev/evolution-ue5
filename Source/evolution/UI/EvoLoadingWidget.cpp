@@ -9,7 +9,9 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 #include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoPlanet.h"
 #include "Save/EvoPlanetSubsystem.h"
+#include "Simulation/EvoSimulation.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
@@ -100,6 +102,19 @@ void UEvoLoadingWidget::Dress()
 	Line->SetValue(Share);
 }
 
+void UEvoLoadingWidget::TurnToFirstHerd() const
+{
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
+	const AEvoPlanet* Planet = AEvoPlanet::Find(this);
+	const APlayerController* Player = GetOwningPlayer();
+	AEvoOrbitCameraPawn* Camera = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr;
+	FVector Place;
+	if (Camera && Planet && Simulation && !Simulation->GetCreatures().IsEmpty() && Planet->GetCreatureLocation(Simulation->GetCreatures()[0].Id, Place))
+	{
+		Camera->FocusOnLocation(Place);
+	}
+}
+
 void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
@@ -169,7 +184,12 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 				Camera->SetPlace(Place);
 			}
 		}
-		if (Frames > 8 && Now - Since > Dressing) { Step = EStep::Revealing; bCovers = false; }
+		if (Frames > 8 && Now - Since > Dressing)
+		{
+			Step = EStep::Revealing;
+			bCovers = false;
+			if (Journey.Planet == 0) { TurnToFirstHerd(); }
+		}
 		break;
 	case EStep::Revealing:
 	case EStep::GivingBack:

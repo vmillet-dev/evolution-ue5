@@ -5,6 +5,7 @@
 #include "Core/EvoInputConfig.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
+#include "Simulation/EvoSimulation.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -60,6 +61,13 @@ void AEvoOrbitCameraPawn::BeginPlay()
 	Super::BeginPlay();
 	FindPlanet();
 	Orientation = FRotator(28.f, 35.f, 0.f).Quaternion();
+	// A planet opens on its first animals, wherever they stand.
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
+	if (Simulation && !Simulation->GetCreatures().IsEmpty())
+	{
+		const FVector Herd(Simulation->GetGrid().GetCellCenter(Simulation->GetCreatures()[0].Cell));
+		Orientation = FRotationMatrix::MakeFromXZ(Herd, FVector::UpVector).ToQuat();
+	}
 	Altitude = UEvoOptions::Values().bCalm ? StartAltitude : IntroAltitude;
 	TargetAltitude = StartAltitude;
 	UpdateCameraTransform();

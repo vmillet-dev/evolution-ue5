@@ -4,10 +4,12 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Camera/PlayerCameraManager.h"
 #include "Game/EvoPlayerController.h"
 #include "UI/EvoScreensComponent.h"
 #include "Save/EvoPlanetSubsystem.h"
 #include "Save/EvoStore.h"
+#include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "UI/EvoHUDWidget.h"
@@ -47,6 +49,21 @@ void FEvoScreenPathSpec::Define()
 		if (!S.ExpectShown(TEXT("WBP_MainMenu/ResumeButton"), 60.)) { return; }
 		S.Click(TEXT("WBP_MainMenu/ResumeButton"));
 		if (S.ExpectPlanet()) { ExpectSameTime(Left); }
+	});
+
+	It(TEXT("Une nouvelle planète montre son premier troupeau, née dans le menu ou ouverte directement"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		auto SeesAnimals = []()
+		{
+			// Seen from the centre of the planet, the closest animal is near the middle of the view.
+			const FVector3f Eye(FEvoScreen::GetPlayer()->PlayerCameraManager->GetCameraLocation().GetSafeNormal());
+			return FEvoScreen::GetSimulation()->GetCreatures().ContainsByPredicate([&Eye](const FEvoCreature& C) { return Eye.Dot(FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(C.Cell)) > FMath::Cos(FMath::DegreesToRadians(12.f)); });
+		};
+		if (!S.OpenMenu() || !S.Click(TEXT("WBP_MainMenu/FirstButton")) || !S.Click(TEXT("WBP_NewWorld/StartButton")) || !S.ExpectPlanet()) { return; }
+		S.Expect(TEXT("Née dans le menu, elle se tourne vers ses animaux"), SeesAnimals);
+		S.Quit();
+		if (S.OpenPlanet(1000)) { S.Expect(TEXT("Ouverte directement, elle les montre"), SeesAnimals); }
 	});
 
 	It(TEXT("La fenêtre fermée d'un coup garde la planète telle qu'on la quitte, même juste après une sauvegarde"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
