@@ -30,6 +30,7 @@
 #include "UI/EvoHUDWidget.h"
 #include "UI/EvoLineagePageWidget.h"
 #include "UI/EvoPagesWidget.h"
+#include "UI/EvoPlanetsPageWidget.h"
 #include "UI/EvoSpeciesPageWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
 #include "UI/Kit/EvoLayout.h"
@@ -234,6 +235,35 @@ void FEvoLayoutCheckSpec::Define()
 			Families += Taken.Num();
 		}
 		TestTrue(TEXT("Assez de familles ont été essayées"), Families >= 40);
+	});
+
+	It(TEXT("Chaque famille de secours est concrète et fournit les pièces de sa rangée"), [this]()
+	{
+		TSet<UClass*> Families = { UEvoPlanetTileWidget::StaticClass() };
+		for (UWidgetBlueprintGeneratedClass* Layout : LoadLayouts())
+		{
+			Layout->GetWidgetTreeArchetype()->ForEachWidget([&Families](UWidget* Widget)
+			{
+				if (!Widget->IsA<UEvoRow>() || Widget->IsA<UEvoOptionRow>() || Widget->IsA<UEvoKeyRow>() || Widget->IsA<UEvoChoiceRow>()) { return; }
+				UClass* Family = Widget->GetClass();
+				while (!Family->HasAnyClassFlags(CLASS_Native)) { Family = Family->GetSuperClass(); }
+				Families.Add(Family);
+			});
+		}
+		TestGreaterThan(TEXT("Familles contrôlées"), Families.Num(), 20);
+		UWidgetTree* Tree = NewObject<UWidgetTree>();
+		for (const UClass* Family : Families)
+		{
+			if (!TestFalse(*Family->GetName(), Family->HasAnyClassFlags(CLASS_Abstract))) { continue; }
+			const UWidget* Spare = EvoRows::MakeUnseen(*Tree, *Family);
+			for (TFieldIterator<FObjectProperty> It(Family); It; ++It)
+			{
+				if (It->HasMetaData(TEXT("BindWidget")) || It->HasMetaData(TEXT("BindWidgetOptional")))
+				{
+					TestNotNull(Family->GetName() + TEXT(".") + It->GetName(), It->GetObjectPropertyValue_InContainer(Spare));
+				}
+			}
+		}
 	});
 
 	It(TEXT("Une pièce que le code déplace doit rester sur un canevas : ailleurs, la compilation le dit"), [this]()

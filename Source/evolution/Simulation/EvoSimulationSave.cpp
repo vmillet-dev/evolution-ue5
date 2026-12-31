@@ -601,7 +601,7 @@ void UEvoSimulation::RemapSnapshot(FEvoSimulationSnapshot& Snapshot, const FEvoG
 	}
 }
 
-uint32 UEvoSimulation::ComputeStateChecksum() const
+uint32 UEvoSimulation::ComputeStateChecksum(EChecksum Format) const
 {
 	uint32 Hash = GetTypeHash(StepCount);
 	auto MixFloats = [&Hash](const TArray<float>& Values)
@@ -679,6 +679,19 @@ uint32 UEvoSimulation::ComputeStateChecksum() const
 		if (Body.IsPresent())
 		{
 			for (uint8 Value : { Body.Version, Body.NumSegments, Body.NumPairs, Body.NumSenses }) { Hash = HashCombine(Hash, GetTypeHash(Value)); }
+			// The archived V20 games counted slots but did not describe them.
+			if (Format == EChecksum::WithSenseSlots)
+			{
+				for (int32 I = 0; I < Body.NumSenses; ++I)
+				{
+					const FEvoSenseSlotGene& Sense = Body.Senses[I];
+					Hash = HashCombine(Hash, GetTypeHash(Sense.Key));
+					Hash = HashCombine(Hash, GetTypeHash(static_cast<uint8>(Sense.Kind)));
+					Hash = HashCombine(Hash, GetTypeHash(Sense.bPaired));
+					Hash = HashCombine(Hash, GetTypeHash(Sense.Position));
+					Hash = HashCombine(Hash, GetTypeHash(Sense.Height));
+				}
+			}
 			for (int32 I = 0; I < Body.NumSegments; ++I)
 			{
 				Hash = HashCombine(Hash, GetTypeHash(Body.Segments[I].Key));

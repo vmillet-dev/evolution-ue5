@@ -36,13 +36,11 @@ namespace
 	constexpr float MeasuredMinutes = 15.f;
 
 	/** Grass that grows eight times faster, so that two thousand animals find enough to eat. */
-	struct FFertileGround
+	void MakeGroundFertile()
 	{
-		FFertileGround() : Growth(IConsoleManager::Get().FindConsoleVariable(TEXT("evo.PlantGrowthScale"))), Before(Growth->GetFloat()) { Growth->Set(8.f, ECVF_SetByCode); }
-		~FFertileGround() { Growth->Set(Before, ECVF_SetByCode); }
-		IConsoleVariable* Growth;
-		float Before;
-	};
+		// The surrounding application state restores both value and priority.
+		IConsoleManager::Get().FindConsoleVariable(TEXT("evo.PlantGrowthScale"))->Set(8.f, ECVF_SetByCode);
+	}
 
 	/** Brings the planet back to that many animals, with founders of its first species spread over the green land. Gives how many were added. */
 	int32 Fill(UEvoSimulation& Sim)
@@ -83,7 +81,7 @@ bool FEvoStepCostTest::RunTest(const FString&)
 	const FEvoTestProfile Profile;
 	FEvoTestGame Game;
 	UEvoSimulation& Sim = Game.Simulation();
-	const FFertileGround Ground;
+	MakeGroundFertile();
 	Game.StartAlone(MeasuredSeed);
 	Sim.RunFor(60.f * MeasuredMinutes);
 	FEvoStepProfile Costs;
@@ -150,7 +148,7 @@ bool FEvoPlanetCostTest::RunTest(const FString&)
 	FEvoTestGame Game;
 	UEvoSimulation& Sim = Game.Simulation();
 	UEvoPlanetSubsystem& Planets = Game.Planets();
-	const FFertileGround Ground;
+	MakeGroundFertile();
 	const auto Since = [](double Start) { return 1000. * (FPlatformTime::Seconds() - Start); };
 	double Start = FPlatformTime::Seconds();
 	Game.Start(EvoTest::Sandbox, MeasuredSeed);
@@ -210,7 +208,7 @@ namespace
 		FAutomationTestBase& Test;
 		UEvoGameInstance& Game;
 		const FEvoApplicationState StateBefore;
-		FFertileGround Ground;
+		const bool bLandmarksBefore = Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks;
 		TSharedRef<FEvoFrames> Frames = MakeShared<FEvoFrames>();
 		const double Opened = FPlatformTime::Seconds();
 		bool bReady = false, bCounting = false;
@@ -225,10 +223,8 @@ namespace
 		FEvoShooting(FAutomationTestBase& InTest, UEvoGameInstance& InGame) : Test(InTest), Game(InGame)
 		{
 			// The options of the first day, whoever played before in this process, and as many images as the machine can draw.
-			UEvoOptions& Options = UEvoOptions::Get();
-			Options.SetToDefaults();
-			Options.SetFrames(0);
-			Options.Change([](FEvoOptionValues& Values) { Values.bStopTime = false; });
+			MakeGroundFertile();
+			UEvoOptions::Get().ApplyForMeasurement();
 			// No landmark is written in the middle of a measure.
 			Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks = false;
 
@@ -240,7 +236,7 @@ namespace
 		~FEvoShooting()
 		{
 			GEngine->RemovePerformanceDataConsumer(Frames);
-			Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks = true;
+			Game.GetSubsystem<UEvoPlanetSubsystem>()->bLandmarks = bLandmarksBefore;
 			StateBefore.Restore();
 			Game.ReturnToMainMenu();
 		}

@@ -66,6 +66,19 @@ BEGIN_DEFINE_SPEC(FEvoKeysSpec, "Evolution.Sauvegardes.Touches", EvoTest::Quick)
 	{
 		TestEqual(FString::Printf(TEXT("Touche de %s"), Action), Keys->GetKey(Action).ToString(), Key.ToString());
 	}
+
+	void RegisterLaterAction()
+	{
+		// A context that appears later brings the action.
+		UInputAction* Action = NewObject<UInputAction>(GetTransientPackage(), NAME_None, RF_Transient);
+		UPlayerMappableKeySettings* Mappable = NewObject<UPlayerMappableKeySettings>(Action);
+		Mappable->Name = TEXT("ActionOfTomorrow");
+		const FObjectPropertyBase* Property = FindFProperty<FObjectPropertyBase>(UInputAction::StaticClass(), TEXT("PlayerMappableKeySettings"));
+		Property->SetObjectPropertyValue_InContainer(Action, Mappable);
+		UInputMappingContext* Context = NewObject<UInputMappingContext>(GetTransientPackage(), NAME_None, RF_Transient);
+		Context->MapKey(Action, EKeys::U);
+		TestTrue(TEXT("Le nouveau contexte est reconnu"), Keys->RegisterInputMappingContext(Context));
+	}
 END_DEFINE_SPEC(FEvoKeysSpec)
 
 void FEvoKeysSpec::Define()
@@ -148,17 +161,24 @@ void FEvoKeysSpec::Define()
 				TestTrue(FString::Printf(TEXT("Lancement %d, la touche sans action attend"), Time), Keys->GetFormerKeys().Num() == 1 && Keys->GetFormerKeys()[0].Action == TEXT("ActionOfTomorrow"));
 			}
 
-			// A context that appears later brings the action.
-			UInputAction* Action = NewObject<UInputAction>(GetTransientPackage(), TEXT("IA_Tomorrow"), RF_Transient);
-			UPlayerMappableKeySettings* Mappable = NewObject<UPlayerMappableKeySettings>(Action);
-			Mappable->Name = TEXT("ActionOfTomorrow");
-			const FObjectPropertyBase* Property = FindFProperty<FObjectPropertyBase>(UInputAction::StaticClass(), TEXT("PlayerMappableKeySettings"));
-			Property->SetObjectPropertyValue_InContainer(Action, Mappable);
-			UInputMappingContext* Context = NewObject<UInputMappingContext>(GetTransientPackage(), NAME_None, RF_Transient);
-			Context->MapKey(Action, EKeys::U);
-			TestTrue(TEXT("Le nouveau contexte est reconnu"), Keys->RegisterInputMappingContext(Context));
+			RegisterLaterAction();
 			ExpectKey(TEXT("ActionOfTomorrow"), EKeys::J);
 			TestEqual(TEXT("Touches en attente"), Keys->GetFormerKeys().Num(), 0);
+		});
+
+		It(TEXT("ne reprennent pas la touche choisie pour une autre action pendant l'attente"), [this]()
+		{
+			WriteFormerOptions(TEXT("(Action=\"ActionOfTomorrow\",Key=J)"));
+			Launch();
+			Keys->Change(TEXT("Observe"), EKeys::J);
+			Launch();
+			ExpectKey(TEXT("Observe"), EKeys::J);
+			RegisterLaterAction();
+			ExpectKey(TEXT("Observe"), EKeys::J);
+			ExpectKey(TEXT("ActionOfTomorrow"), EKeys::U);
+			TestEqual(TEXT("La demande reste en attente"), Keys->GetFormerKeys().Num(), 1);
+			Launch();
+			ExpectKey(TEXT("Observe"), EKeys::J);
 		});
 
 		It(TEXT("qui ne peuvent plus être données restent notées, sans déranger les autres"), [this]()

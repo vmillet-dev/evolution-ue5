@@ -18,7 +18,8 @@ Pour continuer à travailler à côté, les lancer [sans fenêtre](#ligne).
 **Les parties du joueur sont à l’abri.** Un test natif joue avec un profil à lui (`FEvoTestProfile`), effacé à la fin. Planètes, records,
 modèles, photos, options et touches ont leur propre place, et l’éditeur retrouve ensuite ses réglages, même après un échec. Un test de carte
 n’enregistre rien. Seule la [mesure des images](#ligne) joue dans une partie déjà ouverte : elle refuse de commencer ailleurs que dans un
-espace vide.
+espace vide. Les sauvegardes, les photos ou un fichier `GameUserSettings.ini` préexistant empêchent la mesure. Elle applique ses
+réglages en mémoire. Le moteur peut créer son propre fichier au démarrage.
 
 L’éditeur réécrit `GameUserSettings.ini` à chaque démarrage, avec les valeurs qu’il vient d’y lire. Une date récente ne dit donc pas
 qu’un test y a touché.
@@ -178,10 +179,10 @@ virgule dans les noms des mesures.
 ## Sans l’éditeur
 
 La même suite et le même rapport, sans fenêtre. `-UserDir` donne au programme un espace à lui dès le démarrage, réglages de l’éditeur
-compris : le vider avant chaque lancement.
+compris. Créer un dossier distinct à chaque lancement.
 
 ```powershell
-$espace = Join-Path $env:TEMP "evolution-essai"; Remove-Item $espace -Recurse -Force -ErrorAction SilentlyContinue
+$espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-essai-" + [guid]::NewGuid()))).FullName
 & "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\evolution.uproject" -UserDir="$espace" -ExecCmds="Automation RunTests Group:Evolution;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty" -unattended -nullrhi -nosplash
 ```
 
@@ -192,8 +193,8 @@ remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et
 une partie, le test échoue avant de jouer :
 
 ```powershell
-$espace = Join-Path $env:TEMP "evolution-mesure"; Remove-Item $espace -Recurse -Force -ErrorAction SilentlyContinue
-& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\evolution.uproject" -game -windowed -ResX=1600 -ResY=900 -UserDir="$espace" -ExecCmds="Automation RunTests Evolution.Performances.Images;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty"
+$espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-mesure-" + [guid]::NewGuid()))).FullName
+& "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe" "$PWD\evolution.uproject" -game -windowed -ResX=1600 -ResY=900 -UserDir="$espace" -ExecCmds="Automation SetFilter All;RunTests Evolution.Performances.Images;Quit" -ReportExportPath="$PWD\Saved\Automation\Rapport" -TestExit="Automation Test Queue Empty"
 ```
 
 Les chiffres partent alors dans `$espace\Saved\Automation\Telemetry`.

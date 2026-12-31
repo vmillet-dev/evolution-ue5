@@ -79,13 +79,29 @@ void FEvoProfileSpec::Define()
 					TestTrue(TEXT("Qualité du premier jour"), Options.GetQuality() == EEvoQuality::Beautiful);
 					Options.SetFrames(60);
 					Options.Change([](FEvoOptionValues& Values) { Values.bStopTime = true; Values.Palette = EEvoPalette::Tritan; });
-					GetGrowth().Set(8.f, ECVF_SetByCode);
+					GetGrowth().Set(8.f, ECVF_SetByConsole);
 					FInternationalization::Get().SetCurrentCulture(TEXT("de"));
 				}
 			}
 			TestEqual(TEXT("Ce qui n'est pas comme avant"), Before.FindDifference(), FString());
 			TestNearlyEqual(TEXT("Images par seconde du moteur"), GEngine->GetMaxFPS(), 90.f, 0.5f);
 			TestNearlyEqual(TEXT("Croissance des plantes"), GetGrowth().GetFloat(), 3.f);
+			GetGrowth().Set(4.f, ECVF_SetByCode);
+			TestNearlyEqual(TEXT("La priorité initiale suffit encore"), GetGrowth().GetFloat(), 4.f);
+		});
+
+		It(TEXT("retire une priorité de console même si la valeur n'a pas changé"), [this]()
+		{
+			IConsoleVariable* Scale = IConsoleManager::Get().FindConsoleVariable(TEXT("evo.MetabolismScale"));
+			if (!TestNotNull(TEXT("Métabolisme"), Scale)) { return; }
+			const uint32 Priority = Scale->GetFlags() & ECVF_SetByMask;
+			const float Initial = Scale->GetFloat();
+			{
+				const FEvoTestProfile Profile;
+				Scale->Set(Initial, ECVF_SetByConsole);
+			}
+			TestEqual(TEXT("Priorité restaurée"), uint32(Scale->GetFlags() & ECVF_SetByMask), Priority);
+			TestNearlyEqual(TEXT("Métabolisme inchangé"), Scale->GetFloat(), Initial);
 		});
 
 		It(TEXT("s'arrêtant en échec au milieu d'une partie rend la même chose"), [this]()
@@ -175,6 +191,26 @@ void FEvoProfileSpec::Define()
 		{
 			const FString Space = MakeSpace(TEXT("Habite"), true);
 			TestTrue(TEXT("Le message nomme le fichier"), EvoTest::FindExposedData(Space, MakePlaces(Space)).Contains(TEXT("index_a.evo")));
+		});
+
+		It(TEXT("refuse un profil qui ne contient que les réglages du joueur"), [this]()
+		{
+			const FString Space = MakeSpace(TEXT("Configure"), false);
+			const FString File = Space / TEXT("Saved/Config/Windows/GameUserSettings.ini");
+			TestTrue(TEXT("Réglages en place"), FFileHelper::SaveStringToFile(TEXT("[/Script/evolution.EvoOptions]\nKept=(Turning=0.83)\n"), *File));
+			TestTrue(TEXT("Le refus nomme le fichier"), EvoTest::FindExposedData(Space, MakePlaces(Space)).Contains(TEXT("GameUserSettings.ini")));
+		});
+
+		It(TEXT("applique ses réglages sans écraser les options sur disque"), [this]()
+		{
+			UEvoOptions& Options = UEvoOptions::Get();
+			Options.SetFrames(90);
+			Options.ApplyForMeasurement();
+			TestFalse(TEXT("Le temps avance"), Options.GetKept().bStopTime);
+			TestEqual(TEXT("Sans limite"), Options.GetFrames(), 0);
+			Options.Start();
+			TestTrue(TEXT("Le fichier conserve la pause"), Options.GetKept().bStopTime);
+			TestEqual(TEXT("Limite enregistrée"), Options.GetFrames(), 90);
 		});
 
 		It(TEXT("commence dans un dossier vide"), [this]()

@@ -216,7 +216,7 @@ bool FEvoGamesWitnessTest::RunTest(const FString& Command)
 	}
 	const int32 Seed = FCString::Atoi(*SeedText);
 	TArray<FString> Faults;
-	const TMap<int32, EvoWitness::FGameNumbers> References = EvoWitness::ReadBench(EvoWitness::GetFolder(EvoWitness::Games), *Bench, Faults);
+	const TMap<int32, EvoWitness::FGameNumbers> References = EvoWitness::ReadReference(*Bench, Faults);
 	for (const FString& Fault : Faults)
 	{
 		AddError(FString::Printf(TEXT("Témoin %s inutilisable, %s"), EvoWitness::Games, *Fault));
@@ -235,11 +235,11 @@ bool FEvoGamesWitnessTest::RunTest(const FString& Command)
 
 	const TArray<FString> Twice = Played[1].FindDifferences(Played[0]);
 	EvoWitness::FRecord& Record = EvoWitness::FRecord::Get();
-	if (Twice.IsEmpty())
+	if (Twice.IsEmpty() && References.Contains(Seed))
 	{
 		Record.Add(*Bench, Seed, Played[0]);
 	}
-	else
+	else if (!Twice.IsEmpty())
 	{
 		Record.Spoil(*Bench, Seed);
 		AddError(FString::Printf(TEXT("La même partie rejouée n'est pas la même : %s. Ce n'est pas un changement du vivant, c'est un défaut de reproduction."), *Twice[0]));
@@ -309,6 +309,7 @@ BEGIN_DEFINE_SPEC(FEvoWitnessFilesSpec, "Evolution.Regression.Temoins", EvoTest:
 				Numbers.Population = 100 + Index;
 				Numbers.Species = Numbers.LivingSpecies = 1;
 				Numbers.Checksum = 0xABCD0000u + Index;
+				Numbers.WithSenseSlots = 0x43210000u + Index;
 				Record.Add(Bench, EvoWitness::GetSeed(Index), Numbers);
 			}
 		}
@@ -328,7 +329,7 @@ void FEvoWitnessFilesSpec::Define()
 		for (const EvoWitness::FBench& Bench : EvoWitness::Benches)
 		{
 			TArray<FString> Faults;
-			TestEqual(FString::Printf(TEXT("Parties de %s"), Bench.Name), EvoWitness::ReadBench(EvoWitness::GetFolder(EvoWitness::Games), Bench, Faults).Num(), EvoWitness::SeedsPerBench);
+			TestEqual(FString::Printf(TEXT("Parties de %s"), Bench.Name), EvoWitness::ReadReference(Bench, Faults).Num(), EvoWitness::SeedsPerBench);
 			for (const FString& Fault : Faults)
 			{
 				AddError(Fault);
@@ -386,6 +387,8 @@ void FEvoWitnessFilesSpec::Define()
 		{
 			WriteLines({ ReadLines()[0] });
 			ExpectRefused(TEXT("manque"));
+			WriteLines({ TEXT(""), TEXT("") });
+			ExpectRefused(TEXT("en-tête"));
 			IFileManager::Get().Delete(*GetFile());
 			ExpectRefused(TEXT("absent"));
 		});
@@ -398,9 +401,25 @@ void FEvoWitnessFilesSpec::Define()
 			WriteLines(Lines);
 			ExpectRefused(TEXT("speciations"));
 			Lines[0] = Header;
-			Lines[1] = Lines[1].Replace(TEXT("1000,30,5,1,41,"), TEXT("1000,30,5,1,4x,"));
+			TArray<FString> Cells;
+			Lines[1].ParseIntoArray(Cells, TEXT(","), false);
+			Cells[3] = TEXT("4x");
+			Lines[1] = FString::Join(Cells, TEXT(","));
 			WriteLines(Lines);
 			ExpectRefused(TEXT("« 4x »"));
+		});
+
+		It(TEXT("quand l'empreinte sensorielle manque ou est illisible"), [this]()
+		{
+			TArray<FString> Lines = ReadLines();
+			const FString Header = Lines[0];
+			Lines[0] = Header.Replace(TEXT("checksum_senses_v1"), TEXT("autre"));
+			WriteLines(Lines);
+			ExpectRefused(TEXT("checksum_senses_v1"));
+			Lines[0] = Header;
+			Lines[1] = Lines[1].LeftChop(1) + TEXT("z");
+			WriteLines(Lines);
+			ExpectRefused(TEXT("empreinte sensorielle"));
 		});
 
 		It(TEXT("quand une partie n'a pas la durée du banc"), [this]()
@@ -437,7 +456,13 @@ void FEvoWitnessFilesSpec::Define()
 			for (const EvoWitness::FBench& Bench : EvoWitness::Benches)
 			{
 				TArray<FString> Faults;
-				TestEqual(TEXT("Le relevé peut servir de témoin"), EvoWitness::ReadBench(Text, Bench, Faults).Num(), EvoWitness::SeedsPerBench);
+				const auto Read = EvoWitness::ReadBench(Text, Bench, Faults);
+				if (!TestEqual(TEXT("Le relevé peut servir de témoin"), Read.Num(), EvoWitness::SeedsPerBench)) { return; }
+				const auto& First = Read.FindChecked(EvoWitness::GetSeed(0));
+				TestTrue(TEXT("L'empreinte sensorielle est relue séparément"), First.WithSenseSlots.IsSet() && First.WithSenseSlots.GetValue() == 0x43210000u);
+				auto Changed = First;
+				Changed.WithSenseSlots = 0x43210001u;
+				TestEqual(TEXT("Une seule place de sens modifiée est signalée"), Changed.FindDifferences(First).Num(), 1);
 			}
 			FString Again;
 			TestTrue(TEXT("Une seconde série n'écrit pas sur la première"), Record.WriteOnceWhole(Again) == EvoWitness::FRecord::EResult::Written && Again != Text);
@@ -451,7 +476,9 @@ void FEvoWitnessFilesSpec::Define()
 			Record.Reset();
 			for (int32 Index = 0; Index < EvoWitness::SeedsPerBench; ++Index)
 			{
-				Record.Add(EvoWitness::Benches[2], EvoWitness::GetSeed(Index), EvoWitness::FGameNumbers());
+				EvoWitness::FGameNumbers Numbers;
+				Numbers.WithSenseSlots = 0;
+				Record.Add(EvoWitness::Benches[2], EvoWitness::GetSeed(Index), Numbers);
 			}
 			TestTrue(TEXT("Les parties de la série interrompue ne comptent plus"), Record.WriteOnceWhole(Text) == EvoWitness::FRecord::EResult::Incomplete && ListRecords().IsEmpty());
 		});

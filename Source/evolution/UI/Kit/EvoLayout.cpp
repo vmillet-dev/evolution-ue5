@@ -40,27 +40,15 @@ void FEvoLayoutReader::OnCanvas(std::initializer_list<FName> Pieces)
 	}
 }
 
-UWidget* EvoRows::MakeUnseen(UWidgetTree& Tree, const UClass& Class)
+UWidget* EvoRows::MakeUnseen(UObject& Owner, const UClass& Class)
 {
-	// The families are abstract, so that only their layouts are placed on a page. This one is never shown.
-	const FScopedAllowAbstractClassAllocation AllowAbstract;
-	const UClass* Made = &Class == UWidget::StaticClass() ? USpacer::StaticClass() : &Class == UPanelWidget::StaticClass() ? UOverlay::StaticClass() : &Class;
-	UWidget* Widget = NewObject<UWidget>(&Tree, Made, NAME_None, RF_Transient);
-	UUserWidget* Row = Cast<UUserWidget>(Widget);
-	if (!Row)
+	const UClass* Made = &Class;
+	if (Made == UWidget::StaticClass()) { Made = USpacer::StaticClass(); }
+	if (Made == UPanelWidget::StaticClass()) { Made = UOverlay::StaticClass(); }
+	UWidget* Widget = NewObject<UWidget>(&Owner, Made, NAME_None, RF_Transient);
+	if (UUserWidget* Row = Cast<UUserWidget>(Widget))
 	{
-		return Widget;
-	}
-	Row->Initialize();
-	// A layout has bound its pieces. Without one they are made here: whoever writes in a row never asks whether they are there.
-	for (TFieldIterator<FObjectProperty> It(Made); It && !Made->HasAnyClassFlags(CLASS_CompiledFromBlueprint); ++It)
-	{
-		const UClass* Owner = It->GetOwnerClass();
-		const bool bPiece = It->PropertyClass->IsChildOf<UWidget>() && Owner->IsChildOf<UUserWidget>() && Owner != UUserWidget::StaticClass();
-		if (bPiece && !It->GetObjectPropertyValue_InContainer(Row))
-		{
-			It->SetObjectPropertyValue_InContainer(Row, MakeUnseen(Tree, *It->PropertyClass));
-		}
+		Row->Initialize();
 	}
 	return Widget;
 }

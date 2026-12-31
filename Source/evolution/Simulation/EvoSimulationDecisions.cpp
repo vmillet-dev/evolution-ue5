@@ -9,15 +9,19 @@
 void UEvoSimulation::ChooseDestination(FEvoCreature& C)
 {
 	const FEvoChooser Who = ReadChooser(C);
-	if (Wander(C, Who))
-	{
-		return;
-	}
 	const FEvoDecision Choice = ChoosePlace(C, Who);
 	C.Intention = Choice.Intention;
 	if (C.Id == WatchedCreature)
 	{
 		WatchedDecision = Choice;
+	}
+	if (Choice.Intention == EEvoIntention::Explore)
+	{
+		if (Choice.Place.FirstStep != INDEX_NONE)
+		{
+			StartMove(C, Choice.Place.FirstStep, Who.Layer);
+		}
+		return;
 	}
 	if (Choice.Joins() && IsLayerOpen(Choice.Place.FirstStep, Choice.Place.Layer))
 	{
@@ -133,31 +137,28 @@ void UEvoSimulation::PerceiveKin(const FEvoCreature& C, const FEvoChooser& Who, 
 
 // ------------------------------------------------------------------------------------------------ What it chooses
 
-bool UEvoSimulation::Wander(FEvoCreature& C, const FEvoChooser& Who)
-{
-	// Occasional exploration keeps populations spreading (in its own layer). Nobody wanders under the nose of a hunter.
-	const FEvoCreatureTuning& T = GetTuning(C.Archetype);
-	const bool bTempted = Rng.FRand() < T.WanderChance * (1.5f - C.Phenotype.Caution);
-	if (!bTempted || Who.bThreatened)
-	{
-		return false;
-	}
-	const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(C.Cell);
-	const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
-	C.Intention = EEvoIntention::Explore;
-	if (IsLayerOpen(Candidate, Who.Layer) && GetLayerCount(Candidate, Who.Layer) < T.MaxCreaturesPerCell)
-	{
-		StartMove(C, Candidate, Who.Layer);
-	}
-	return true;
-}
-
 FEvoDecision UEvoSimulation::ChoosePlace(const FEvoCreature& C, const FEvoChooser& Who)
 {
 	FEvoDecision Out;
 	Out.Time = SimTime;
 	Out.Here.Cell = Out.Place.Cell = C.Cell;
 	Out.Here.Layer = Out.Place.Layer = C.Layer;
+	// Draw even under threat, as before. An inaccessible neighbour is still the target of an attempt.
+	const FEvoCreatureTuning& T = GetTuning(C.Archetype);
+	const bool bTempted = Rng.FRand() < T.WanderChance * (1.5f - C.Phenotype.Caution);
+	if (bTempted && !Who.bThreatened)
+	{
+		const TConstArrayView<int32> Neighbors = Grid->GetNeighbors(C.Cell);
+		const int32 Candidate = Neighbors[Rng.RandRange(0, Neighbors.Num() - 1)];
+		Out.Intention = EEvoIntention::Explore;
+		Out.Place.Cell = Candidate;
+		Out.Place.Ring = 1;
+		if (IsLayerOpen(Candidate, Who.Layer) && GetLayerCount(Candidate, Who.Layer) < T.MaxCreaturesPerCell)
+		{
+			Out.Place.FirstStep = Candidate;
+		}
+		return Out;
+	}
 	Out.Worth.Total = -MAX_flt;
 	for (const FEvoHexGrid::FSeenCell& Seen : Grid->GetRings(C.Cell, GetViewRings(C)))
 	{

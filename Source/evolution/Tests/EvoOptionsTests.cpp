@@ -85,6 +85,19 @@ void FEvoOptionsSpec::Define()
 		TestEqual(TEXT("Langue de la machine"), UEvoOptions::GetLanguage(), FString(TEXT("de")));
 	});
 
+	It(TEXT("Une teinte garde sa couleur sur le cercle et refuse une valeur non finie"), [this]()
+	{
+		for (EEvoPalette Palette : { EEvoPalette::Protan, EEvoPalette::Deutan, EEvoPalette::Tritan })
+		{
+			UEvoOptions::Get().Change([Palette](FEvoOptionValues& Values) { Values.Palette = Palette; });
+			FLinearColor Before, After;
+			TestTrue(TEXT("Teinte avant zéro"), UEvoOptions::MapHue(-0.25f, Before));
+			TestTrue(TEXT("Même teinte positive"), UEvoOptions::MapHue(0.75f, After));
+			TestTrue(TEXT("Même couleur"), Before.Equals(After));
+			TestFalse(TEXT("Pas de couleur pour une teinte indéfinie"), UEvoOptions::MapHue(NAN, After));
+		}
+	});
+
 	It(TEXT("Un fichier abîmé ou changé à la main ne donne jamais une valeur hors de ses bornes"), [this]()
 	{
 		// Every value written, none at its first one.
@@ -104,9 +117,16 @@ void FEvoOptionsSpec::Define()
 		TestTrue(TEXT("Minutes entre deux moments"), Values.KeepMinutes >= 1 && Values.KeepMinutes <= 60);
 		TestTrue(TEXT("Taille de l'interface"), Values.InterfaceScale >= 80 && Values.InterfaceScale <= 120);
 		TestTrue(TEXT("Vitesses"), Values.Turning == 1.f && Values.Zooming == 0.f);
-		TestTrue(TEXT("Palette"), StaticEnum<EEvoPalette>()->IsValidEnumValue(static_cast<int64>(Values.Palette)));
+		TestTrue(TEXT("Palette"), Values.Palette == EEvoPalette::Natural);
 		FLinearColor Colour;
-		UEvoOptions::MapHue(0.5f, Colour);
+		TestFalse(TEXT("Pas de correction avec la palette naturelle"), UEvoOptions::MapHue(0.5f, Colour));
+		UEvoOptions::Get().Change([](FEvoOptionValues& Kept)
+		{
+			Kept.Palette = static_cast<EEvoPalette>(4);
+			Kept.Grass = static_cast<EEvoGrass>(3);
+			Kept.Told = static_cast<EEvoTold>(3);
+		});
+		TestTrue(TEXT("Les sentinelles ne sont pas des choix"), Values.Palette == EEvoPalette::Natural && Values.Grass == EEvoGrass::Normal && Values.Told == EEvoTold::All);
 
 		// The same for whoever writes a value without going through an answer.
 		UEvoOptions::Get().Change([](FEvoOptionValues& Kept) { Kept.Palette = static_cast<EEvoPalette>(9); Kept.Grass = static_cast<EEvoGrass>(200); Kept.KeepMinutes = 0; Kept.Turning = NAN; });

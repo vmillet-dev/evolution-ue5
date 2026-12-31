@@ -31,6 +31,7 @@ namespace
 	const TCHAR* const WitnessMinutes = TEXT("minutes");
 	const TCHAR* const WitnessHunters = TEXT("predator_minute");
 	const TCHAR* const WitnessChecksum = TEXT("checksum");
+	const TCHAR* const WitnessSenses = TEXT("checksum_senses_v1");
 
 	/** A whole number that is not negative, and nothing else. */
 	bool ReadWitnessCount(const FString& Text, int32& Out)
@@ -104,7 +105,8 @@ EvoWitness::FGameNumbers EvoWitness::FGameNumbers::Read(const UEvoSimulation& Si
 		Out.Extinctions += One.bExtinct ? 1 : 0;
 		Out.Generations = FMath::Max(Out.Generations, One.MaxGeneration);
 	}
-	Out.Checksum = Simulation.ComputeStateChecksum();
+	Out.Checksum = Simulation.ComputeStateChecksum(UEvoSimulation::EChecksum::V20);
+	Out.WithSenseSlots = Simulation.ComputeStateChecksum();
 	return Out;
 }
 
@@ -117,6 +119,10 @@ TArray<FString> EvoWitness::FGameNumbers::FindDifferences(const FGameNumbers& Re
 		{
 			Out.Add(FString::Printf(TEXT("%s : attendu %d, obtenu %d"), Column.Words, Reference.*Column.Value, this->*Column.Value));
 		}
+	}
+	if (Reference.WithSenseSlots.IsSet() && WithSenseSlots != Reference.WithSenseSlots)
+	{
+		Out.Add(TEXT("La somme de contrôle incluant les organes sensoriels diffère entre les deux parties"));
 	}
 	if (Checksum != Reference.Checksum)
 	{
@@ -139,10 +145,31 @@ FString EvoWitness::ReadTable(const FString& Folder, const TCHAR* Name)
 	return Text.Replace(TEXT("\r\n"), TEXT("\n"));
 }
 
-TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folder, const FBench& Bench, TArray<FString>& OutFaults)
+TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadReference(const FBench& Bench, TArray<FString>& OutFaults)
+{
+	auto Current = ReadBench(GetFolder(Games), Bench, OutFaults);
+	if (FStringView(Games) == FirstWithSenses)
+	{
+		// Adding the sensory fingerprint must never replace a missing or different V20 game.
+		const auto Original = ReadBench(GetFolder(TEXT("V20")), Bench, OutFaults, EFormat::V20);
+		for (const auto& Pair : Original)
+		{
+			if (const FGameNumbers* Game = Current.Find(Pair.Key))
+			{
+				for (const FString& Difference : Game->FindDifferences(Pair.Value))
+				{
+					OutFaults.Add(FString::Printf(TEXT("%s, graine %d, écart avec V20 : %s"), Bench.Name, Pair.Key, *Difference));
+				}
+			}
+		}
+	}
+	return OutFaults.IsEmpty() ? MoveTemp(Current) : TMap<int32, FGameNumbers>();
+}
+
+TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folder, const FBench& Bench, TArray<FString>& OutFaults, EFormat Format)
 {
 	const int32 FaultsBefore = OutFaults.Num();
-	auto Fault = [&OutFaults, &Bench](const FString& What) { OutFaults.Add(FString::Printf(TEXT("%s.csv : %s"), Bench.Name, *What)); };
+	auto Fault = [&OutFaults, &Bench, &Folder](const FString& What) { OutFaults.Add(FString::Printf(TEXT("%s/%s.csv : %s"), *FPaths::GetCleanFilename(Folder), Bench.Name, *What)); };
 
 	const FString Text = ReadTable(Folder, Bench.Name);
 	if (Text.IsEmpty())
@@ -157,12 +184,19 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 
 	const FCsvParser File(Text);
 	const FCsvParser::FRows& Rows = File.GetRows();
+	if (Rows.IsEmpty())
+	{
+		Fault(TEXT("aucun en-tête lisible"));
+		return {};
+	}
 	TArray<FString> Header;
 	for (const TCHAR* Cell : Rows[0])
 	{
 		Header.Add(FString(Cell).TrimStartAndEnd());
 	}
 	TArray<const TCHAR*> Needed = { WitnessSeed, WitnessMinutes, WitnessHunters, WitnessChecksum };
+	const bool bHasSenses = Format == EFormat::WithSenseSlotsV1;
+	if (bHasSenses) { Needed.Add(WitnessSenses); }
 	for (const FWitnessColumn& Column : WitnessColumns)
 	{
 		Needed.Add(Column.Name);
@@ -220,6 +254,15 @@ TMap<int32, EvoWitness::FGameNumbers> EvoWitness::ReadBench(const FString& Folde
 		{
 			Fault(FString::Printf(TEXT("la somme de contrôle de la graine %d, « %s », n'a pas huit chiffres"), Seed, *Cell(WitnessChecksum)));
 		}
+		if (bHasSenses)
+		{
+			uint32 Full = 0;
+			if (!ReadWitnessChecksum(Cell(WitnessSenses), Full))
+			{
+				Fault(FString::Printf(TEXT("empreinte sensorielle illisible pour la graine %d"), Seed));
+			}
+			Game.WithSenseSlots = Full;
+		}
 		if (Game.LivingSpecies > Game.Species || Game.Extinctions > Game.Species || Game.Speciations >= FMath::Max(Game.Species, 1))
 		{
 			Fault(FString::Printf(TEXT("les espèces de la graine %d ne peuvent pas être comptées ainsi"), Seed));
@@ -264,7 +307,11 @@ void EvoWitness::FRecord::Reset()
 
 void EvoWitness::FRecord::Add(const FBench& Bench, int32 Seed, const FGameNumbers& Numbers)
 {
-	Lines.Add(MakeKey(Bench, Seed), Numbers);
+	// Only newly played games have both fingerprints. An archive alone cannot become a new record.
+	if (Numbers.WithSenseSlots.IsSet())
+	{
+		Lines.Add(MakeKey(Bench, Seed), Numbers);
+	}
 }
 
 void EvoWitness::FRecord::Spoil(const FBench& Bench, int32 Seed)
@@ -292,7 +339,7 @@ EvoWitness::FRecord::EResult EvoWitness::FRecord::WriteOnceWhole(FString& OutTex
 		{
 			Text += FString(TEXT(",")) + Column.Name;
 		}
-		Text += FString(TEXT(",")) + WitnessChecksum + TEXT("\n");
+		Text += FString(TEXT(",")) + WitnessChecksum + TEXT(",") + WitnessSenses + TEXT("\n");
 		for (int32 Index = 0; Index < SeedsPerBench; ++Index)
 		{
 			const FGameNumbers& Game = Lines.FindChecked(MakeKey(Bench, GetSeed(Index)));
@@ -301,7 +348,7 @@ EvoWitness::FRecord::EResult EvoWitness::FRecord::WriteOnceWhole(FString& OutTex
 			{
 				Text += FString::Printf(TEXT(",%d"), Game.*Column.Value);
 			}
-			Text += FString::Printf(TEXT(",%08x\n"), Game.Checksum);
+			Text += FString::Printf(TEXT(",%08x,%08x\n"), Game.Checksum, Game.WithSenseSlots.GetValue());
 		}
 		TArray<FString> Faults;
 		if (!FFileHelper::SaveStringToFile(Text, *(Folder / Bench.Name + TEXT(".csv")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) || ReadBench(Folder, Bench, Faults).Num() != SeedsPerBench)

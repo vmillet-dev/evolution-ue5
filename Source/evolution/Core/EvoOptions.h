@@ -84,6 +84,11 @@ public:
 	/** Applies the values as they are and tells whoever follows them. Writes nothing. */
 	void Reapply();
 
+#if WITH_DEV_AUTOMATION_TESTS
+	/** First-day settings, uncapped and running, for this measurement only. */
+	void ApplyForMeasurement();
+#endif
+
 	// ---- Kept by the engine
 	EEvoQuality GetQuality() const;
 	void SetQuality(EEvoQuality Quality);

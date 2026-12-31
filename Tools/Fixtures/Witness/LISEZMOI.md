@@ -6,19 +6,27 @@ des règles crée un nouveau dossier, et le test pointe vers lui.
 | Dossier | Contenu | Lu par |
 |---|---|---|
 | `V20` | 30 parties (`bench_s10_m<minutes>_p<minute des chasseurs>.csv`, graines 1000 + 7919 × n) depuis le format de sauvegarde 20 | `Evolution.Regression.Parties` |
+| `V20-Sens-v1` | Les mêmes 30 parties avec l’empreinte des organes sensoriels | `Evolution.Regression.Parties` et `Evolution.Regression.Temoins` |
 | `7E2` | 139 corps fixes : plan du corps, physiologie, capacités (`bodies.csv`), articulations au repos (`joints.csv`) | `Evolution.Regression.Corps` |
 
 Les 30 parties attendues sont écrites dans `EvoWitness.h`, pas déduites des fichiers : une ligne perdue, doublée, coupée ou illisible fait
 échouer `Evolution.Regression.Temoins` et les dix parties de son banc.
+
+La colonne `checksum` conserve le calcul V20. Il compte les organes sensoriels sans décrire leur disposition. Les nouveaux relevés
+ajoutent `checksum_senses_v1`, qui inclut aussi l’identifiant, le type, la symétrie, la position et la hauteur de chaque organe.
+Pour établir `V20-Sens-v1`, chaque partie a été rejouée deux fois avec les règles de V20. Les six compteurs et l’empreinte d’origine
+ont été vérifiés contre `V20`. Le test continue de lire les deux dossiers et refuse un écart sur ces valeurs communes. Chaque partie
+doit aussi retrouver la seconde empreinte. Seuls les fichiers d’origine de `V20` peuvent omettre cette colonne.
 
 Chaque partie est jouée deux fois. Deux résultats différents sont un **défaut de reproduction**, à corriger dans le jeu. Deux résultats égaux mais
 différents du témoin sont un **changement du vivant** : voulu, il demande de nouveaux témoins.
 
 **Écrire de nouveaux témoins**, après un changement voulu d'une règle du vivant :
 
-1. Lancer `Evolution.Regression` en entier, en une fois (menu des filtres sur **All Tests**). Quand les 30 parties sont jouées et reproduites, elles sont
+1. Lancer `Evolution.Regression` en entier, en une fois (menu des filtres sur **All Tests**). Quand les références sont lisibles et que les 30 parties ont été jouées et reproduites, elles sont
    écrites ensemble dans `Saved/Automation/Temoins/<date>`. Une série interrompue, incomplète ou qui ne se reproduit pas n'écrit rien.
-2. Lire les écarts. Rien d'autre que la règle changée ne doit les expliquer.
+2. Vérifier le rapport d’automatisation de cette même exécution et les 30 résultats. Sans rapport complet, ne rien reprendre.
+   Lire les écarts. Rien d'autre que la règle changée ne doit les expliquer.
 3. Copier les fichiers dans un nouveau dossier d'ici, faire pointer `Games` ou `Bodies` vers lui en tête d'`EvoWitness.h`, et ajouter une
    ligne au tableau des archives. Le tout dans le commit qui change la règle. `Evolution.Regression.Temoins` vérifie que rien ne manque.
 

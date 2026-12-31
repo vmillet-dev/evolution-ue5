@@ -17,19 +17,13 @@ static FString GetOptionsFile()
 	return FEvoProfile::IsPlayer() ? GGameUserSettingsIni : FEvoProfile::GetFolder(TEXT("Options.ini"));
 }
 
-/** One of the names of a list, or its first value: a number outside of the list has no meaning. */
-template <typename T>
-static T KeepNamed(T Value, T FirstDay)
-{
-	return StaticEnum<T>()->IsValidEnumValue(static_cast<int64>(Value)) ? Value : FirstDay;
-}
-
 void FEvoOptionValues::KeepWithinBounds()
 {
 	const FEvoOptionValues FirstDay;
-	Grass = KeepNamed(Grass, FirstDay.Grass);
-	Told = KeepNamed(Told, FirstDay.Told);
-	Palette = KeepNamed(Palette, FirstDay.Palette);
+	// Unreal also gives the sentinel after the last choice a name.
+	if (Grass > EEvoGrass::Dense) { Grass = FirstDay.Grass; }
+	if (Told > EEvoTold::All) { Told = FirstDay.Told; }
+	if (Palette > EEvoPalette::Tritan) { Palette = FirstDay.Palette; }
 	Turning = FMath::IsFinite(Turning) ? FMath::Clamp(Turning, 0.f, 1.f) : FirstDay.Turning;
 	Zooming = FMath::IsFinite(Zooming) ? FMath::Clamp(Zooming, 0.f, 1.f) : FirstDay.Zooming;
 	KeepMinutes = FMath::Clamp(KeepMinutes, 1, 60);
@@ -143,6 +137,17 @@ void UEvoOptions::Reapply()
 	OnChanged.Broadcast();
 }
 
+#if WITH_DEV_AUTOMATION_TESTS
+void UEvoOptions::ApplyForMeasurement()
+{
+	SetToDefaults();
+	UpdateVersion();
+	SetFrameRateLimit(0.f);
+	Kept.bStopTime = false;
+	Reapply();
+}
+#endif
+
 void UEvoOptions::Settle()
 {
 	// Applied first: the engine writes down the levels in force.
@@ -252,8 +257,9 @@ bool UEvoOptions::MapHue(float Hue, FLinearColor& Out)
 		{ FColor(0x26, 0x4B, 0x9A), FColor(0x7D, 0xB3, 0xE6), FColor(0xF4, 0xF0, 0xE6), FColor(0xF2, 0xA3, 0x3A), FColor(0x8C, 0x5A, 0x1E) },
 		{ FColor(0x8E, 0x1F, 0x2F), FColor(0xF0, 0x7F, 0x86), FColor(0xF6, 0xEF, 0xEF), FColor(0x3F, 0xB8, 0xAF), FColor(0x12, 0x5E, 0x63) }
 	};
+	if (int32(Palette) > UE_ARRAY_COUNT(Scales) || !FMath::IsFinite(Hue)) { return false; }
 	const FColor(&Scale)[5] = Scales[int32(Palette) - 1];
-	const float At = FMath::Frac(Hue) * 5.f;
+	const float At = (Hue - FMath::FloorToFloat(Hue)) * 5.f;
 	const int32 From = FMath::FloorToInt32(At) % 5;
 	Out = FMath::Lerp(FLinearColor(Scale[From]), FLinearColor(Scale[(From + 1) % 5]), FMath::Frac(At));
 	return true;

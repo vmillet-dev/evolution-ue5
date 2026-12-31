@@ -25,6 +25,20 @@
 
 namespace
 {
+	// Only this file may be created by the engine between startup and the measurement.
+	FString FreshSettingsFile;
+
+	FString SettingsPath()
+	{
+		// GGameUserSettingsIni is a cache key. Resolve the file, including command-line overrides.
+		return FPaths::ConvertRelativePathToFull(FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"), nullptr, *FPaths::GeneratedConfigDir()));
+	}
+
+	EConsoleVariableFlags PriorityOf(const IConsoleVariable& Variable)
+	{
+		return static_cast<EConsoleVariableFlags>(Variable.GetFlags() & ECVF_SetByMask);
+	}
+
 	/** Every test profile starts with it: nothing else is ever removed. */
 	const TCHAR* const TestPrefix = TEXT("EvoTest_");
 
@@ -85,7 +99,7 @@ FEvoApplicationState::FEvoApplicationState()
 	CopyOptions(UEvoOptions::Get(), *Options);
 	for (const TPair<FString, IConsoleVariable*>& One : ListVariables())
 	{
-		Variables.Add(One.Key, One.Value->GetString());
+		Variables.Add(One.Key, FVariable{ One.Value->GetString(), PriorityOf(*One.Value) });
 	}
 	Taken = Describe();
 }
@@ -99,11 +113,19 @@ void FEvoApplicationState::Restore() const
 	GetMutableDefault<UUserInterfaceSettings>()->ApplicationScale = InterfaceScale;
 	for (const TPair<FString, IConsoleVariable*>& One : ListVariables())
 	{
-		const FString* Before = Variables.Find(One.Key);
-		if (Before && One.Value->GetString() != *Before)
+		const FVariable* Before = Variables.Find(One.Key);
+		if (!Before) { continue; }
+		IConsoleVariable& Variable = *One.Value;
+		// Remove overrides from the top down, so later game settings can still take effect.
+		while (PriorityOf(Variable) > Before->Priority)
 		{
-			// With the priority it has now: a lower one would be ignored.
-			One.Value->Set(**Before, static_cast<EConsoleVariableFlags>(One.Value->GetFlags() & ECVF_SetByMask));
+			const EConsoleVariableFlags Current = PriorityOf(Variable);
+			Variable.Unset(Current);
+			if (!ensure(PriorityOf(Variable) < Current)) { break; }
+		}
+		if (PriorityOf(Variable) != Before->Priority || Variable.GetString() != Before->Value)
+		{
+			Variable.Set(*Before->Value, Before->Priority);
 		}
 	}
 	FInternationalization& Languages = FInternationalization::Get();
@@ -138,6 +160,7 @@ TMap<FString, FString> FEvoApplicationState::Describe() const
 	for (const TPair<FString, IConsoleVariable*>& One : ListVariables())
 	{
 		Out.Add(One.Key, One.Value->GetString());
+		Out.Add(One.Key + TEXT(" (priority)"), LexToString(static_cast<uint32>(PriorityOf(*One.Value))));
 	}
 	return Out;
 }
@@ -216,6 +239,15 @@ void FEvoTestProfile::Forget()
 
 // ------------------------------------------------------------------------------------------------ A process of its own
 
+void EvoTest::RememberSettingsAtStartup()
+{
+	const FString File = SettingsPath();
+	if (!IFileManager::Get().FileExists(*File))
+	{
+		FreshSettingsFile = File;
+	}
+}
+
 FString EvoTest::FindExposedData(const UEvoGameInstance& Game)
 {
 	const FString Saved = FPaths::ProjectSavedDir();
@@ -224,10 +256,16 @@ FString EvoTest::FindExposedData(const UEvoGameInstance& Game)
 		{ TEXT("Sauvegardes"), Game.GetSubsystem<UEvoSaveSubsystem>()->GetFolder() },
 		{ TEXT("Photos"), Game.GetSubsystem<UEvoAlbumSubsystem>()->GetFolder() },
 		{ TEXT("Modèles et touches"), Saved / TEXT("SaveGames") },
-		{ TEXT("Options"), FPaths::GeneratedConfigDir() } };
+		{ TEXT("Options"), FPaths::GeneratedConfigDir() },
+		{ TEXT("GameUserSettings.ini"), SettingsPath() } };
 	FString Given;
 	FParse::Value(FCommandLine::Get(), TEXT("UserDir="), Given);
-	return FindExposedData(Given.IsEmpty() ? FString() : FPaths::ProjectUserDir(), Places);
+	const FString Exposed = FindExposedData(Given.IsEmpty() ? FString() : FPaths::ProjectUserDir(), Places);
+	if (Exposed.IsEmpty() && FreshSettingsFile.IsEmpty())
+	{
+		return FString::Printf(TEXT("Réglages préexistants dans %s : donner un dossier vide à -UserDir"), *SettingsPath());
+	}
+	return Exposed;
 }
 
 FString EvoTest::FindExposedData(const FString& UserSpace, const TMap<FString, FString>& Places)
@@ -252,6 +290,15 @@ FString EvoTest::FindExposedData(const FString& UserSpace, const TMap<FString, F
 		if (!FPaths::IsUnderDirectory(Path, Space))
 		{
 			return FString::Printf(TEXT("%s : %s est en dehors de %s"), *Place.Key, *Path, *Space);
+		}
+	}
+	TArray<FString> Settings;
+	IFileManager::Get().FindFilesRecursive(Settings, *(Space / TEXT("Saved/Config")), TEXT("GameUserSettings.ini"), true, false);
+	for (const FString& File : Settings)
+	{
+		if (FreshSettingsFile.IsEmpty() || !FPaths::IsSamePath(File, FreshSettingsFile))
+		{
+			return FString::Printf(TEXT("Réglages préexistants dans %s : donner un dossier vide à -UserDir"), *File);
 		}
 	}
 	for (const TCHAR* Folder : { TEXT("SaveGames"), TEXT("Photos") })

@@ -71,6 +71,12 @@ namespace EvoLifeCommands
 	/** Where an animal went last and why: a line for the place, one for each side of the scale. */
 	static void TellDecision(const UEvoSimulation& Sim, const FEvoDecision& Choice)
 	{
+		if (Choice.Intention == EEvoIntention::Explore)
+		{
+			UE_LOG(LogEvolution, Display, TEXT("  exploration %.1f s ago, cell %d to %d (%s)"), Sim.GetSimTime() - Choice.Time,
+				Choice.Here.Cell, Choice.Place.Cell, Choice.Place.FirstStep == INDEX_NONE ? TEXT("blocked") : TEXT("open"));
+			return;
+		}
 		auto Tell = [](const TCHAR* Which, const FEvoPlace& Place, const FEvoWorth& Worth)
 		{
 			UE_LOG(LogEvolution, Display, TEXT("    %s, cell %d (%s, %d away): %.2f = food %.2f, company %.2f, hardship %.2f, distance %.2f, fear %.2f, prey %.2f, crowd %.2f, other layer %.2f, luck %.2f"), Which, Place.Cell, *NameOf(static_cast<EEvoHabitatLayer>(Place.Layer)), Place.Ring,
