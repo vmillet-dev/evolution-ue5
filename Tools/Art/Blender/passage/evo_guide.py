@@ -1,7 +1,7 @@
 """Evolution, from Blender to Unreal: the guide that all the pieces of an animal are modelled on (Tools/Art/Blender/animaux/gabarit.blend).
 
-It holds a still body, its bones, and the collars: the rings of vertices where two pieces meet, with their places, their normals, their weights, and those that are
-left at each level of detail. Nobody edits a collar alone: every piece that ends there takes its numbers, and that is what keeps the skin closed.
+It holds a still body, its bones, and the collars: the rings of vertices where two pieces meet, with their places, their normals and their weights. Nobody edits a
+collar alone: every piece that ends there takes its numbers, and that is what keeps the skin closed.
 
 Lengths are in metres of Blender. X forward, Y left, Z up. The axes of a bone are given as rows: along it, to its left, up.
 """
@@ -9,9 +9,8 @@ Lengths are in metres of Blender. X forward, Y left, Z up. The axes of a bone ar
 import bpy
 import numpy as np
 
-LEVELS = 4  # levels of detail of a piece
 COLLARS, BONES = "Raccords", "Os"  # names in the file
-NORMAL, LEVEL, FAMILIES, SIZE = "normale", "niveau", "familles", "taille"
+NORMAL, FAMILIES, SIZE = "normale", "familles", "taille"
 
 
 def coordinates(m):
@@ -56,9 +55,7 @@ class Collar:
         self.name, self.families, self.v = o.name, o[FAMILIES].split(), coordinates(m)
         n = np.empty(len(self.v) * 3, np.float32)
         m.attributes[NORMAL].data.foreach_get("vector", n)
-        level = np.empty(len(self.v), np.int32)
-        m.attributes[LEVEL].data.foreach_get("value", level)
-        self.n, self.level = n.reshape(-1, 3).astype(float), level
+        self.n = n.reshape(-1, 3).astype(float)
         self.bones, self.w = weights(o, m)
 
 

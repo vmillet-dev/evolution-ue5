@@ -226,7 +226,7 @@ namespace EvoSkeletonGesturesPrivate
 			const FVector Tip = Aim > 0.f ? Hip + (AimHand(C, L, Hip, Hanging, Sign) - Hip).GetClampedToMaxSize(Length) : Hanging;
 			AddLimb(Out, Hip, Tip, Radius, Look.LegShade, R.Along);
 			if (Vane > 0.f) { AddSheet(Out, Hip, Tip, -R.Along + R.Up * (0.2f * L.Beat), Vane * 0.6f * Length, 0.08f * Radius, Look.TrunkShade); }
-			Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, 0.5f * (Hip + Tip), Tip, Length });
+			Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, 0.5f * (Hip + Tip), Tip, Length, AlongX(Tip - Hip, R.Up), true });
 			if (L.Reach > 0.f && Sign > 0.f) { Out.ReachTip = Tip; }
 			HoldLoad(C, L, Sign, Tip, (Tip - Hip).GetSafeNormal());
 			return;
@@ -266,7 +266,7 @@ namespace EvoSkeletonGesturesPrivate
 		{
 			AddSheet(Out, End, End + TipDir * ((0.25f + 0.35f * L.Webbing) * Length), L.Side * Sign, (0.15f + 0.35f * L.Webbing) * Length, 0.1f * Radius, Look.LegShade);
 		}
-		Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Elbow, End, Length });
+		Out.Marks.Add({ Out.Marks.Num(), Sign, true, false, Hip, Elbow, End, Length, AlongX(TipDir, R.Up), true });
 	}
 }
 

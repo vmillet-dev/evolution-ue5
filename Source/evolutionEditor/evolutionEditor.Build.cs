@@ -29,6 +29,7 @@ public class evolutionEditor : ModuleRules
 			// The importer of the engine: the models made in Blender.
 			"InterchangeCore",
 			"InterchangeEngine",
+			"SkeletalMeshUtilitiesCommon",
 			// Tools > Update From Blender.
 			"ToolMenus",
 			// The game played by a test in the editor: its widgets, its mouse and its keys (Tests/EvoScreen.h), and the picture of an animal.

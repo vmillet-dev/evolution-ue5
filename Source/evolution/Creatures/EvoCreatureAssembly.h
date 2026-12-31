@@ -85,6 +85,9 @@ private:
 
 namespace EvoAssembly
 {
+	/** Poses the skeleton of one body in a chunk and draws nothing (any thread): for those that have a whole skin. OutGirth: size of one girth (world units). */
+	void Pose(const FEvoCreatureLook& Look, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FEvoCreaturePose& Pose, const FEvoCreaturePlacement& Placement, FEvoDrawChunk& Out, FTransform& OutBodyToPlanet, float& OutGirth);
+
 	/** Adds the instances of one body to a chunk (any thread). The same for an animal on the planet, one that dies and a portrait. */
 	void Append(const FEvoCreatureLook& Look, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FEvoCreaturePose& Pose, const FEvoCreaturePlacement& Placement, FEvoDrawChunk& Out);
 }

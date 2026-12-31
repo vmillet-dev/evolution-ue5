@@ -12,11 +12,13 @@
 #include "AssetRegistry/IAssetRegistry.h"
 #include "ChartCreation.h"
 #include "Core/EvoOptions.h"
+#include "Creatures/EvoCreatureRendererComponent.h"
 #include "Engine/Engine.h"
 #include "Game/EvoGameInstance.h"
 #include "Genetics/EvoGenomeConfig.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/PackageName.h"
 #include "Planet/EvoFloraSet.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
@@ -522,6 +524,40 @@ bool FEvoFoliageCostTest::RunTest(const FString&)
 			{
 				UEvoVegetationComponent& Plants = *Planet.GetVegetation();
 				Plants.SetFlora(Set ? Set.Get() : CastChecked<UEvoVegetationComponent>(Plants.GetArchetype())->Flora.Get());
+			}, Place.Subject, true });
+		}
+	}
+	return Shoot(*this, MoveTemp(Shots), false);
+}
+
+/** The animals of the 3D overhaul beside those of the game, among its trees (Docs/Art/UNIVERS.md, sections 4 and 8): what is left for them once the rest of the world is
+ *  drawn, those of today, and one whole skin each. Measured as the plants above. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoAnimalCostTest, "Evolution.Performances.Animaux", MeasureFlags | EAutomationTestFlags::NonNullRHI)
+
+bool FEvoAnimalCostTest::RunTest(const FString&)
+{
+	struct FPlace { FEvoView View; EEvoSubject Subject; };
+	const FPlace Places[] = { { { TEXT("Planete x1"), 2.2f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Wood }, { { TEXT("Troupeau a mi-hauteur x1"), 0.6f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Herd },
+		{ { TEXT("Troupeau de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Herd } };
+	struct FMode { const TCHAR* Name; bool bDrawn, bWhole; };
+	const FMode Modes[] = { { TEXT("Aucun animal"), false, false }, { TEXT("Jeu"), true, false }, { TEXT("Peau entiere"), true, true } };
+	const TStrongObjectPtr<UEvoFloraSet> Trees(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
+	if (!TestNotNull(TEXT("Les arbres de l'essai"), Trees.Get())) { return false; }
+	// Without its pieces, the whole skin would be the animals of the game under another name.
+	if (!TestTrue(TEXT("Les pièces d'animaux sont là (.\\Tools\\Models.ps1 les fait)"), FPackageName::DoesPackageExist(TEXT("/Game/Meshes/Animals/SK_Trunk_Plain")))) { return false; }
+	constexpr int32 Num = UE_ARRAY_COUNT(Modes);
+	TArray<FEvoShot> Shots;
+	for (const FPlace& Place : Places)
+	{
+		for (int32 I = 0; I < 2 * Num; ++I)
+		{
+			const FMode& Mode = Modes[I < Num ? I : 2 * Num - 1 - I];
+			Shots.Add({ FString::Printf(TEXT("%s%s - %s"), Mode.Name, I < Num ? TEXT("") : TEXT(" encore"), Place.View.Name), Place.View, [Mode, Trees](const AEvoPlanet& Planet)
+			{
+				Planet.GetVegetation()->SetFlora(Trees.Get());
+				IConsoleManager::Get().FindConsoleVariable(TEXT("evo.WholeSkin"))->Set(int32(Mode.bWhole), ECVF_SetByCode);
+				UEvoCreatureRendererComponent& Animals = *Planet.GetCreatureRenderer();
+				if (Animals.IsRegistered() != Mode.bDrawn) { Mode.bDrawn ? Animals.RegisterComponent() : Animals.UnregisterComponent(); }
 			}, Place.Subject, true });
 		}
 	}

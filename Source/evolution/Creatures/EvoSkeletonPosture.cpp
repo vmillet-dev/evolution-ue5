@@ -233,6 +233,8 @@ void EvoSkeletonLayers::PoseCrawling(FEvoPoseContext& C)
 		C.Stubs.Add({ Root, (C.Spine[I0].Position - C.Spine[I0 + 1].Position).GetSafeNormal(), FVector::UpVector, C.Spine[I0].Radius });
 	}
 	Algo::Reverse(C.Spine);
+	C.TrunkFirst = Count * Tail / Total;
+	C.TrunkLast = Count * (Tail + Trunk) / Total;
 }
 
 void EvoSkeletonLayers::PoseStanding(FEvoPoseContext& C)
@@ -306,6 +308,8 @@ void EvoSkeletonLayers::PoseStanding(FEvoPoseContext& C)
 	// hind legs (deeper section, centre lowered); long bodies wave sideways. It stops short of the chest front so the
 	// spine runs on into the neck without turning back.
 	const int32 TrunkCount = FMath::Clamp(FMath::CeilToInt(Trunk / (0.3f * G)), 4, 18);
+	C.TrunkFirst = static_cast<float>(C.Spine.Num());
+	C.TrunkLast = C.TrunkFirst + TrunkCount;
 	for (int32 I = 0; I <= TrunkCount; ++I)
 	{
 		const float U = static_cast<float>(I) / TrunkCount;

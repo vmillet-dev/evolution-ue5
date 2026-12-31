@@ -300,7 +300,7 @@ namespace EvoSkeletonStepsPrivate
 		if (!C.In.bDetail)
 		{
 			AddBone(Out, Hip, Leg.Foot - ToSole, C.LegRadius * 1.25f, Look.LegShade);
-			Out.Marks.Add({ Out.Marks.Num(), Leg.Side, false, Leg.bPlanted, Hip, 0.5f * (Hip + Leg.Foot), Leg.Foot - ToSole, Leg.Length * 1.06f });
+			Out.Marks.Add({ Out.Marks.Num(), Leg.Side, false, Leg.bPlanted, Hip, 0.5f * (Hip + Leg.Foot), Leg.Foot - ToSole, Leg.Length * 1.06f, AlongX(FVector(C.Axis.X, C.Axis.Y, 0.f), FVector::UpVector), !Leg.bHind });
 			return;
 		}
 		const float Thigh = C.LegRadius * Look.ThighScale;
@@ -321,10 +321,10 @@ namespace EvoSkeletonStepsPrivate
 		const FVector Pole = SolveTwoBone(Hip, Leg.Foot, Bone, Bone, C.Pairs >= 3 ? C.TrunkSide * Leg.Side + FVector::UpVector : (Leg.bHind ? C.Axis : -C.Axis), 0.1f, 0.999f, Knee, End);
 		AddLimb(Out, Hip, Knee, Thigh, Look.LegShade, Pole);
 		AddLimb(Out, Knee, End, C.LegRadius * Look.ShinScale, Look.LegShade, Pole);
-		Out.Marks.Add({ Out.Marks.Num(), Leg.Side, false, Leg.bPlanted, Hip, Knee, End - ToSole, Bone + Bone });
 		// Foot flat on the ground along the walk, toes dipping while it swings.
-		FEvoSkeletonBead& Foot = Out.Beads.AddDefaulted_GetRef();
 		const FQuat FootRotation = AlongX(FVector(C.Axis.X, C.Axis.Y, 0.f), FVector::UpVector) * FQuat(FVector::RightVector, Leg.Toe);
+		Out.Marks.Add({ Out.Marks.Num(), Leg.Side, false, Leg.bPlanted, Hip, Knee, End - ToSole, Bone + Bone, FootRotation, !Leg.bHind });
+		FEvoSkeletonBead& Foot = Out.Beads.AddDefaulted_GetRef();
 		Foot.Rotation = FootRotation;
 		Foot.Center = End + FootRotation.RotateVector(FVector(C.FootHalf.X * 0.15f, 0.f, -C.FootHalf.Z * 0.4f));
 		Foot.Extent = C.FootHalf;

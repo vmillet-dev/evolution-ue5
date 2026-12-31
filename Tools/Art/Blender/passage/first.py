@@ -88,6 +88,26 @@ def rig(name, names, place, axes, size, where):
     return o
 
 
+def slim(skin, bones, share, held=(), drop=(), gap=0.12):
+    """A skin in fewer triangles that still follows its bones: vertices, triangles, normals, weights. The still body is straight: judged on its shape alone, its back
+    would become a few triangles from one end to the other, that no spine could bend. So it is made lighter while its bones shake it, each one its own way by a
+    third of its thickness, then laid straight again. It keeps more triangles than asked where it would leave the true skin by more than `gap`, in thicknesses of
+    the body there. bones: axes and sizes, in the order of the weights. held, drop: see `evo_piece.lighten`."""
+    axes, size = bones
+    turn = 2.4 * np.arange(len(axes))[:, None]
+    push = 0.33 * size[:, 1:2] * (np.cos(turn) * axes[:, 1] + np.sin(turn) * axes[:, 2])
+    shaken = E.Surface(skin.v + skin.w @ push, skin.t, skin.n, skin.w)
+    while True:
+        v, t = E.lighten(shaken.v, skin.t, share, held, drop)
+        middle = v[t].mean(1)
+        at, _, w, _ = shaken.near(middle)
+        if share >= 1 or (np.linalg.norm(middle - at, axis=1) <= gap * (w @ size[:, 1])).all():
+            break
+        share = min(1.0, share * 1.35)
+    v, n, w, _ = shaken.near(v, skin.v)
+    return v, t, n, w
+
+
 # ------------------------------------------------------------------ collars
 def around(t):
     """Vertices of each open edge of a surface, in order."""
@@ -107,7 +127,7 @@ def around(t):
 
 
 def rings():
-    """The collars of the sketches, one vertex out of two, and the level of detail at which each vertex goes away."""
+    """The collars of the sketches, one vertex out of two."""
     trunk, cap, limb = P.make("trunk", "plain"), P.make("cap", "plain"), P.make("limb", "plain")
     out = {}
     for name, p, mine in (
@@ -118,14 +138,10 @@ def rings():
     ):
         ring = next(r for r in around(p["t"]) if mine(p["v"][r]))
         ring = ring[::2] if len(ring) > 40 else ring
-        level = np.zeros(len(ring), int)
-        for k in (1, 2, 3):
-            at = np.flatnonzero(level == k - 1)
-            level[at[::2] if len(at) >= 12 else at] = k
         w = np.zeros((len(ring), len(p["bones"])))
         np.add.at(w, (np.arange(len(ring))[:, None], p["which"][ring]), p["w"][ring])
         on = w.sum(0) > 0
-        out[name] = p["v"][ring], p["n"][ring], np.array(p["bones"])[on].tolist(), w[:, on], level
+        out[name] = p["v"][ring], p["n"][ring], np.array(p["bones"])[on].tolist(), w[:, on]
     return out
 
 
@@ -139,11 +155,10 @@ def guide():
     o[G.SIZE] = (float(-P.TAIL), nose, float(P.R))
     where = collection(G.COLLARS)
 
-    def ring(name, families, v, n, bones, w, level):
+    def ring(name, families, v, n, bones, w):
         m = bpy.data.meshes.new(name)
         m.from_pydata(v.tolist(), [(i, (i + 1) % len(v)) for i in range(len(v))], [])
         m.attributes.new(G.NORMAL, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", n.astype(np.float32).ravel())
-        m.attributes.new(G.LEVEL, "INT", "POINT").data.foreach_set("value", level.astype(np.int32))
         r = bpy.data.objects.new(name, m)
         r[G.FAMILIES] = families
         where.objects.link(r)
@@ -153,17 +168,17 @@ def guide():
     ring("croupe", "Trunk Tail", *of["croupe"])
     ring("nuque", "Trunk Head", *of["nuque"])
     ring("cheville", "Limb End", *of["cheville"])
-    v, n, bones, w, level = of["flanc"]
+    v, n, bones, w = of["flanc"]
     for k in range(P.PLACES):
         for side, word in ((1, "gauche"), (-1, "droit")):
             families = "Trunk Limb Cap" if (k, side) == (0, 1) else "Trunk"
-            ring(f"flanc {k + 1} {word}", families, P.moved(v, k, side), n * [1, side, 1], [P.renamed(b, k, 0) for b in bones], w, level)
+            ring(f"flanc {k + 1} {word}", families, P.moved(v, k, side), n * [1, side, 1], [P.renamed(b, k, 0) for b in bones], w)
     # The still body itself, to see where a piece goes.
     S = P.dummy()
     v, t, _ = P.surface(X.field(S), (-P.TAIL - 0.4, -1.4, -1.8), (nose + 0.5, 2.1, 1.4))
     W = X.flesh(S, X.bones(S), v, t)
     here = X.bones(S)
-    v, t, _, w = E.slim(E.Surface(v, t, K.vertex_normals(v, t), W), (here["axes"], here["size"]), 9000 / len(t))
+    v, t, _, w = slim(E.Surface(v, t, K.vertex_normals(v, t), W), (here["axes"], here["size"]), 9000 / len(t))
     m = K.make_mesh("Mannequin", v, t)
     body = K.add_object("Mannequin", m)
     w = np.stack([w[:, here["names"].index(b)] for b in B["names"]], 1)
@@ -223,7 +238,7 @@ def piece(family, label, p, organs, mats, where, bones_in, shift, given):
     skin, p = E.Surface(p["v"][used], t.reshape(-1, 3), p["n"][used], full[used]), dict(p, v=p["v"][used])
     edge = np.concatenate(around(skin.t))
     away = np.linalg.norm(p["v"][edge][:, None] - given[None], axis=2).min(1) > E.CLOSE
-    v, t, _, w = E.slim(skin, (np.array(rest["axes"]), np.array(rest["size"])), SHARE, edge, [edge[away]], 0.04)
+    v, t, _, w = slim(skin, (np.array(rest["axes"]), np.array(rest["size"])), SHARE, edge, [edge[away]], 0.04)
     B = LK.where(S, v, K.vertex_normals(v, t))
     brown, pale = LK.col("#8d5a34"), LK.col("#e9cfa4")
     rows = [(v, t, E.SKIN, trimmed(w), np.tile(brown * 0.6, (len(v), 1)))]

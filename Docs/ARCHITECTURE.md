@@ -102,6 +102,7 @@ Chaque travail a son fichier dans `Creatures`, et se lit seul :
 | Où un animal se tient : relief, arbre, eau, chemin d’une case à l’autre | `FEvoCreaturePlacement` |
 | Sa pose, d’après ce que la simulation dit qu’il fait, et les passages d’une chose à l’autre | `EvoPoses`, `EvoMotion` |
 | La pose en instances, la même pour la planète et pour un portrait ; où était chaque pièce à l’image d’avant | `EvoAssembly`, `EvoSkeleton::Build` en [couches](PLANS_DU_CORPS.md#pose-et-animation), `FEvoDrawChunks` ; un portrait ajoute `FEvoCreatureStill` et `EvoStillBody` |
+| La même pose en os d’une [peau entière](Art/UNIVERS.md#mesure-a1), et la foule qui la porte : l’essai de la refonte 3D, éteint par défaut (`evo.WholeSkin`) | `FEvoSkinPlan`, `FEvoSkinPose`, `FEvoSkinCrowd` |
 | Ce qui l’entoure : acteurs Blueprint, particules, repères | `FEvoCreatureCloseUps`, `FEvoCreatureEffects`, `FEvoCreatureSigns` |
 
 `FEvoSkeletonLook` décrit les mouvements et `M_CreatureSkin` adoucit les raccords. Créer les instances via `UEvoInstancedMeshComponent::Make`.

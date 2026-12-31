@@ -25,6 +25,9 @@ namespace EvoCreatureRendererPrivate
 	/** Motion of the pieces for the temporal anti-aliasing. 0: the engine takes them for still (comparison of the image and of the cost). */
 	static TAutoConsoleVariable<int32> PieceMotion(TEXT("evo.PieceMotion"), 1, TEXT("1: each piece of the animals says where it was last frame, for the anti-aliasing (seen with: show VisualizeMotionBlur); 0: off"));
 
+	/** The animals of the 3D overhaul (Docs/Art/UNIVERS.md, section 4): one continuous skin each, instead of beads and parts. */
+	static TAutoConsoleVariable<int32> WholeSkin(TEXT("evo.WholeSkin"), 0, TEXT("1: trial of the animals to come, one continuous skin each, made of placeholder pieces; 0: the animals of the game"));
+
 	/** Shares of the animals handed to the worker threads, more than there are threads so that none waits for the last one. */
 	constexpr int32 MaxChunks = 24;
 	constexpr int32 AnimalsPerChunk = 32;
@@ -92,6 +95,7 @@ void UEvoCreatureRendererComponent::ClearMeshes()
 
 void UEvoCreatureRendererComponent::OnUnregister()
 {
+	Skins.Clear();
 	ClearMeshes();
 	Signs.Clear();
 	Super::OnUnregister();
@@ -450,10 +454,30 @@ void UEvoCreatureRendererComponent::GatherDead(UEvoSimulation& Simulation)
 	}
 }
 
+void UEvoCreatureRendererComponent::DressItem(FDrawItem& Item)
+{
+	if (Skins.IsReady() && Item.bDraw && Item.Look->bSkeleton)
+	{
+		const FEvoCreature& Creature = *Item.Creature;
+		Item.Skin = &Skins.Dress(Creature.Id, Creature.SpeciesId, Creature.Phenotype.Body, Item.Look->GetColour(Creature.Genome));
+	}
+}
+
 void UEvoCreatureRendererComponent::DrawBodies()
 {
 	using namespace EvoCreatureRendererPrivate;
 	const double Start = FPlatformTime::Seconds();
+	if (WholeSkin.GetValueOnGameThread() == 0)
+	{
+		Skins.Clear();
+	}
+	else if (Skins.Prepare(*GetPlanet()))
+	{
+		for (FDrawItem& Item : Items)
+		{
+			DressItem(Item);
+		}
+	}
 	// The living then the dead, each chunk in its own buffers.
 	const int32 Total = Items.Num() + Ghosts.Num(), NumChunks = CountChunks(Total);
 	Chunks.Begin(NumChunks + (HeldItems.IsEmpty() ? 0 : 1), Frame.Number, PieceMotion.GetValueOnGameThread() != 0);
@@ -476,10 +500,16 @@ void UEvoCreatureRendererComponent::DrawBodies()
 	{
 		PoseItem(Index);
 		FinishItem(Index);
+		DressItem(Items[Index]);
 		if (Items[Index].bDraw)
 		{
 			DrawItem(Index, Chunks[NumChunks]);
 		}
+	}
+
+	if (Skins.IsReady())
+	{
+		Skins.Write(Frame.Number);
 	}
 
 	Last = FCost();
@@ -499,7 +529,18 @@ void UEvoCreatureRendererComponent::DrawItem(int32 Index, FEvoDrawChunk& Out) co
 {
 	const FDrawItem& Item = Items[Index];
 	const FEvoCreature& Creature = *Item.Creature;
-	Chunks.Append(*Item.Look, Creature.Genome, Creature.Phenotype.Body, Poses[Index], Frame.Placement, Item.Memory->Pieces, Out);
+	const FEvoBodyPlan& Body = Creature.Phenotype.Body;
+	if (Item.Skin)
+	{
+		FTransform BodyToPlanet;
+		float Girth = 1.f;
+		EvoAssembly::Pose(*Item.Look, Creature.Genome, Body, Poses[Index], Frame.Placement, Out, BodyToPlanet, Girth);
+		Item.Skin->Pose(Out.Skeleton, Body, BodyToPlanet, Girth, Item.Look->Measure(Body, Girth / Item.Look->Set->Skeleton.GirthScale), Frame.Number);
+	}
+	else
+	{
+		Chunks.Append(*Item.Look, Creature.Genome, Body, Poses[Index], Frame.Placement, Item.Memory->Pieces, Out);
+	}
 	// Where its hand holds a young this frame (the young is drawn after every other animal).
 	if (Out.bLastHeld && Creature.Action.Kind == EEvoActionKind::Young)
 	{

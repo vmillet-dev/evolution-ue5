@@ -48,15 +48,15 @@ La vue de mi-hauteur regarde la mer de cette planète : au-dessus d’une forêt
 1. Fermer les autres programmes et l’éditeur. Mesurer l’ancienne version et la nouvelle **en alternance**, trois fois chacune : une mesure isolée
    varie de 20 % avec l’état de la machine. `git worktree add <dossier> <commit>` pose l’ancienne version à côté du projet, à compiler puis à retirer.
 2. Lancer les tests `Evolution.Performances` ([comment](TESTS.md#lancer)). `Pas`, `Naissance`, `Planete` et `Pages` se jouent dans l’éditeur, `Images`,
-   `Arbres` et `Mouvement` dans le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. Ces trois-là comptent les animaux à chaque
+   `Arbres`, `Animaux` et `Mouvement` dans le jeu ([commande](TESTS.md#ligne)). Ils posent eux-mêmes la graine, les animaux, les caméras et la vitesse. Ces quatre-là comptent les animaux à chaque
    image et refusent un relevé qui s’écarte de 2 000. Les chiffres s’ajoutent à `Saved/Automation/Telemetry/Performances.csv`.
 3. Pour savoir d’où vient un écart, ouvrir une trace dans **Unreal Insights** : lancer le jeu avec `-trace=cpu,gpu,frame,bookmark` et filtrer les
    minuteurs sur `Evo_`. Chaque système y a son nom, le pas (`Evo_StepTotal`, `Evo_StepCreatures`), l’affichage (`Evo_DrawCreatures`,
    `Evo_ColourTerrain`, `Evo_HUD`) et les sauvegardes (`Evo_WriteMoment`). Le canal `stacksampling` dit quelle fonction coûte dans un système.
 4. Regarder la moyenne, la valeur sous laquelle passent 95 % des images et les pires. Une moyenne juste cache un à-coup.
 5. Pour deux rendus d’une même version, préférer une mesure qui les alterne dans la même partie : `Arbres` compare la flore du jeu à celles de l’[essai](Art/FLORE.md#essai),
-   `Mouvement` les animaux avec et sans leurs ressorts. Chaque cas de `Arbres`, et le premier de `Mouvement`, passe deux fois : l’écart entre ses passages est le bruit.
-   `Arbres` verdit la planète avant chaque vue : dans le monde habituel de la mesure, les 2 000 animaux ont tout brouté et les plantes semblent gratuites.
+   `Animaux` ceux du jeu à la [peau entière](Art/UNIVERS.md#mesure-a1), et à un monde sans animal, `Mouvement` les animaux avec et sans leurs ressorts. Chaque cas des deux premiers, et le premier de `Mouvement`, passe deux
+   fois : l’écart entre ses passages est le bruit. `Arbres` et `Animaux` verdissent la planète avant chaque vue : dans le monde habituel de la mesure, les 2 000 animaux ont tout brouté et les plantes semblent gratuites.
    **Comparer dans une même vue, à quelques secondes d’écart, à l’aller puis au retour**, comme `Arbres` : plus tard, le troupeau est ailleurs, et la première flore d’une vue paie
    sa mise en place. Refaire la mesure dans le même ordre refait la même erreur, jusqu’à 0,3 ms.
 6. Vérifier ensuite que la vie n’a pas changé : `Evolution.Regression` ([témoins](TESTS.md#format)).

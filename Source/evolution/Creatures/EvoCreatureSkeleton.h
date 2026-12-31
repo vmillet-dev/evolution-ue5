@@ -165,6 +165,8 @@ struct FEvoSkeletonInput
 	FVector HeadScale = FVector::OneVector;
 	/** Near the camera: close beads, feet and spine set on the relief through GroundHeight. */
 	bool bDetail = false;
+	/** Distance between two points of the spine, in girths; 0: that of the beads, near or far. */
+	float SpineStep = 0.f;
 	/** Height of the rendered ground at a local point (X, Y used), in local Z. Only called when bDetail. */
 	TFunction<float(const FVector&)> GroundHeight;
 	/** Contacts kept from the previous frames (near the camera only), and where the body stands in the planet. */
@@ -199,6 +201,10 @@ struct FEvoLimbMark
 	FVector Tip = FVector::ZeroVector;
 	/** Both bones (world units). */
 	float Length = 0.f;
+	/** Which way the foot or the hand lies. */
+	FQuat Foot = FQuat::Identity;
+	/** Of the fore half of the body: its joint is an elbow. */
+	bool bFront = false;
 };
 
 struct FEvoSkeletonPose
@@ -207,6 +213,9 @@ struct FEvoSkeletonPose
 	/** Beads of the spine, from the tip of the tail to the head: the pictures of the interface join them into one skin (EvoStillBody). */
 	int32 SpineFirst = 0;
 	int32 SpineNum = 0;
+	/** Where the trunk begins and ends along the spine, from 0 (the tip of the tail) to 1 (the head). */
+	float TrunkFrom = 0.f;
+	float TrunkTo = 1.f;
 	TArray<FEvoLimbMark, TInlineAllocator<16>> Marks;
 	FEvoSkeletonFrame Trunk;
 	FEvoSkeletonFrame Head;

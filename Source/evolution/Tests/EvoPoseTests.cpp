@@ -1,10 +1,13 @@
-// Evolution — the pose of a body: extreme bodies hold together, damaged poses are refused, and the names of the forms only read.
+// Evolution — the pose of a body: extreme bodies hold together, their whole skin too, damaged poses are refused, and the names of the forms only read.
 
 #include "Tests/EvoTestGame.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Creatures/EvoCreatureLook.h"
 #include "Creatures/EvoCreatureVisualSet.h"
+#include "Creatures/EvoSkinCrowd.h"
+#include "Engine/SkeletalMesh.h"
 #include "Charter/EvoBodyQuantities.h"
 #include "Charter/EvoFormCatalog.h"
 #include "Genetics/EvoGenomeConfig.h"
@@ -42,6 +45,40 @@ BEGIN_DEFINE_SPEC(FEvoPoseSpec, "Evolution.Creatures.Poses", EvoTest::Quick)
 		}
 		C.Sanitize(G);
 		return G;
+	}
+
+	/** One pose of a body, and its skin in the space of the pieces it wears. */
+	struct FSkinned
+	{
+		FString Name;
+		const FEvoSkeletonPose& Pose;
+		const FEvoSkinWearer& Wearer;
+	};
+	/** Five hundred extreme bodies in all that they do. */
+	void LookAtSkins(TFunctionRef<void(const FSkinned&)> Look)
+	{
+		const UEvoCreatureVisualSet& Set = *Sim().GetArchetype(0)->Visuals;
+		FEvoCreatureLook Measures;
+		Measures.Read(Set, Config());
+		for (int32 I = 0; I < 500; ++I)
+		{
+			FString Kind;
+			const FEvoGenome Genome = MakeExtreme(I, Kind);
+			const FEvoPhenotype P = Sim().ComputePhenotype(Genome, 0);
+			for (int32 Action = 0; Action < static_cast<int32>(EvoProbe::EAction::Count); ++Action)
+			{
+				for (const float Cycle : { 0.f, 0.35f, 0.7f })
+				{
+					FEvoSkeletonInput In = EvoProbe::MakeInput(Set, Config(), Genome, P, static_cast<EvoProbe::EAction>(Action), Cycle, true);
+					In.SpineStep = 0.15f;
+					FEvoSkeletonPose Pose;
+					EvoSkeleton::Build(Set.Skeleton, In, Pose);
+					FEvoSkinWearer Wearer(P.Body);
+					Wearer.Pose(Pose, P.Body, FTransform::Identity, Set.Skeleton.GirthScale, Measures.Measure(P.Body, 1.f), 1);
+					Look({ FString::Printf(TEXT("le corps n° %d (%s), %s, cycle %.2f"), I, *Kind, EvoProbe::GetActionName(static_cast<EvoProbe::EAction>(Action)), Cycle), Pose, Wearer });
+				}
+			}
+		}
 	}
 
 	/** What is wrong with the numbers of a body (empty: nothing). */
@@ -121,6 +158,123 @@ void FEvoPoseSpec::Define()
 			Damage.Do(Pose);
 			TestGreaterThan(FString::Printf(TEXT("Défauts vus avec %s"), Damage.Name), CountErrors(Pose, Pieces), 0);
 		}
+	});
+
+	Describe(TEXT("La peau entière"), [this]()
+	{
+		It(TEXT("n'écrase et n'étire aucun morceau du tronc plus que les autres"), [this]()
+		{
+			float Least = 1.f;
+			FString Who;
+			LookAtSkins([&](const FSkinned& One)
+			{
+				float Short = UE_BIG_NUMBER, Long = 0.f;
+				for (int32 Bone = EvoMannequin::TailBones; Bone < EvoMannequin::TailBones + EvoMannequin::TrunkBones; ++Bone)
+				{
+					const FMatrix3x4& M = One.Wearer.Skin.Spine[Bone];
+					const float Along = FVector3f(M.M[0][0], M.M[1][0], M.M[2][0]).Size();
+					Short = FMath::Min(Short, Along);
+					Long = FMath::Max(Long, Along);
+				}
+				if (Short / Long < Least) { Least = Short / Long; Who = One.Name; }
+			});
+			TestTrue(FString::Printf(TEXT("Au pire, %s : le tronc est %.1f fois plus étiré à un endroit qu'à un autre"), *Who, 1.f / FMath::Max(Least, 1e-6f)), Least > 0.04f);
+		});
+
+		It(TEXT("tient tout entière dans les limites de ses pièces : aucune ne disparaît tant qu'une partie de l'animal se voit"), [this]()
+		{
+			const FBox Limits = EvoMannequin::GetLimits();
+			FBox Taken(ForceInit);
+			double Most = 0.;
+			FString Who;
+			LookAtSkins([&](const FSkinned& One)
+			{
+				for (const FEvoSkeletonBead& Bead : One.Pose.Beads)
+				{
+					const FVector At = One.Wearer.Stand.InverseTransformPosition(Bead.Center);
+					Taken += At;
+					if (const double Out = FMath::Sqrt(Limits.ComputeSquaredDistanceToPoint(At)); Out > Most) { Most = Out; Who = One.Name; }
+				}
+			});
+			AddInfo(FString::Printf(TEXT("Place prise par tous : %s, pour des limites de %s"), *Taken.ToString(), *Limits.ToString()));
+			TestTrue(FString::Printf(TEXT("Au pire, %s sort des limites de %.0f %% de sa longueur"), *Who, 100. * Most / (2. * EvoMannequin::HalfLength)), Most <= 0.);
+		});
+
+		It(TEXT("pose un membre sur les os de la place où il est : le tronc et lui y arrivent au même point"), [this]()
+		{
+			// The still body has all the bones that a piece may have, under the same names.
+			const USkeletalMesh* Still = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Meshes/Animals/SK_Mannequin.SK_Mannequin"));
+			if (!TestNotNull(TEXT("SK_Mannequin"), Still)) { return; }
+			const FEvoSkinBinding Binding(*Still);
+			TArray<int32> Spine;
+			for (int32 Bone = 0; Bone < EvoMannequin::SpineBones; ++Bone) { Spine.Add(Still->GetRefSkeleton().FindBoneIndex(*FString::Printf(TEXT("spine_%d"), Bone))); }
+			if (!TestFalse(TEXT("Un os de la colonne manque"), Spine.Contains(INDEX_NONE))) { return; }
+			TArray<FMatrix3x4> Trunk, Limb;
+			Trunk.SetNumZeroed(Still->GetRefSkeleton().GetNum());
+			Limb.SetNumZeroed(Trunk.Num());
+			auto Carry = [](const FMatrix3x4& M, const FVector3f& P) { return FVector3f(M.M[0][0] * P.X + M.M[0][1] * P.Y + M.M[0][2] * P.Z + M.M[0][3], M.M[1][0] * P.X + M.M[1][1] * P.Y + M.M[1][2] * P.Z + M.M[1][3], M.M[2][0] * P.X + M.M[2][1] * P.Y + M.M[2][2] * P.Z + M.M[2][3]); };
+			float Worst = 0.f;
+			int32 Num = 0;
+			LookAtSkins([&](const FSkinned& One)
+			{
+				for (const int32 Place : One.Wearer.Plan.Places)
+				{
+					Binding.Write(One.Wearer.Skin, 0, 0, Trunk);
+					Binding.Write(One.Wearer.Skin, 0, Place, Limb);
+					// Where a limb leaves the flank, on the bones around the first place; then the same spot of the trunk, two bones further for each place.
+					const FVector3f Flank(EvoMannequin::Gap, 45.f, -15.f), There = Flank + FVector3f(EvoMannequin::BonesPerPlace * Place * EvoMannequin::Gap, 0.f, 0.f);
+					for (int32 Bone = EvoMannequin::TailBones; Bone < EvoMannequin::TailBones + 3; ++Bone)
+					{
+						Worst = FMath::Max(Worst, FVector3f::Dist(Carry(Limb[Spine[Bone]], Flank), Carry(Trunk[Spine[Bone + EvoMannequin::BonesPerPlace * Place]], There)));
+						++Num;
+					}
+				}
+			});
+			TestTrue(TEXT("Des membres sont regardés"), Num > 1000);
+			TestTrue(FString::Printf(TEXT("Un membre et son tronc s'écartent de %.4f cm au plus"), Worst), Worst < 0.01f);
+		});
+
+		It(TEXT("donne à chaque paire de membres une place à elle, dans l'ordre du corps, là où elle quitte le tronc"), [this]()
+		{
+			for (int32 I = 0; I < 500; ++I)
+			{
+				FString Kind;
+				const FEvoBodyPlan Body = Sim().ComputePhenotype(MakeExtreme(I, Kind), 0).Body;
+				const FEvoSkinPlan Plan(Body);
+				const int32 Legs = Body.bLegPlaces ? Body.NumLegs : Body.LegPairs;
+				if (!TestEqual(FString::Printf(TEXT("Corps n° %d (%s) : paires habillées"), I, *Kind), Plan.Places.Num(), FMath::Min(Legs + FMath::Min(Body.NumStubs, FEvoBodyPlan::MaxStubs), EvoMannequin::NumPlaces))) { return; }
+				for (int32 A = 0; A < Plan.Places.Num(); ++A)
+				{
+					for (int32 B = 0; B < Plan.Places.Num(); ++B)
+					{
+						if (A == B) { continue; }
+						const float Before = Plan.Share[EvoMannequin::BonesPerPlace * Plan.Places[A] + 1], After = Plan.Share[EvoMannequin::BonesPerPlace * Plan.Places[B] + 1];
+						if (!TestTrue(FString::Printf(TEXT("Corps n° %d (%s) : deux paires à la même place"), I, *Kind), Plan.Places[A] != Plan.Places[B] && Before != After)
+							|| !TestEqual(FString::Printf(TEXT("Corps n° %d (%s) : l'ordre des places est celui du corps"), I, *Kind), Plan.Places[A] < Plan.Places[B], Before < After)) { return; }
+					}
+				}
+			}
+			// Back at an earlier moment, an animal may get the number of another one: with the skin of that one, it would have holes where the other had limbs.
+			const FEvoBodyPlan Ordinary = Sim().ComputePhenotype(Config().MakeDefaultGenome(), 0).Body;
+			int32 Alike = 0;
+			for (int32 I = 0; I < 500; ++I)
+			{
+				FString Kind;
+				const FEvoBodyPlan Body = Sim().ComputePhenotype(MakeExtreme(I, Kind), 0).Body;
+				const FEvoSkinPlan Own(Body), Other(Ordinary);
+				TestTrue(FString::Printf(TEXT("Corps n° %d (%s) : son plan lui va"), I, *Kind), Own.Suits(Body));
+				Alike += Other.Suits(Body) && Other.Places != Own.Places;
+			}
+			TestEqual(TEXT("Corps à qui irait le plan d'un quadrupède, sans avoir ses pattes"), Alike, 0);
+			// An ordinary quadruped: its shoulders and its hips, where its genes say.
+			const FEvoSkinPlan Plan(Ordinary);
+			if (!TestEqual(TEXT("Un quadrupède a deux paires"), Plan.Places.Num(), 2)) { return; }
+			TestTrue(TEXT("Il est debout comme les troncs fermés d'avance (DA_BlenderModels), les épaules devant"), Plan.Places[0] == 6 && Plan.Places[1] == 1);
+			for (int32 Pair = 0; Pair < 2; ++Pair)
+			{
+				TestNearlyEqual(FString::Printf(TEXT("Paire %d : où elle quitte le tronc"), Pair + 1), Plan.Share[EvoMannequin::BonesPerPlace * Plan.Places[Pair] + 1], 0.5f + (Ordinary.bLegPlaces ? Ordinary.LegPlace[Pair] : Pair ? -0.34f : 0.34f), 0.01f);
+			}
+		});
 	});
 
 	Describe(TEXT("Les noms des formes"), [this]()

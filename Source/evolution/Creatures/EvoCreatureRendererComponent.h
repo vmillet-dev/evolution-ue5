@@ -11,6 +11,7 @@
 #include "Creatures/EvoCreaturePose.h"
 #include "Creatures/EvoCreatureSigns.h"
 #include "Creatures/EvoCreatureStill.h"
+#include "Creatures/EvoSkinCrowd.h"
 #include "Simulation/EvoCreatureTypes.h"
 #include "EvoCreatureRendererComponent.generated.h"
 
@@ -111,6 +112,7 @@ public:
 	float GetLastAppendMs() const { return Last.AppendMs; }
 	float GetLastBuildMs() const { return Last.BuildMs; }
 	float GetLastFlushMs() const { return Last.FlushMs; }
+	const FEvoSkinCrowd& GetSkins() const { return Skins; }
 
 private:
 	/** One living animal of the frame; its pose is at the same index of Poses. */
@@ -121,6 +123,8 @@ private:
 		FEvoCreatureMemory* Memory = nullptr;
 		FEvoPoseNeeds Needs;
 		bool bDraw = false;
+		/** Its whole skin, when it has one (evo.WholeSkin). */
+		FEvoSkinWearer* Skin = nullptr;
 	};
 
 	/** One that has just died, for as long as it fades. */
@@ -175,6 +179,8 @@ private:
 	/** What must stay on the game thread: contacts kept, behaviour particles, close-up actors. */
 	void FinishItem(int32 Index);
 	void DrawItem(int32 Index, FEvoDrawChunk& Out) const;
+	/** Game thread, once it is known that the animal is drawn: finds its whole skin (evo.WholeSkin). */
+	void DressItem(FDrawItem& Item);
 	void DrawGhost(FGhost& Ghost, FEvoDrawChunk& Out) const;
 
 	/** One entry per simulation archetype. */
@@ -193,6 +199,9 @@ private:
 
 	UPROPERTY(Transient)
 	FEvoCreatureSigns Signs;
+
+	UPROPERTY(Transient)
+	FEvoSkinCrowd Skins;
 
 	/** Of the frame, kept from one to the next for their memory. */
 	FEvoPoseFrame Frame;

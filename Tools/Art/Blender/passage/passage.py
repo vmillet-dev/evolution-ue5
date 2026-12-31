@@ -2,7 +2,7 @@
 
     blender --background --factory-startup FILE.blend --python passage.py -- request.json
 
-It reads the file and never writes it. request.json: `kind` (pieces, trees, guide, or decor for all the rest), `guide` (gabarit.blend) and `levels` for the pieces,
+It reads the file and never writes it. request.json: `kind` (pieces, trees, guide, or decor for all the rest), `guide` (gabarit.blend) and `closed` for the pieces,
 `material`, `detail` and `largest` (pictures of the decor), `prefix`, `settings` (a mark of those that only Unreal reads) and `out`, the folder where it leaves one
 file a model or a picture, and what it says: report.json, with what was made, what was refused and why.
 """
@@ -21,6 +21,7 @@ addon_utils.enable("io_scene_fbx")
 addon_utils.enable("io_scene_gltf2")
 import bpy
 
+import animal
 import evo_decor
 import evo_fbx
 import evo_guide
@@ -33,8 +34,19 @@ def md5(path):
         return hashlib.md5(f.read()).hexdigest()
 
 
+def closing(request, report):
+    """The cap that closes the empty places of a trunk beforehand. Its file is another one: the trunks are made again when it changes."""
+    folder = os.path.dirname(request["guide"])
+    cap = animal.read([animal.CAP], folder, evo_guide.Guide(request["guide"]))[animal.CAP]
+    if cap.wrong:
+        raise ValueError(f"le bouchon {animal.CAP}, qui ferme d'avance leurs places vides, est refusé : {cap.wrong[0]}")
+    path = os.path.normpath(os.path.join(folder, animal.FILES["Cap"] + ".blend"))
+    report["files"].append(dict(file=path, md5=md5(path)))
+    return cap
+
+
 def models(request, report):
-    """name, levels of detail and bones of every piece of animal or tree of the open file."""
+    """name, what Unreal draws and bones of every piece of animal or tree of the open file."""
     kind = request["kind"]
     if kind == "guide":
         yield evo_piece.mannequin()
@@ -42,16 +54,21 @@ def models(request, report):
     where = bpy.data.collections.get({"pieces": evo_piece.PIECES, "trees": evo_tree.TREES}[kind])
     if not where:
         raise ValueError(f"le fichier n'a pas de collection « {evo_piece.PIECES if kind == 'pieces' else evo_tree.TREES} »")
-    guide = evo_guide.Guide(request["guide"]) if kind == "pieces" else None
+    guide, cap, ordinary = evo_guide.Guide(request["guide"]) if kind == "pieces" else None, None, None
     # What hangs from a tree is its leaves.
     for o in sorted((o for o in where.all_objects if o.type == "MESH" and (guide or not o.parent)), key=lambda o: o.name):
         made = evo_piece.Piece(o, guide) if guide else evo_tree.Tree(o)
         if made.wrong:
             report["refused"].append(dict(name=o.name, reasons=made.wrong))
+        elif guide:
+            ordinary = ordinary or animal.ordinary()
+            if made.family == "Trunk" and request["closed"]:
+                cap = cap or closing(request, report)
+            yield from made.models(ordinary, request["closed"], cap)
         else:
-            if not guide and any(n.type == "TEX_IMAGE" for m in made.worn for n in evo_decor.upstream(evo_decor.end(m))):
+            if any(n.type == "TEX_IMAGE" for m in made.worn for n in evo_decor.upstream(evo_decor.end(m))):
                 report["remarks"].append(f"{o.name} : ce dossier donne aux arbres les couleurs du jeu, pas leurs images. Pour les garder, ranger l'arbre dans « decors » (guide, « Un arbre »)")
-            yield from made.models(request["levels"]) if guide else [(made.name, [made.model()], None)]
+            yield made.name, [made.model()], None
 
 
 def settle():
@@ -68,13 +85,13 @@ def settle():
 
 
 def built(request, report):
-    """Pieces of animals, whose levels of detail are made here, and trees."""
+    """Pieces of animals and trees."""
     material = bpy.data.materials.get(request["material"]) or bpy.data.materials.new(request["material"])
     for name, levels, bones in models(request, report):
         name = request["prefix"] + name.replace(".", "_")
         path = os.path.join(request["out"], name + ".fbx")
         evo_fbx.write(path, name, levels, bones, material, request["settings"])
-        yield name, path, [dict(triangles=len(x["t"]), vertices=len(x["v"]), locks=x.get("locks", 0)) for x in levels], dict(reach=evo_piece.reach(levels[0]) if bones else 0)
+        yield name, path, [dict(triangles=len(x["t"]), vertices=len(x["v"]), locks=x.get("locks", 0)) for x in levels], {}
 
 
 def decor(request, report):

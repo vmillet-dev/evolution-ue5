@@ -18,6 +18,7 @@
 #include "InterchangeManager.h"
 #include "InterchangePipelineBase.h"
 #include "InterchangeSourceData.h"
+#include "LODUtilities.h"
 #include "MaterialDomain.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceConstant.h"
@@ -49,8 +50,6 @@ namespace EvoBlenderModelsPrivate
 	{
 		FString Name, File, Md5;
 		TArray<int32> Triangles;
-		/** How far from the skin its locks reach, in centimetres: they are folded in the asset, which does not know. */
-		double Reach = 0.;
 		/** Names of the materials that a model of the decor wears. */
 		TArray<FString> Materials;
 	};
@@ -100,18 +99,6 @@ namespace EvoBlenderModelsPrivate
 	static FString Full(const FString& Path) { return FPaths::ConvertRelativePathToFull(FPaths::IsRelative(Path) ? FPaths::ProjectDir() / Path : Path); }
 	static FString ScriptFolder() { return Full(TEXT("Tools/Art/Blender/passage")); }
 
-	static TSharedRef<FJsonObject> Level(const FEvoPieceLevel& L)
-	{
-		const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
-		Out->SetNumberField(TEXT("skin"), L.Skin);
-		Out->SetNumberField(TEXT("locks"), L.Locks);
-		Out->SetNumberField(TEXT("wide"), L.LockWidth);
-		Out->SetNumberField(TEXT("long"), L.LockLength);
-		Out->SetBoolField(TEXT("outline"), L.bOutlineOnly);
-		Out->SetBoolField(TEXT("simple"), L.bSimpleLocks);
-		return Out;
-	}
-
 	/** What passage.py reads. */
 	static FString MakeRequest(const UEvoBlenderModels& Settings, const FJob& Job)
 	{
@@ -122,9 +109,9 @@ namespace EvoBlenderModelsPrivate
 		if (bPieces)
 		{
 			Root->SetStringField(TEXT("guide"), FPaths::GetPath(Job.File) / Guide);
-			TArray<TSharedPtr<FJsonValue>> Levels;
-			for (const FEvoPieceLevel& One : Settings.PieceLevels) { Levels.Add(MakeShared<FJsonValueObject>(Level(One))); }
-			Root->SetArrayField(TEXT("levels"), Levels);
+			TArray<TSharedPtr<FJsonValue>> Closed;
+			for (const FString& Places : Settings.ClosedTrunks) { Closed.Add(MakeShared<FJsonValueString>(Places)); }
+			Root->SetArrayField(TEXT("closed"), Closed);
 		}
 		if (bDecor)
 		{
@@ -194,7 +181,6 @@ namespace EvoBlenderModelsPrivate
 			Model.Name = Entry->GetStringField(TEXT("name"));
 			Model.File = Entry->GetStringField(TEXT("file"));
 			Model.Md5 = Entry->GetStringField(TEXT("md5"));
-			Entry->TryGetNumberField(TEXT("reach"), Model.Reach);
 			Entry->TryGetStringArrayField(TEXT("materials"), Model.Materials);
 			for (const TSharedPtr<FJsonValue>& L : Entry->GetArrayField(TEXT("levels"))) { Model.Triangles.Add(static_cast<int32>(L->AsObject()->GetNumberField(TEXT("triangles")))); }
 		}
@@ -384,6 +370,27 @@ namespace EvoBlenderModelsPrivate
 		return Save({ Instance->GetPackage() }, Look.Name, OutError);
 	}
 
+	/** Nanite thins out a piece of animal: the importer only knows how to ask it for models without bones. */
+	static void Settle(USkeletalMesh& Piece)
+	{
+		// One that was made before still has its old levels of detail.
+		TArray<int32> Old;
+		for (int32 Level = 1; Level < Piece.GetLODNum(); ++Level) { Old.Add(Level); }
+		if (!Old.IsEmpty())
+		{
+			FSkeletalMeshUpdateContext Context;
+			Context.SkeletalMesh = &Piece;
+			FLODUtilities::RemoveLODs(Context, Old);
+		}
+		Piece.NaniteSettings.bEnabled = true;
+		// Its locks keep covering as much of the skin when some of them go. Another choice made in the asset stays.
+		ENaniteShapePreservation& Kept = Piece.NaniteSettings.ShapePreservation;
+		if (Kept == ENaniteShapePreservation::None) { Kept = ENaniteShapePreservation::PreserveArea; }
+		Piece.SetPositiveBoundsExtension(FVector::ZeroVector);
+		Piece.SetNegativeBoundsExtension(FVector::ZeroVector);
+		Piece.PostEditChange();
+	}
+
 	/** Brings one model in with the importer of Unreal, over the one that is there, and saves it. */
 	static bool Import(const FJob& Job, const FModel& Model, UMaterialInterface& Material, FString& OutError)
 	{
@@ -393,13 +400,6 @@ namespace EvoBlenderModelsPrivate
 		if (!Mesh)
 		{
 			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé ce modèle"), *Model.Name);
-			return false;
-		}
-		USkeletalMesh* Skinned = Cast<USkeletalMesh>(Mesh);
-		// Only the pieces of animals bring their levels of detail.
-		if (Skinned && Skinned->GetLODNum() != Model.Triangles.Num())
-		{
-			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé ses %d niveaux de détail (%d reçus)"), *Model.Name, Model.Triangles.Num(), Skinned->GetLODNum());
 			return false;
 		}
 		TArray<UPackage*> Packages = { Mesh->GetPackage() };
@@ -427,13 +427,12 @@ namespace EvoBlenderModelsPrivate
 			}
 			Still->PostEditChange();
 		}
-		if (Skinned)
+		if (USkeletalMesh* Skinned = Cast<USkeletalMesh>(Mesh))
 		{
 			TArray<FSkeletalMaterial> Slots = Skinned->GetMaterials();
 			Dress(Slots);
 			Skinned->SetMaterials(Slots);
-			Skinned->SetPositiveBoundsExtension(FVector(Model.Reach));
-			Skinned->SetNegativeBoundsExtension(FVector(Model.Reach));
+			Settle(*Skinned);
 			// The skeleton shared by all the pieces only changes when one of them brings a new bone.
 			UPackage* Skeleton = Skinned->GetSkeleton() ? Skinned->GetSkeleton()->GetPackage() : nullptr;
 			if (Skeleton && Skeleton->IsDirty() && CountBones(Skinned) != BonesBefore) { Packages.Add(Skeleton); }
@@ -456,12 +455,6 @@ UEvoBlenderModels::UEvoBlenderModels()
 	Add(EEvoModelKind::Pieces, TEXT("Tools/Art/Blender/animaux"), TEXT("/Game/Meshes/Animals"), TEXT("/Game/Art/IP_AnimalPiece.IP_AnimalPiece"), TEXT("/Game/Materials/M_CreatureHide.M_CreatureHide"));
 	Add(EEvoModelKind::Trees, TEXT("Tools/Art/Blender/arbres"), TEXT("/Game/Meshes/Trees"), TEXT("/Game/Art/IP_Tree.IP_Tree"), TEXT("/Game/Foliage/M_Foliage.M_Foliage"));
 	Add(EEvoModelKind::Decor, TEXT("Tools/Art/Blender/decors"), TEXT("/Game/Meshes/Decor"), TEXT("/Game/Art/IP_Decor.IP_Decor"), TEXT("/Game/Materials/M_Decor.M_Decor"));
-
-	// The piece itself; fewer locks; those of the outline alone; none.
-	PieceLevels.SetNum(4);
-	PieceLevels[1] = { .Skin = 0.45f, .Locks = 0.45f, .LockWidth = 1.45f, .LockLength = 1.15f };
-	PieceLevels[2] = { .Skin = 0.2f, .Locks = 0.5f, .LockWidth = 1.9f, .LockLength = 1.3f, .bOutlineOnly = true, .bSimpleLocks = true };
-	PieceLevels[3] = { .Skin = 0.08f, .Locks = 0.f };
 }
 
 FString UEvoBlenderModels::WorkFolder()

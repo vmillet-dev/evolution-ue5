@@ -85,8 +85,10 @@ namespace EvoSkeletonPrivate
 
 	/** Beads every Spacing along a smooth curve through the points (Catmull-Rom), radius, section and shade interpolated
 	 *  the same way: one continuous tube without kinks where the neck or the tail leave the trunk. */
-	static void Sweep(FEvoSkeletonPose& Out, const TArray<FSpinePoint, TInlineAllocator<48>>& Points, float Spacing, float Overlap)
+	static void Sweep(FEvoPoseContext& C, float Spacing, float Overlap)
 	{
+		FEvoSkeletonPose& Out = C.Out;
+		const TArray<FSpinePoint, TInlineAllocator<48>>& Points = C.Spine;
 		const int32 Num = Points.Num();
 		if (Num < 2) { return; }
 		TArray<float, TInlineAllocator<48>> Lengths;
@@ -96,6 +98,13 @@ namespace EvoSkeletonPrivate
 			Lengths.Add(Lengths.Last() + FVector::Dist(Points[I - 1].Position, Points[I].Position));
 		}
 		const float Total = Lengths.Last();
+		auto ShareAt = [&Lengths, Num, Total](float Point)
+		{
+			const int32 Before = FMath::Clamp(FMath::FloorToInt(Point), 0, Num - 2);
+			return FMath::Lerp(Lengths[Before], Lengths[Before + 1], FMath::Clamp(Point - Before, 0.f, 1.f)) / FMath::Max(Total, 1e-4f);
+		};
+		Out.TrunkFrom = ShareAt(C.TrunkFirst);
+		Out.TrunkTo = ShareAt(C.TrunkLast);
 		const int32 Count = FMath::Clamp(FMath::CeilToInt(Total / FMath::Max(Spacing, 1e-3f)), 1, 120);
 		const float Step = Total / Count;
 		int32 Segment = 0;
@@ -222,7 +231,7 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	}
 	MoveFreeLimbs(C);
 	Out.SpineFirst = Out.Beads.Num();
-	Sweep(Out, C.Spine, (In.bDetail ? Look.BeadSpacing : Look.FarBeadSpacing) * C.G, In.bDetail ? 2.f : 1.25f);
+	Sweep(C, (In.SpineStep > 0.f ? In.SpineStep : In.bDetail ? Look.BeadSpacing : Look.FarBeadSpacing) * C.G, In.bDetail ? 2.f : 1.25f);
 	Out.SpineNum = Out.Beads.Num() - Out.SpineFirst;
 
 	// Head at the tip of the neck.

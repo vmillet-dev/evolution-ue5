@@ -72,6 +72,8 @@ namespace EvoSkeletonLayers
 
 		// --- Placed by the posture ---
 		TArray<FSpinePoint, TInlineAllocator<48>> Spine;
+		/** Points of the spine where the trunk begins and ends (between two of them on a body that crawls). */
+		float TrunkFirst = 0.f, TrunkLast = 0.f;
 		TArray<FStubRoot, TInlineAllocator<FEvoBodyPlan::MaxStubs>> Stubs;
 		FVector Center = FVector::ZeroVector, Axis = FVector::ForwardVector, TrunkUp = FVector::UpVector, TrunkSide = FVector::RightVector;
 		FVector Hips = FVector::ZeroVector;

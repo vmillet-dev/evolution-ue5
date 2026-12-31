@@ -7,14 +7,18 @@
 #include "Creatures/EvoCreatureAssembly.h"
 #include "Creatures/EvoCreatureLook.h"
 #include "Creatures/EvoCreatureRendererComponent.h"
+#include "Creatures/EvoSkinCrowd.h"
+#include "Debug/EvoPodium.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/Crc.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationConfig.h"
 #include "Simulation/EvoSimulationLab.h"
 #include "Simulation/EvoSimulationSubsystem.h"
 #include "Simulation/EvoSpeciesArchetype.h"
@@ -143,6 +147,76 @@ void FEvoDrawingSpec::Define()
 		TestEqual(TEXT("Corps dessinés tant que le mort s'efface"), Animals().GetDrawnCreatures(), Drawn);
 		Game->Frames(8, 0.1f);
 		TestEqual(TEXT("Corps dessinés ensuite"), Animals().GetDrawnCreatures(), Drawn - 1);
+	});
+
+	It(TEXT("Une peau entière naît avec l'image de son animal et s'en va avec elle : un mort n'en laisse aucune debout"), [this]()
+	{
+		const int32 Cell = Game->GetCrowdedCell();
+		if (!ShowPlanet(Cell, 2.f))
+		{
+			return;
+		}
+		// One of them holds its young, which is drawn after all the others.
+		TArray<int32> Here;
+		for (const FEvoCreature& Each : Sim().GetCreatures())
+		{
+			if (Each.bAlive && Each.Cell == Cell && Each.Archetype == 0)
+			{
+				Here.Add(Each.Id);
+			}
+		}
+		if (!TestGreaterThan(TEXT("Animaux sous la caméra"), Here.Num(), 2))
+		{
+			return;
+		}
+		FEvoSimulationLab Lab(Sim());
+		const TArray<EvoPodium::FBody> Bodies = EvoPodium::MakeBodies(*Sim().GetGenomeConfig());
+		Lab.SetGenome(Here[0], Bodies.FindByPredicate([](const EvoPodium::FBody& Each) { return Each.Name == TEXT("Bipède à mains"); })->Genome);
+		for (const int32 Id : { Here[0], Here[1] })
+		{
+			Lab.Place(Id, Cell, static_cast<uint8>(EEvoHabitatLayer::Ground));
+		}
+		Lab.MakeYoung(Here[1], Here[0], 0.05f);
+		Lab.TakeYoung(Here[0], Here[1]);
+		Lab.StepCreatures(Sim().GetConfig()->ApproachSteps + FMath::Max(1, Sim().GetConfig()->GraspSteps));
+		const FEvoCreature* Young = Sim().FindCreature(Here[1]);
+		TestTrue(TEXT("L'un d'eux porte son petit"), Young && Young->CarrierId == Here[0]);
+		Game->Frame();
+		auto CountSkins = [this]()
+		{
+			TSet<const FEvoSkinWearer*> Out;
+			for (const FEvoSkinPiece& Piece : Animals().GetSkins().GetPieces())
+			{
+				for (const FEvoSkinPiece::FRow& Row : Piece.Rows)
+				{
+					Out.Add(Row.Wearer);
+				}
+				TestEqual(Piece.Mesh->GetName() + TEXT(", animaux qui la portent"), Piece.Mesh->GetInstanceCount(), Piece.Rows.Num());
+			}
+			return Out.Num();
+		};
+		IConsoleVariable& Whole = *IConsoleManager::Get().FindConsoleVariable(TEXT("evo.WholeSkin"));
+		const int32 Drawn = Animals().GetDrawnCreatures();
+		TestEqual(TEXT("Peaux, éteintes par défaut"), CountSkins(), 0);
+		Whole.Set(1, ECVF_SetByCode);
+		Game->Frame();
+		if (Animals().GetSkins().IsReady())
+		{
+			TestEqual(TEXT("Peaux, une par animal dessiné"), CountSkins(), Drawn);
+			Lab.Kill(Here[2]);
+			Game->Frame();
+			TestEqual(TEXT("Peaux, dès l'image où l'un d'eux meurt"), CountSkins(), Drawn - 1);
+			Camera->JumpTo(-Planet->GetCellNormal(Cell), 2.f);
+			Game->Frames(3);
+			TestEqual(TEXT("Peaux, de l'autre côté de la planète"), CountSkins(), Animals().GetDrawnCreatures());
+		}
+		else
+		{
+			AddInfo(TEXT("Sans pièces d'animaux, rien à regarder : lancer .\\Tools\\Models.ps1 une fois."));
+		}
+		Whole.Set(0, ECVF_SetByCode);
+		Game->Frame();
+		TestEqual(TEXT("Peaux, une fois éteintes"), CountSkins(), 0);
 	});
 
 	It(TEXT("Un animal se tourne peu à peu vers l'endroit où il va"), [this]()

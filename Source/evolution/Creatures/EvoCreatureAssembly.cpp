@@ -145,11 +145,26 @@ namespace EvoAssemblyPrivate
 		}
 	}
 
-	/** The body plan assembled and posed; its trunk, head and tail are the frames parts ride on. */
-	void AppendSkeleton(const FEvoCreatureLook& Look, const FEvoCreaturePose& Pose, const FCoat& Coat, const FEvoSkeletonInput& In, const FTransform& BodyToPlanet, FEvoDrawChunk& Out, FBoneFrames& OutBones)
+	/** Poses the body plan. SpineStep: see FEvoSkeletonInput. */
+	void PoseSkeleton(const FEvoCreatureLook& Look, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FEvoCreaturePose& Pose, const FEvoCreaturePlacement& Placement, const FMotion& Motion, float Girth,
+		const FTransform& BodyToPlanet, float SpineStep, FEvoDrawChunk& Out)
 	{
-		const FQuat Rotation = BodyToPlanet.GetRotation();
-		const FVector Origin = BodyToPlanet.GetLocation();
+		FEvoSkeletonInput In = MakeInput(Look, Genome, Body, Pose, Motion, Girth);
+		In.SpineStep = SpineStep;
+		const AEvoPlanet* Planet = Placement.Planet;
+		if (Pose.bDetail && (Pose.bOnGround || Pose.Support.IsSet()) && Planet && Planet->GetGrid()->IsValidCell(Pose.Cell))
+		{
+			++Out.Detailed;
+			SetOnGround(In, Pose, BodyToPlanet, Motion.LegLength + Motion.Scale, *Planet);
+		}
+		if (Pose.bDetail)
+		{
+			// Feet planted where they touched the relief, in the frame of the planet; trunk and tail riding over it.
+			In.Anchors = Pose.Anchors;
+			In.BodyToWorld = BodyToPlanet;
+			In.TurnPerCycle = Pose.TurnPerCycle;
+			In.DeltaTime = Pose.DeltaTime;
+		}
 		// Its lists keep their memory from one animal to the next; the rest starts afresh.
 		FEvoSkeletonPose& Skeleton = Out.Skeleton;
 		Skeleton.Trunk = Skeleton.Head = Skeleton.Tail = FEvoSkeletonFrame();
@@ -157,7 +172,19 @@ namespace EvoAssemblyPrivate
 		const uint64 BuildStart = FPlatformTime::Cycles64();
 		EvoSkeleton::Build(Look.Set->Skeleton, In, Skeleton);
 		Out.BuildCycles += FPlatformTime::Cycles64() - BuildStart;
+		if (Skeleton.bHeld)
+		{
+			Out.bLastHeld = true;
+			Out.LastHeld = BodyToPlanet.TransformPosition(Skeleton.HeldPoint);
+		}
+	}
 
+	/** The posed body plan assembled; its trunk, head and tail are the frames parts ride on. */
+	void AppendSkeleton(const FEvoCreatureLook& Look, const FEvoCreaturePose& Pose, const FCoat& Coat, const FTransform& BodyToPlanet, FEvoDrawChunk& Out, FBoneFrames& OutBones)
+	{
+		const FQuat Rotation = BodyToPlanet.GetRotation();
+		const FVector Origin = BodyToPlanet.GetLocation();
+		const FEvoSkeletonPose& Skeleton = Out.Skeleton;
 		const float InvExtent = 1.f / FMath::Max(Look.Set->Skeleton.MeshExtent, KINDA_SMALL_NUMBER);
 		for (const FEvoSkeletonBead& Bead : Skeleton.Beads)
 		{
@@ -169,12 +196,6 @@ namespace EvoAssemblyPrivate
 			Buffer.Data.Append({ Color.R, Color.G, Color.B, Pose.Fade, Bead.Tube, Bead.Slope });
 		}
 		Out.Beads += Skeleton.Beads.Num();
-		if (Skeleton.bHeld)
-		{
-			Out.bLastHeld = true;
-			Out.LastHeld = Origin + Rotation.RotateVector(Skeleton.HeldPoint);
-		}
-
 		auto SetBone = [&](EEvoLookBone Bone, const FEvoSkeletonFrame& From)
 		{
 			FEvoPartFrame& To = OutBones[static_cast<int32>(Bone)];
@@ -363,6 +384,19 @@ namespace EvoAssemblyPrivate
 	}
 }
 
+void EvoAssembly::Pose(const FEvoCreatureLook& Look, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FEvoCreaturePose& Pose, const FEvoCreaturePlacement& Placement, FEvoDrawChunk& Out,
+	FTransform& OutBodyToPlanet, float& OutGirth)
+{
+	using namespace EvoAssemblyPrivate;
+	const FMotion Motion(Look, Genome, Body, Pose, Placement.Spacing);
+	++Out.Drawn;
+	Out.bLastHeld = false;
+	OutBodyToPlanet = FTransform(FRotationMatrix::MakeFromXZ(Pose.Forward, Pose.Up).ToQuat(), Pose.Ground);
+	OutGirth = Look.Set->Skeleton.GirthScale * Motion.Scale;
+	// Near or far, the curve of its spine is the same one: it does not change shape as the camera comes closer.
+	PoseSkeleton(Look, Genome, Body, Pose, Placement, Motion, FCoat(Look, Genome, Pose).Girth, OutBodyToPlanet, 0.15f, Out);
+}
+
 void EvoAssembly::Append(const FEvoCreatureLook& Look, const FEvoGenome& Genome, const FEvoBodyPlan& Body, const FEvoCreaturePose& Pose, const FEvoCreaturePlacement& Placement, FEvoDrawChunk& Out)
 {
 	using namespace EvoAssemblyPrivate;
@@ -381,22 +415,8 @@ void EvoAssembly::Append(const FEvoCreatureLook& Look, const FEvoGenome& Genome,
 	if (Look.bSkeleton)
 	{
 		const FTransform BodyToPlanet(Root.Rotation, Pose.Ground);
-		FEvoSkeletonInput In = MakeInput(Look, Genome, Body, Pose, Motion, Coat.Girth);
-		const AEvoPlanet* Planet = Placement.Planet;
-		if (Pose.bDetail && (Pose.bOnGround || Pose.Support.IsSet()) && Planet && Planet->GetGrid()->IsValidCell(Pose.Cell))
-		{
-			++Out.Detailed;
-			SetOnGround(In, Pose, BodyToPlanet, Motion.LegLength + Motion.Scale, *Planet);
-		}
-		if (Pose.bDetail)
-		{
-			// Feet planted where they touched the relief, in the frame of the planet; trunk and tail riding over it.
-			In.Anchors = Pose.Anchors;
-			In.BodyToWorld = BodyToPlanet;
-			In.TurnPerCycle = Pose.TurnPerCycle;
-			In.DeltaTime = Pose.DeltaTime;
-		}
-		AppendSkeleton(Look, Pose, Coat, In, BodyToPlanet, Out, Bones);
+		PoseSkeleton(Look, Genome, Body, Pose, Placement, Motion, Coat.Girth, BodyToPlanet, 0.f, Out);
+		AppendSkeleton(Look, Pose, Coat, BodyToPlanet, Out, Bones);
 	}
 	AppendParts(Look, Genome, Pose, Motion, Coat, Root, Bones, Out);
 }

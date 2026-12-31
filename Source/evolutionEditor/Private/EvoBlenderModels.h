@@ -14,42 +14,12 @@ class UMaterialInterface;
 UENUM()
 enum class EEvoModelKind : uint8
 {
-	/** Pieces of animals: skeletal meshes, all made around gabarit.blend. */
+	/** Pieces of animals: skeletal meshes, all made around gabarit.blend, that Nanite thins out from afar. */
 	Pieces,
 	/** Whole trees: static meshes with the material of the game, that Nanite thins out from afar. */
 	Trees,
 	/** Everything else, whatever its family: static meshes as they are in Blender, with their own materials and pictures. A new family needs nothing here. */
 	Decor
-};
-
-/** One level of detail of a piece of animal, made from the one that is modelled. The first one is the piece itself. */
-USTRUCT()
-struct FEvoPieceLevel
-{
-	GENERATED_BODY()
-
-	/** Share of the triangles of the skin. More are kept where the skin would leave the body. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "0.02", ClampMax = "1"))
-	float Skin = 1.f;
-
-	/** Share of the locks: the first ones of an order that covers the skin evenly. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "0", ClampMax = "1"))
-	float Locks = 1.f;
-
-	/** How much wider and longer they get, in place of those that are gone. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "1", ClampMax = "4"))
-	float LockWidth = 1.f;
-
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "1", ClampMax = "4"))
-	float LockLength = 1.f;
-
-	/** Only the locks that draw an animal from afar: neck, back and tail. The material is told to paint the others. */
-	UPROPERTY(EditAnywhere, Category = "Level")
-	bool bOutlineOnly = false;
-
-	/** Two triangles a lock. */
-	UPROPERTY(EditAnywhere, Category = "Level")
-	bool bSimpleLocks = false;
 };
 
 /** A folder of Blender files, and where its models go. */
@@ -90,7 +60,7 @@ struct FEvoModelReport
 		TArray<FString> Reasons;
 	};
 
-	/** Models written, with their triangles from near to far. */
+	/** Models written, with their triangles. */
 	TArray<FString> Changed;
 	/** Pictures and materials written for them. */
 	TArray<FString> Dressed;
@@ -118,15 +88,16 @@ class UEvoBlenderModels : public UDataAsset
 	GENERATED_BODY()
 
 public:
-	/** The folders of the project, and levels of detail to begin with: the measure of the animals will settle them (Docs/Art/UNIVERS.md, lot A1). */
+	/** The folders of the project. */
 	UEvoBlenderModels();
 
 	UPROPERTY(EditAnywhere, Category = "Models", meta = (TitleProperty = "Files"))
 	TArray<FEvoModelSource> Sources;
 
-	/** Levels of detail of every piece of animal, nearest first. An animal changes level as a whole: the collars of a level only fit each other. */
-	UPROPERTY(EditAnywhere, Category = "Levels of detail")
-	TArray<FEvoPieceLevel> PieceLevels;
+	/** Trunks also made with their empty places for a limb closed beforehand: an animal that wears one has no cap to draw. Each entry gives the places in use, from 0 at the
+	 *  rear to 7: "16" is an ordinary quadruped. An animal that stands in a way that is not here wears the open trunk and its caps. */
+	UPROPERTY(EditAnywhere, Category = "Pieces of animals")
+	TArray<FString> ClosedTrunks = { TEXT("16") };
 
 	/** Pixels a metre of the pictures that Blender paints for the decor. Those that somebody put in a material keep their own size. */
 	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "16", ClampMax = "4096"))

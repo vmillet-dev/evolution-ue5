@@ -33,7 +33,7 @@ qu’un test y a touché.
 | `Evolution.Rapide` | Calculs, mots, données du jeu, chartes, dépendances au moteur | secondes |
 | `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
 | `Evolution.Environnement` | Champs, chaleur, effets du milieu, vent senti par les plantes | secondes |
-| `Evolution.Creatures` | Gestes, poses, démarches, passages d’une chose à l’autre et d’un milieu à l’autre sans à-coup | secondes |
+| `Evolution.Creatures` | Gestes, poses, démarches, passages d’une chose à l’autre et d’un milieu à l’autre sans à-coup ; os de la [peau entière](Art/UNIVERS.md#les-os) | secondes |
 | `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
 | `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
 | `Evolution.Gameplay` | Outils, prodiges, objectifs, recherche, annonces, défis, fins de partie | 35 s |
@@ -51,6 +51,7 @@ qu’un test y a touché.
 | Un écran | `Interface` |
 | Un Widget Blueprint, ses rangées, sa classe | `Interface.Gabarits` (secondes), puis `Interface.MiseEnPage` |
 | Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps`, `Interface.Animaux` |
+| La peau entière (`EvoSkinPose`, `EvoSkinCrowd`) | `Creatures.Poses`, `Rapide.Dessin` et `Modeles`, puis `Performances.Animaux` |
 | La commande des modèles, le gabarit, `M_CreatureHide`, `M_Decor` | `Modeles` |
 | Une plante, sa matière, le vent des feuilles | `Environnement.VentDesPlantes` et `Interface.Monde`, puis `Performances.Arbres` |
 
@@ -172,8 +173,8 @@ chiffres dans le résultat du test et dans `Saved/Automation/Telemetry`.
 
 `Evolution.Performances` chronomètre le pas de simulation, une naissance, l’ouverture d’une planète et des pages. Un test n’y échoue que pour
 un dépassement franc : un pas deux fois plus cher, une image sous 144 par seconde. Pour un vrai verdict, comparer deux versions sur la même
-machine en suivant [le guide des performances](PERFORMANCES.md#mesurer). `Arbres` et `Mouvement` comparent des rendus dans une même partie : ils n’ont
-pas de seuil et ne servent qu’à choisir.
+machine en suivant [le guide des performances](PERFORMANCES.md#mesurer). `Arbres`, `Animaux` et `Mouvement` comparent des rendus dans une même partie : ils
+n’ont pas de seuil et ne servent qu’à choisir.
 
 Les chiffres partent dans `Saved/Automation/Telemetry/<nom>.csv`. Le moteur y écrit de l’ASCII séparé par des virgules : ni accent ni
 virgule dans les noms des mesures.
@@ -193,7 +194,7 @@ $espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-e
 `Saved/Automation/Rapport/index.html` se lit dans un navigateur. Avec `-nullrhi`, les tests à l’écran sont laissés de côté. Pour les jouer,
 remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et ils ne voient ni votre souris ni votre clavier. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
 
-`Evolution.Performances.Images`, `Arbres` et `Mouvement` mesurent le jeu, pas l’éditeur, et y jouent une vraie partie. Sans `-UserDir`, ou si le
+`Evolution.Performances.Images`, `Arbres`, `Animaux` et `Mouvement` mesurent le jeu, pas l’éditeur, et y jouent une vraie partie. Sans `-UserDir`, ou si le
 dossier contient déjà une partie, le test échoue avant de jouer. Garder la fenêtre : `-RenderOffscreen` ajoute des à-coups de 20 à 100 ms, sans changer la moyenne.
 
 ```powershell

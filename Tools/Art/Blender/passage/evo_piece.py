@@ -3,21 +3,25 @@
 A piece is a mesh of the collection "Pièces": its skin, its locks and what is planted in it, told apart by their materials (MATTERS). Its name starts with its
 family, which says at which collars it must end (evo_guide.py). It is modelled in its place on the still body; where it lies in the file does not matter.
 
-`Piece` reads and checks: a piece that would open the skin of an animal is refused, in words that say where. `models` makes what Unreal draws:
-- the locks folded on their roots. All the vertices of a lock stand on its root, with the bones and the frame of the skin there. Their true place is an offset in this
-  frame, in texture coordinates; the material adds it. A body that stretches a piece four times never stretches its locks;
-- the levels of detail: a lighter skin, that keeps the ring of its collars given for this level; fewer locks, and wider;
-- the other versions of a trunk, for the short bodies that squeeze it, and the right side of what goes on both.
+`Piece` reads and checks: a piece that would open the skin of an animal is refused, in words that say where. `models` makes what Unreal draws, one model each, that
+Nanite thins out from afar:
+- its locks whole, where they are, held by the bones of the skin under their root. The still body is not an animal: the bones of an ordinary one squeeze its trunk
+  two to three times shorter, and make its tail half as thick. Every lock is drawn the other way round beforehand, and those bones give it back its shape;
+- a margin under the neighbour at each collar. Nanite thins out each piece on its own: without it, a line would open between two of them;
+- the other versions of a trunk, with fewer locks, for the short bodies that squeeze it; the same with its empty places closed beforehand, so that an ordinary animal
+  has nothing more to draw there; and the right side of what goes on both.
 
 What a vertex holds: see `put`. Section 4 of Docs/Art/UNIVERS.md; Docs/Art/PASSAGE.md.
 """
 
+import copy
 import unicodedata
 
 import bmesh
 import bpy
 import numpy as np
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 
 import evo_guide as G
 
@@ -25,7 +29,10 @@ PIECES = "Pièces"  # the collection of a file that holds them
 SKIN, LOCK, HORN, EYE, VEIL, WET = range(6)
 MATTERS = dict(peau=SKIN, meche=LOCK, corne=HORN, oeil=EYE, voile=VEIL, truffe=WET)  # names of the materials, without accents nor plurals
 BOTH_SIDES = ("Limb", "End", "Cap")
-VERSIONS = {"Trunk": (("", 1), ("_Half", 2), ("_Quarter", 4)), "Cap": (("", 1), ("_Half", 2), ("_Quarter", 4))}  # one lock out of so many
+# Of a trunk, for bodies long and short: one lock out of so many, and how much of its length these bodies leave it (None: what an ordinary one does).
+VERSIONS = dict.fromkeys(("Trunk", "Cap"), (("", 1, 0.85), ("_Half", 2, 0.5), ("_Quarter", 4, None)))
+FLANK = "flanc"  # the collars of a trunk for a limb: « flanc 1 gauche », from the rear
+MARGIN, DEPTH = 0.06, 0.05  # how far a skin goes on under its neighbour, and how much lower it ends (share of that)
 INFLUENCES = 8
 CLOSE = 1e-4  # a vertex this near its place is at its place: a tenth of a millimetre
 
@@ -89,26 +96,6 @@ def spread(p):
         far[k] = -1
         k = int(far.argmax())
     return order
-
-
-def slim(skin, bones, share, held=(), drop=(), gap=0.12):
-    """A skin in fewer triangles that still follows its bones: vertices, triangles, normals, weights. The still body is straight: judged on its shape alone, its back
-    would become a few triangles from one end to the other, that no spine could bend. So it is made lighter while its bones shake it, each one its own way by a
-    third of its thickness, then laid straight again. It keeps more triangles than asked where it would leave the true skin by more than `gap`, in thicknesses of
-    the body there. bones: axes and sizes, in the order of the weights. held, drop: see `lighten`."""
-    axes, size = bones
-    turn = 2.4 * np.arange(len(axes))[:, None]
-    push = 0.33 * size[:, 1:2] * (np.cos(turn) * axes[:, 1] + np.sin(turn) * axes[:, 2])
-    shaken = Surface(skin.v + skin.w @ push, skin.t, skin.n, skin.w)
-    while True:
-        v, t = lighten(shaken.v, skin.t, share, held, drop)
-        middle = v[t].mean(1)
-        at, _, w, _ = shaken.near(middle)
-        if share >= 1 or (np.linalg.norm(middle - at, axis=1) <= gap * (w @ size[:, 1])).all():
-            break
-        share = min(1.0, share * 1.35)
-    v, n, w, _ = shaken.near(v, skin.v)
-    return v, t, n, w
 
 
 def lighten(v, t, share, held=(), drop=(), strict=True):
@@ -360,73 +347,80 @@ class Piece:
         at, normal, w, _ = self.skin.near(foot)
         way = tip - at
         long = np.maximum(np.linalg.norm(way, axis=1), 1e-9)
-        side = unit(np.cross(way, normal))
         off = v - at[who]
         along = np.clip((off * way[who]).sum(1) / long[who] ** 2, 0, 1)
-        across = (off * side[who]).sum(1)
-        across /= np.maximum(most(np.abs(across)), 1e-9)[who]
-        return dict(v=v, t=t, n=n, who=who, at=at, normal=normal, w=w, side=side, along=along, across=across, squeeze=np.ones(3))
+        across = np.abs((off * unit(np.cross(way, normal))[who]).sum(1))
+        across /= np.maximum(most(across), 1e-9)[who]
+        return dict(v=v, t=t, n=n, who=who, at=at, w=w, along=along, across=across)
 
     # -------------------------------------------------------------- what Unreal draws
-    def models(self, levels):
-        """Every model made from this piece: name, levels of detail, bones. levels: for each one, share of the triangles of the skin (skin) and of the locks (locks),
-        how much wider and longer they get (wide, long), only those of the outline (outline), in two triangles each (simple)."""
-        for suffix, one_in in VERSIONS.get(self.family, (("", 1),)):
-            order, made = None, []
-            if self.locks:
-                order = spread(self.locks["at"] / [one_in, 1, 1])
-                order = order[: int(np.ceil(len(order) / one_in))]
-            for k, level in enumerate(levels):
-                made.append(self.level(k, level, order))
-            yield self.name + suffix + ("_L" if self.both else ""), made, self.bones
-            if self.both:
-                yield self.name + suffix + "_R", [mirrored(x) for x in made], mirrored_bones(self.bones)
+    def models(self, ordinary, closed=(), cap=None):
+        """Every model made from this piece: name, what it holds, bones. ordinary: what the bones of an ordinary body do to a piece (animal.py). closed: places in use of the
+        trunks whose empty ones are to be closed with this cap, such as "16"."""
+        for places in (None, *(closed if cap and self.family == "Trunk" else ())):
+            piece = self.shut(cap, places) if places else self
+            for suffix, one_in, squeeze in VERSIONS.get(self.family, (("", 1, None),)):
+                kept = None
+                if piece.locks:
+                    kept = spread(piece.locks["at"] / [one_in, 1, 1])
+                    kept = kept[: int(np.ceil(len(kept) / one_in))]
+                name, made = self.name + suffix + (f"_At{places}" if places else ""), piece.model(kept, piece.stretch(ordinary[self.family], squeeze))
+                yield name + ("_L" if self.both else ""), [made], self.bones
+                if self.both:
+                    yield name + "_R", [mirrored(made)], mirrored_bones(self.bones)
 
-    def lighter_skin(self, k, share):
-        """The skin of a level, with the ring that its collars keep there, and the bones and normals of the full one."""
-        s = self.skin
-        if share >= 1 and not k:
-            return s.v, s.t, s.n, s.w
-        held = np.concatenate([row for _, row in self.collars])
-        drop = [np.concatenate([row[c.level == j] for c, row in self.collars]) for j in range(k)]
-        v, t, n, w = slim(s, (self.bones[2], self.sizes), share, held, drop, 0.12 * k)
-        for c, row in self.collars:
-            stay = row[c.level >= k]
-            mine = np.linalg.norm(v[:, None] - s.v[stay][None], axis=2) if len(v) * len(stay) < 4e6 else None
-            mine = mine.argmin(0) if mine is not None else np.array([np.linalg.norm(v - x, axis=1).argmin() for x in s.v[stay]])
-            v[mine], n[mine], w[mine] = s.v[stay], s.n[stay], s.w[stay]
-        return v, t, n, w
+    def stretch(self, ordinary, squeeze):
+        """What the bones of an ordinary body do to the shapes around them, one matrix a bone. squeeze: how much of its length it leaves a trunk, if not that of an ordinary one."""
+        out = []
+        for name, place, axes, size in zip(*self.bones, self.sizes):
+            along, *thick = ordinary(name, place, axes, size)
+            if squeeze and name.startswith("spine"):
+                along = squeeze
+            out.append(axes.T @ np.diag(np.maximum([along, *thick], 0.1)) @ axes)
+        return np.array(out)
 
-    def level(self, k, how, order):
-        parts, guide = [], self.guide
-        v, t, n, w = self.lighter_skin(k, how["skin"])
-        # Where the coat grows, and whether the locks that are gone are to be painted.
-        coat = np.zeros(len(v))
-        if self.locks:
-            gap = np.array([d for _, _, d in map(self.nearest_root().find, v.tolist())])
-            reach = 1.3 * np.median(np.array([self.nearest_root().find_n(x, 5)[-1][2] for x in self.locks["at"][:: max(1, len(self.locks["at"]) // 400)].tolist()]))
-            coat = np.clip(2 - gap / reach, 0, 1)
-        painted = float(how["locks"] < 1 and (how["outline"] or how["locks"] == 0))
-        parts.append(put(guide, SKIN, v, t, n, w, tone=coat, along=painted))
+    def model(self, kept, stretch):
+        """The skin, its margins, what is planted in it, and those of the locks that are kept."""
+        s, guide = self.skin, self.guide
+        parts = [put(guide, SKIN, s.v, s.t, s.n, s.w, tone=self.coat(s.v))]
+        for collar, row in self.collars:
+            v, t, n, w = self.margin(collar, row)
+            parts.append(put(guide, SKIN, v, t, n, w, tone=self.coat(v[: len(row)])[np.arange(len(v)) % len(row)]))
         for matter, v, t, n, w in self.planted:
-            if how["skin"] < 1:
-                full = Surface(v, t, n, w)
-                v, t = lighten(v, t, max(how["skin"], min(1, 60 * len(np.unique(loose(len(v), t))) / len(t))))
-                _, n, w, _ = full.near(v)
             parts.append(put(guide, matter, v, t, n, w, inside=self.gaze(v) if matter == EYE else None))
-        if self.locks and how["locks"] > 0:
-            parts.append(self.folded(self.chosen(how, order), how))
+        if self.locks:
+            parts.append(self.whole(kept, stretch))
         return join(parts)
 
-    def nearest_root(self):
-        if not hasattr(self, "roots"):
-            from mathutils.kdtree import KDTree
+    def coat(self, v):
+        """How much the locks cover some points of the skin: all of it among them, nothing a little farther than from one to the next."""
+        if not self.locks:
+            return np.zeros(len(v))
+        roots = self.locks["at"]
+        near = KDTree(len(roots))
+        for i, x in enumerate(roots.tolist()):
+            near.insert(x, i)
+        near.balance()
+        reach = 1.3 * np.median([near.find_n(x, 5)[-1][2] for x in roots[:: max(1, len(roots) // 400)].tolist()])
+        return np.clip(2 - np.array([near.find(x)[2] for x in v.tolist()]) / reach, 0, 1)
 
-            self.roots = KDTree(len(self.locks["at"]))
-            for i, x in enumerate(self.locks["at"].tolist()):
-                self.roots.insert(x, i)
-            self.roots.balance()
-        return self.roots
+    def margin(self, collar, row):
+        """A strip that goes on from a collar, under the skin of whatever piece comes there: vertices, triangles, normals, weights. Those of the collar come first."""
+        s, size = self.skin, len(row)
+        ring, normal = collar.v, collar.n
+        # Square to the collar, along the skin, and away from the piece.
+        out = unit(np.cross(np.roll(ring, -1, 0) - np.roll(ring, 1, 0), normal))
+        touch = np.setdiff1d(s.t[np.isin(s.t, row).any(1)], row)
+        near = s.v[touch][np.linalg.norm(s.v[touch][:, None] - ring[None], axis=2).argmin(0)]
+        out *= -np.sign(((near - ring) * out).sum())
+        far = min(MARGIN, 0.25 * np.linalg.norm(ring - ring.mean(0), axis=1).mean())
+        v, n, w = np.concatenate([ring, ring + (out - normal * DEPTH) * far]), np.tile(normal, (2, 1)), np.tile(s.w[row], (2, 1))
+        a = np.arange(size)
+        b = (a + 1) % size
+        t = np.concatenate([np.stack([a, b, b + size], 1), np.stack([a, b + size, a + size], 1)])
+        flip = (np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]) * n[t].sum(1)).sum(1) < 0
+        t[flip] = t[flip][:, ::-1]
+        return v, t, n, w
 
     def gaze(self, v):
         """Vertices of an eye seen from in front: across and up, 1 at its edge. The bone of an eye stands at its centre and looks where it looks."""
@@ -437,114 +431,101 @@ class Piece:
         seen = np.einsum("nij,nj->ni", axes[mine], v - place[mine])
         return seen[:, 1:] / np.linalg.norm(seen, axis=1).max()
 
-    def chosen(self, how, order):
-        """Which locks a level keeps."""
-        if how["outline"]:
-            # Those that draw an animal from afar: neck, back and tail.
-            names, w, n = np.array(self.bones[0]), self.locks["w"], self.locks["normal"]
-            spine = np.array([int(b[6:]) if b.startswith("spine_") else -1 for b in names])[w.argmax(1)]
-            ends = [int(b[6:]) for c in self.guide.collars if c.name in ("croupe", "nuque") for b in c.bones]
-            on = (spine >= 0) & ((spine <= min(ends)) | (spine >= max(ends) - 3) | (n[:, 2] > 0.6))
-            order = order[on[order]]
-        return order[: int(np.ceil(len(order) * how["locks"]))]
-
-    def folded(self, kept, how):
-        """Locks on their roots."""
+    def whole(self, kept, stretch):
+        """Some of the locks, in the shape that the bones under their root will undo."""
         L = self.locks
-        rank = np.full(len(L["at"]), -1)
-        rank[kept] = np.arange(len(kept))
-        v, n, who, along, across, t = L["v"], L["n"], L["who"], L["along"], L["across"], L["t"]
-        if how["simple"]:
-            v, n, who, along, across, t = kites(v, n, who, along, across)
-        at, normal, side = L["at"], L["normal"], L["side"]
-        off = v - at[who]
-        # Wider and longer around its root: across it, then all the rest.
-        a = (off * side[who]).sum(1, keepdims=True) * side[who]
-        off = a * how["wide"] + (off - a) * how["long"]
-        used, back = np.unique(t[rank[who[t[:, 0]]] >= 0], return_inverse=True)
-        root = who[used]
+        of = L["who"][L["t"][:, 0]]
+        used, back = np.unique(L["t"][np.isin(of, kept)], return_inverse=True)
+        root = L["who"][used]
+        undo = np.linalg.inv(np.einsum("lb,bij->lij", L["w"], stretch))[root]
+        shape = lambda x: np.einsum("nij,nj->ni", undo, x[used])
         # Drawn from its place: one lock more or less changes nothing for the others.
-        tone = np.modf(np.abs(np.sin(np.round(at, 4) @ [12.9898, 78.233, 37.719]) * 43758.5453))[0]
-        return put(self.guide, LOCK, at[root], back.reshape(-1, 3), normal[root], L["w"][root], off=off[used], own=n[used], along=along[used], across=across[used], tone=tone[root])
+        tone = np.modf(np.abs(np.sin(np.round(L["at"], 4) @ [12.9898, 78.233, 37.719]) * 43758.5453))[0]
+        off = L["v"] - L["at"][L["who"]]
+        return put(self.guide, LOCK, L["at"][root] + shape(off), back.reshape(-1, 3), unit(shape(L["n"])), L["w"][root],
+                   along=L["along"][used], across=L["across"][used], tone=tone[root], root=L["at"][root], off=off[used])  # fmt: skip
 
-
-def kites(v, n, who, along, across):
-    """Every lock in two triangles that fold on its ridge: foot, left, right, tip."""
-    size = who.max() + 1
-    order = np.lexsort((along, who))
-    start = np.searchsorted(who[order], np.arange(size))
-    end = np.append(start[1:], len(who)) - 1
-    middle = np.lexsort((np.abs(across) + 9 * (along > 0.25), who))
-    foot, tip = middle[np.searchsorted(who[middle], np.arange(size))], order[end]
-    sides = np.lexsort((across, who))
-    first = np.searchsorted(who[sides], np.arange(size))
-    left, right = sides[first], sides[np.append(first[1:], len(who)) - 1]
-    rows = np.stack([foot, left, right, tip], 1).ravel()
-    k = np.arange(size)[:, None] * 4
-    t = np.concatenate([k + [0, 1, 3], k + [0, 3, 2]])
-    a, b, c = (v[rows[t[:, i]]] for i in range(3))
-    flip = (np.cross(b - a, c - a) * n[rows[t]].sum(1)).sum(1) < 0
-    t[flip] = t[flip][:, [0, 2, 1]]
-    return v[rows], n[rows], who[rows], along[rows], across[rows], t
+    def shut(self, cap, places):
+        """The same trunk with its places for a limb closed by this cap, but for those given, from the rear: two open edges less for each, and nothing more to draw there."""
+        out, first, number = copy.copy(self), cap.collars[0][0], lambda bone: int(bone.split("_")[1])
+        parts, out.collars, out.planted, size = [], [], list(self.planted), len(self.skin.v)
+        v, t, n, w = [self.skin.v], [self.skin.t], [self.skin.n], [self.skin.w]
+        for collar, row in self.collars:
+            kind, *spot = collar.name.split()
+            if kind != FLANK or str(int(spot[0]) - 1) in places:
+                out.collars.append((collar, row))
+                continue
+            # The cap is modelled at the first place on the left: from there, along the trunk, and to the other side.
+            side = -1 if spot[1] == "droit" else 1
+            turn = np.array([1, side, 1])
+            shift, step = collar.v[0] - first.v[0] * turn, number(collar.bones[0]) - number(first.bones[0])
+            follow = [self.bones[0].index(f"spine_{number(b) + step}") for b in cap.bones[0]]
+            weights = lambda x: np.stack([x[:, follow.index(k)] if k in follow else np.zeros(len(x)) for k in range(len(self.bones[0]))], 1)
+            onto = np.arange(len(cap.skin.v)) + size
+            onto[cap.collars[0][1]] = row
+            size += len(cap.skin.v)
+            v, t, n, w = v + [cap.skin.v * turn + shift], t + [onto[cap.skin.t][:, ::side]], n + [cap.skin.n * turn], w + [weights(cap.skin.w)]
+            out.planted += [(matter, a * turn + shift, b[:, ::side], c * turn, weights(d)) for matter, a, b, c, d in cap.planted]
+            if cap.locks:
+                L = cap.locks
+                parts.append(dict(L, v=L["v"] * turn + shift, at=L["at"] * turn + shift, n=L["n"] * turn, t=L["t"][:, ::side], w=weights(L["w"])))
+        # What is left of the ring of a cap is held by nothing.
+        t = np.concatenate(t)
+        used, back = np.unique(t, return_inverse=True)
+        v, n, w = (np.concatenate(x)[used] for x in (v, n, w))
+        out.skin = Surface(v, back.reshape(-1, 3), n, w)
+        out.collars = [(collar, np.searchsorted(used, row)) for collar, row in out.collars]
+        parts = [x for x in (self.locks, *parts) if x]
+        if parts:
+            vertices, locks = (np.cumsum([0] + [len(x[k]) for x in parts]) for k in ("v", "at"))
+            out.locks = {k: np.concatenate([x[k] for x in parts]) for k in ("v", "n", "at", "w", "along", "across")}
+            out.locks["t"] = np.concatenate([x["t"] + k for x, k in zip(parts, vertices)])
+            out.locks["who"] = np.concatenate([x["who"] + k for x, k in zip(parts, locks)])
+        return out
 
 
 # ------------------------------------------------------------------ what a vertex holds
-def put(guide, matter, v, t, n, w, off=None, own=None, along=0.0, across=0.0, tone=0.0, inside=None):
-    """One part of a model, as Unreal gets it. Every vertex holds, besides its bones, the normal and the tangent of the skin (along the body, to the nose). A lock holds the
-    binormal where the normal goes: bones stretch both directions without error, as they lie in the skin, and the material draws the normal from them. Unreal moves a normal
-    like a place, and on a thin tail the locks would stand up. Then:
+def put(guide, matter, v, t, n, w, along=0.0, across=0.0, tone=0.0, inside=None, root=None, off=None):
+    """One part of a model, as Unreal gets it. Every vertex holds, besides its bones, its normal and the tangent of the skin (along the body, to the nose). The rest is in
+    its texture coordinates, as Nanite keeps no colour of a model with bones:
     - UV0: its place on the still body (Guide.place); that of its root for a lock, so that a lock has one colour;
-    - UV1 and the first half of UV2: the way from its root to its true place, in centimetres, along the tangent, the binormal and the normal. Zero for the skin;
-      an eye has there its own drawing instead: UV3, across and up from the middle of the pupil;
-    - the second half of UV2: 1 for a lock, 0 for what is already at its place;
-    - UV3: which way it looks in that same frame, as x / (1 + z), y / (1 + z). Zero for the skin;
-    - colour: red, its matter in steps of a fifth; green, 0 at the root of a lock and 1 at its tip, or 1 on a skin whose locks are to be painted; blue, a number drawn
-      for each lock, or how much of a coat covers the skin; alpha, 0 in the middle of a lock and 1 at its edges."""
+    - UV1: its matter in steps of a fifth; for a lock, 0 at its root and 1 at its tip;
+    - UV2: a number drawn for each lock, or how much of a coat covers the skin; for a lock, 0 in its middle and 1 at its edges;
+    - UV3: for an eye, its own drawing: across and up from the middle of the pupil, 1 at its edge.
+    root, off: where a lock stands, and the way from there to each of its vertices as it was modelled. Unreal does not get them: they tell what becomes of it."""
     size, x = len(v), np.array([1.0, 0, 0])
-    tangent = x - n * n[:, :1]
-    tangent = unit(np.where(np.linalg.norm(tangent, axis=1, keepdims=True) > 1e-3, tangent, [0.0, 0, 1]))
-    tangent = unit(tangent - n * (tangent * n).sum(1, keepdims=True))
-    frame = np.stack([tangent, np.cross(n, tangent), n], 1)
-    uv = np.zeros((size, 4, 2))
-    if off is None:
+    if root is None:
         # A vertex under the belly is there twice, once at each end of the turn.
         corner = guide.place(v, t)
         key, back = np.unique(np.concatenate([t.reshape(-1, 1), np.round(corner[:, :, 1].reshape(-1, 1) - guide.place(v)[t.ravel(), 1:])], 1), axis=0, return_inverse=True)
-        of, back = key[:, 0].astype(int), back.reshape(-1, 3)
-        v, t, n, w, tangent, uv = v[of], back, n[of], w[of], tangent[of], uv[of]
-        uv[:, 0] = guide.place(v) + np.stack([0 * key[:, 1], key[:, 1]], 1)
+        of, t = key[:, 0].astype(int), back.reshape(-1, 3)
+        v, n, w = v[of], n[of], w[of]
         along, across, tone = (np.broadcast_to(a, (size,))[of] for a in (along, across, tone))
-        size = len(v)
-        if inside is not None:
-            uv[:, 3] = inside[of]
+        place, size = guide.place(v) + np.stack([0 * key[:, 1], key[:, 1]], 1), len(v)
     else:
-        uv[:, 0] = guide.place(v)
-        local, look = (np.einsum("nij,nj->ni", frame, x) for x in (off * 100, unit(own)))
-        uv[:, 1], uv[:, 2, 0], uv[:, 2, 1] = local[:, :2], local[:, 2], 1
-        uv[:, 3] = look[:, :2] / np.maximum(1 + look[:, 2:], 0.1)
-        n = frame[:, 1]
-    color = np.stack([np.full(size, matter / 5), *(np.broadcast_to(np.abs(a), (size,)) for a in (along, tone, across))], 1)
+        place = guide.place(root)
+    uv = np.zeros((size, 4, 2))
+    uv[:, 0], uv[:, 1, 0], uv[:, 1, 1], uv[:, 2, 0], uv[:, 2, 1] = place, matter / 5, along, tone, across
+    if inside is not None:
+        uv[:, 3] = inside[of]
+    tangent = x - n * n[:, :1]
+    tangent = unit(np.where(np.linalg.norm(tangent, axis=1, keepdims=True) > 1e-3, tangent, [0.0, 0, 1]))
+    tangent = unit(tangent - n * (tangent * n).sum(1, keepdims=True))
     # The eight heaviest bones of each vertex.
     which = np.argsort(-w, axis=1, kind="stable")[:, :INFLUENCES]
     w = np.take_along_axis(w, which, 1)
     w = np.where(w > 1e-4, w, 0)
-    return dict(v=v, t=t, n=n, tan=tangent, uv=uv, color=color, which=which, w=w / w.sum(1, keepdims=True))
+    own = dict(root=v, off=0 * v, locks=0) if root is None else dict(root=root, off=off, locks=len(np.unique(root, axis=0)))
+    return dict(v=v, t=t, n=n, tan=tangent, uv=uv, which=which, w=w / w.sum(1, keepdims=True), **own)
 
 
 def join(parts):
     shift = np.cumsum([0] + [len(p["v"]) for p in parts])
     wide = max(p["w"].shape[1] for p in parts)
     pad = lambda x: np.pad(x, ((0, 0), (0, wide - x.shape[1])))
-    out = {key: np.concatenate([pad(p[key]) if key in ("which", "w") else p[key] for p in parts]) for key in ("v", "n", "tan", "uv", "color", "which", "w")}
-    out["t"] = np.concatenate([p["t"] + s for p, s in zip(parts, shift)])
-    out["locks"] = sum(int(len(np.unique(p["color"][:, 2]))) for p in parts if len(p["v"]) and p["uv"][0, 2, 1] == 1)
+    out = {key: np.concatenate([pad(p[key]) if key in ("which", "w") else p[key] for p in parts]) for key in ("v", "n", "tan", "uv", "which", "w", "root", "off")}
+    out["t"], out["locks"] = np.concatenate([p["t"] + s for p, s in zip(parts, shift)]), sum(p["locks"] for p in parts)
     return out
-
-
-def reach(level):
-    """How far from the skin the locks of a model go, in centimetres."""
-    own = level["uv"][:, 2, 1] == 1
-    return round(float(np.linalg.norm(np.concatenate([level["uv"][own, 1], level["uv"][own, 2, :1]], 1), axis=1).max()), 1) if own.any() else 0.0
 
 
 def mannequin():
@@ -557,19 +538,14 @@ def mannequin():
     names, w = G.weights(o, m)
     bones = guide.bones
     w = w[:, [names.index(b) for b in bones["names"]]]
-    return "Mannequin", [join([put(guide, SKIN, G.coordinates(m), t, n, w)])], (bones["names"], bones["place"], bones["axes"])
+    return "Mannequin", [put(guide, SKIN, G.coordinates(m), t, n, w)], (bones["names"], bones["place"], bones["axes"])
 
 
-def mirrored(level):
+def mirrored(made):
     """The same model for the other side."""
     turn = np.array([1.0, -1, 1])
-    out = dict(level, v=level["v"] * turn, n=level["n"] * turn, tan=level["tan"] * turn, t=level["t"][:, ::-1], uv=level["uv"].copy())
-    # The binormal keeps turning the same way round the normal: seen in the mirror it points the other way, and what is counted along it changes sign.
-    own = level["uv"][:, 2, 1] == 1
-    out["n"][own] *= -1
+    out = dict(made, **{key: made[key] * turn for key in ("v", "n", "tan", "root", "off")}, t=made["t"][:, ::-1], uv=made["uv"].copy())
     out["uv"][:, 0, 1] = 1 - out["uv"][:, 0, 1]
-    out["uv"][own, 1, 1] *= -1
-    out["uv"][own, 3, 1] *= -1
     return out
 
 

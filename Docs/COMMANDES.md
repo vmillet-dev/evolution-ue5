@@ -83,6 +83,7 @@ Elles changent un réglage pour la durée du processus. `evo.Nom` seul affiche l
 | `evo.EasedPoses` | 1 | 0 : les animaux commencent et s’arrêtent d’un coup, sans [leurs ressorts](PLANS_DU_CORPS.md#mouvement). |
 | `evo.PieceMotion` | 1 | 0 : leurs pièces ne disent plus où elles étaient à l’image d’avant ; l’anti-crénelage les étale. `show VisualizeMotionBlur` montre ce mouvement. |
 | `evo.RegulationLook` | 1 | 0 : ni pelage dressé ni peau rougie par la chaleur ou le froid. |
+| `evo.WholeSkin` | 0 | 1 : l’[essai](Art/UNIVERS.md#mesure-a1) des animaux à venir, une seule peau chacun, faite de pièces provisoires. Lancer une fois `.\Tools\Models.ps1`, qui les fabrique. Le premier passage à 1 les charge : une seconde d’arrêt environ. |
 | `evo.IndirectLighting` | −1 | Familles d’objets éclairées par rebond : 1 animaux, 2 flore, 4 couverture du sol, 8 particules, à additionner. −1 : réglage des composants. |
 
 Pour les réglages du jeu lui-même (naissances, nourriture, climat), ouvrir `DA_SimulationConfig` dans l’éditeur pendant la partie :

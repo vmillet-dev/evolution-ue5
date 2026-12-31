@@ -5,12 +5,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Animation/AnimRuntimeTransformProviderData.h"
 #include "Animation/Skeleton.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/InstancedSkinnedMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Creatures/EvoSkinPose.h"
 #include "Dom/JsonObject.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
@@ -34,6 +37,7 @@
 #include "PreviewScene.h"
 #include "Rendering/SkeletalMeshLODModel.h"
 #include "Rendering/SkeletalMeshModel.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "ShaderCompiler.h"
@@ -181,8 +185,9 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 
 		FString Root;
 		const FString Mount = TEXT("/EvoModelTest/");
-		/** The still body, three trunks, a tail, a head, both sides of a limb, of a foot and of three caps, a tree, and four objects of the decor. */
-		static constexpr int32 Num = 17 + 4;
+		/** The still body, three trunks and the same with their empty places closed, a tail, a head, both sides of a limb, of a foot and of three caps, a tree, and four objects
+		 *  of the decor. */
+		static constexpr int32 Num = 20 + 4;
 
 	private:
 		bool Make(FAutomationTestBase& Test)
@@ -262,17 +267,13 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 		FVector3f Position, Normal, Tangent;
 		const FSoftSkinVertex* Vertex = nullptr;
 
-		/** Where M_CreatureHide puts it: a lock leaves its root. It holds the binormal of the skin where the normal goes (evo_piece.py, put). */
-		FVector3f Unfolded(float Size) const
-		{
-			const FVector3f N = FVector3f::CrossProduct(Normal, Tangent).GetSafeNormal(), B = FVector3f::CrossProduct(Tangent, N);
-			return Position + (Tangent * Vertex->UVs[1].X + B * Vertex->UVs[1].Y + N * Vertex->UVs[2].X) * Size;
-		}
-		bool IsLock() const { return Vertex->UVs[2].Y > 0.5f; }
+		/** What it is made of (evo_piece.py, put). */
+		bool IsSkin() const { return FMath::RoundToInt32(Vertex->UVs[1].X * 5.f) == 0; }
+		bool IsLock() const { return FMath::RoundToInt32(Vertex->UVs[1].X * 5.f) == 1; }
 	};
 
-	/** The vertices of a level of a mesh, moved by its bones (component space; none: at rest), with the same arithmetic as the graphics card. */
-	static TArray<FSkinned> Skin(USkeletalMesh& Mesh, int32 Level, TFunctionRef<FTransform(FName, const FTransform&)> Pose)
+	/** The vertices of a mesh, moved by its bones (component space; none: at rest), with the same arithmetic as the graphics card. */
+	static TArray<FSkinned> Skin(USkeletalMesh& Mesh, TFunctionRef<FTransform(FName, const FTransform&)> Pose)
 	{
 		const FReferenceSkeleton& Bones = Mesh.GetRefSkeleton();
 		TArray<FMatrix44f> Matrices;
@@ -281,7 +282,7 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 			const FTransform Rest = Bones.GetRefBonePose()[Bone];
 			Matrices.Add(Mesh.GetRefBasesInvMatrix()[Bone] * FMatrix44f((Bone == 0 ? Rest : Pose(Bones.GetBoneName(Bone), Rest)).ToMatrixWithScale()));
 		}
-		const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[Level];
+		const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[0];
 		TArray<FSkinned> Out;
 		for (const FSkelMeshSection& Section : Model.Sections)
 		{
@@ -308,37 +309,49 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 	static FVector3f FromBlender(const FVector& P) { return FVector3f(P.X, -P.Y, P.Z); }
 	static FIntVector Cell(const FVector3f& P, float Size) { return FIntVector(FMath::RoundToInt32(P.X / Size), FMath::RoundToInt32(P.Y / Size), FMath::RoundToInt32(P.Z / Size)); }
 
-	/** The skin of a level: its triangles, and the ring of edges where it stops. Vertices at the same place are one. */
+	/** The skin of a piece: its triangles, the edges of its collars, and what goes on from there under its neighbour. Vertices at the same place are one. */
 	struct FHide
 	{
 		TArray<FSkinned> Points;
 		TArray<FIntVector> Triangles;
 		/** First point at the place of each point. */
 		TArray<int32> Same;
-		/** Open edges, by the points at their ends. */
+		/** The edges of the skin at its collars, by the points at their ends. */
 		TArray<FIntPoint> Rim;
+		/** Where its margins end. */
+		TSet<int32> Ends;
 
-		FHide(USkeletalMesh& Mesh, int32 Level, TFunctionRef<FTransform(FName, const FTransform&)> Pose) : Points(Skin(Mesh, Level, Pose))
+		FHide(USkeletalMesh& Mesh, TFunctionRef<FTransform(FName, const FTransform&)> Pose) : Points(Skin(Mesh, Pose))
 		{
-			const TArray<FSkinned> Rest = Skin(Mesh, Level, [](FName, const FTransform& Still) { return Still; });
-			const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[Level];
+			const TArray<FSkinned> Rest = Skin(Mesh, [](FName, const FTransform& Still) { return Still; });
+			const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[0];
 			TMap<FIntVector, int32> At;
 			for (int32 Index = 0; Index < Points.Num(); ++Index)
 			{
-				Same.Add(IsSkin(Index) ? At.FindOrAdd(Cell(Rest[Index].Position, 0.002f), Index) : Index);
+				Same.Add(Points[Index].IsSkin() ? At.FindOrAdd(Cell(Rest[Index].Position, 0.002f), Index) : Index);
 			}
-			TMap<FIntPoint, int32> Edges;
 			for (int32 Index = 0; Index + 2 < Model.IndexBuffer.Num(); Index += 3)
 			{
-				const int32 T[3] = { Same[Model.IndexBuffer[Index]], Same[Model.IndexBuffer[Index + 1]], Same[Model.IndexBuffer[Index + 2]] };
-				if (!IsSkin(T[0])) { continue; }
-				Triangles.Add(FIntVector(T[0], T[1], T[2]));
-				for (int32 K = 0; K < 3; ++K) { ++Edges.FindOrAdd(FIntPoint(FMath::Min(T[K], T[(K + 1) % 3]), FMath::Max(T[K], T[(K + 1) % 3]))); }
+				const FIntVector T(Same[Model.IndexBuffer[Index]], Same[Model.IndexBuffer[Index + 1]], Same[Model.IndexBuffer[Index + 2]]);
+				if (Points[T.X].IsSkin()) { Triangles.Add(T); }
 			}
-			for (const auto& [Edge, Count] : Edges) { if (Count == 1) { Rim.Add(Edge); } }
+			// A margin hangs from a collar: its triangles are the only ones that touch an open edge. Without them, the skin stops at its collars.
+			for (const FIntPoint& Edge : FindOpenEdges()) { Ends.Append({ Edge.X, Edge.Y }); }
+			Triangles.RemoveAll([this](const FIntVector& T) { return Ends.Contains(T.X) || Ends.Contains(T.Y) || Ends.Contains(T.Z); });
+			Rim = FindOpenEdges();
 		}
 
-		bool IsSkin(int32 Point) const { return Points[Point].Vertex->Color.R == 0; }
+		TArray<FIntPoint> FindOpenEdges() const
+		{
+			TMap<FIntPoint, int32> Edges;
+			for (const FIntVector& T : Triangles)
+			{
+				for (int32 K = 0; K < 3; ++K) { ++Edges.FindOrAdd(FIntPoint(FMath::Min(T[K], T[(K + 1) % 3]), FMath::Max(T[K], T[(K + 1) % 3]))); }
+			}
+			TArray<FIntPoint> Out;
+			for (const auto& [Edge, Count] : Edges) { if (Count == 1) { Out.Add(Edge); } }
+			return Out;
+		}
 	};
 
 	/** Distances from points to a skin. */
@@ -368,9 +381,8 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 	{
 		USkeletalMesh* Mesh = nullptr;
 		TMap<FName, FTransform> Bones;
-		float LockSize = 1.f;
-		/** Where Blender has its vertices, and those of its locks once unfolded. */
-		TArray<FVector3f> Skin, Unfolded;
+		/** Where Blender has its vertices, and where those of its locks would be in the shape they were modelled in. */
+		TArray<FVector3f> Skin, Modelled;
 
 		FTransform operator()(FName Bone, const FTransform& Rest) const { const FTransform* Found = Bones.Find(Bone); return Found ? *Found : Rest; }
 	};
@@ -395,7 +407,6 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 			FWorn& Piece = Out.Pieces.AddDefaulted_GetRef();
 			Piece.Mesh = Workshop.Find<USkeletalMesh>(Entry->GetStringField(TEXT("mesh")));
 			if (!Test.TestNotNull(*Entry->GetStringField(TEXT("mesh")), Piece.Mesh)) { return false; }
-			Piece.LockSize = static_cast<float>(Entry->GetNumberField(TEXT("locks")));
 			for (const TSharedPtr<FJsonValue>& Bone : Entry->GetArrayField(TEXT("bones")))
 			{
 				const TSharedPtr<FJsonObject> B = Bone->AsObject();
@@ -404,7 +415,7 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 			}
 			TArray<FVector3f> Points = ReadVectors(Folder / FString::Printf(TEXT("%d.bin"), Out.Pieces.Num() - 1));
 			Piece.Skin = TArray<FVector3f>(Points.GetData(), Points.Num() / 2);
-			Piece.Unfolded = TArray<FVector3f>(Points.GetData() + Points.Num() / 2, Points.Num() / 2);
+			Piece.Modelled = TArray<FVector3f>(Points.GetData() + Points.Num() / 2, Points.Num() / 2);
 		}
 		return true;
 	}
@@ -431,12 +442,6 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 		{
 			UPoseableMeshComponent* Component = NewObject<UPoseableMeshComponent>(GetTransientPackage());
 			Component->SetSkinnedAssetAndUpdate(Piece.Mesh);
-			Component->SetForcedLOD(1);
-			UMaterialInstanceDynamic* Hide = UMaterialInstanceDynamic::Create(Piece.Mesh->GetMaterials()[0].MaterialInterface, Component);
-			Hide->SetScalarParameterValue(TEXT("LockSize"), Piece.LockSize);
-			Component->SetMaterial(0, Hide);
-			// Its limits are those of its place on the still body, eleven metres away for a head.
-			Component->SetBoundsScale(20.f);
 			Scene.AddComponent(Component, FTransform::Identity);
 			for (const auto& [Bone, Transform] : Piece.Bones) { Component->SetBoneTransformByName(Bone, Transform, EBoneSpaces::ComponentSpace); }
 			Component->RefreshBoneTransforms();
@@ -500,7 +505,7 @@ void FEvoModelSpec::Define()
 
 	BeforeEach([this]() { Workshop = FWorkshop::Get(*this); });
 
-	It(TEXT("Unreal garde les os, les poids, les normales et les tangentes de Blender, et chaque mèche sa forme"), [this]()
+	It(TEXT("Unreal garde les os, les poids, les normales et les tangentes de Blender"), [this]()
 	{
 		if (!Workshop) { return; }
 		for (const auto& [File, Piece] : { TPair<const TCHAR*, const TCHAR*>(TEXT("queues"), TEXT("Tail_Plain")), { TEXT("tetes"), TEXT("Head_Grazer") }, { TEXT("membres"), TEXT("Limb_Plain") } })
@@ -538,12 +543,11 @@ void FEvoModelSpec::Define()
 				TestTrue(Bone + TEXT(" n'a pas d'échelle"), Rest.GetScale3D().Equals(FVector::OneVector, 1.e-5));
 			}
 
-			const TArray<FSkinned> Points = Skin(*Mesh, 0, [](FName, const FTransform& Rest) { return Rest; });
+			const TArray<FSkinned> Points = Skin(*Mesh, [](FName, const FTransform& Rest) { return Rest; });
 			TMultiMap<FIntVector, int32> At;
 			for (int32 Index = 0; Index < Points.Num(); ++Index)
 			{
-				const FVector3f Place = Points[Index].IsLock() ? Points[Index].Unfolded(1.f) : Points[Index].Position;
-				for (int32 K = 0; K < 8; ++K) { At.AddUnique(Cell(Place + FVector3f(K & 1 ? 0.02f : -0.02f, K & 2 ? 0.02f : -0.02f, K & 4 ? 0.02f : -0.02f), 0.1f), Index); }
+				for (int32 K = 0; K < 8; ++K) { At.AddUnique(Cell(Points[Index].Position + FVector3f(K & 1 ? 0.02f : -0.02f, K & 2 ? 0.02f : -0.02f, K & 4 ? 0.02f : -0.02f), 0.1f), Index); }
 			}
 			const FSkeletalMeshLODModel& Model = Mesh->GetImportedModel()->LODModels[0];
 			int32 Lost = 0, Turned = 0, Twisted = 0, Heavy = 0, SkinPoints = 0;
@@ -551,6 +555,8 @@ void FEvoModelSpec::Define()
 			{
 				const TSharedPtr<FJsonObject> Entry = Value->AsObject();
 				const int32 Kind = static_cast<int32>(Entry->GetNumberField(TEXT("kind")));
+				// The locks are drawn again for the bones of an animal: see the next test.
+				if (Kind == 1) { continue; }
 				const FVector3f Place = FromBlender(Vector(Entry, TEXT("at")));
 				const FSkinned* Found = nullptr;
 				TArray<int32> Near;
@@ -558,7 +564,7 @@ void FEvoModelSpec::Define()
 				for (const int32 Index : Near)
 				{
 					const FSkinned& Point = Points[Index];
-					if (Point.IsLock() == (Kind == 1) && FVector3f::Dist(Point.IsLock() ? Point.Unfolded(1.f) : Point.Position, Place) < 0.02f) { Found = &Point; break; }
+					if (!Point.IsLock() && FVector3f::Dist(Point.Position, Place) < 0.02f) { Found = &Point; break; }
 				}
 				if (!Found) { ++Lost; continue; }
 				if (Kind != 0) { continue; }
@@ -590,7 +596,7 @@ void FEvoModelSpec::Define()
 		}
 	});
 
-	It(TEXT("Un animal fait de ses pièces côte à côte est le même que dans Blender"), [this]()
+	It(TEXT("Un animal fait de ses pièces côte à côte est le même que dans Blender, et ses mèches ont la forme qu'on leur a donnée"), [this]()
 	{
 		if (!Workshop) { return; }
 		const FString Folder = Workshop->Root / TEXT("animal");
@@ -602,64 +608,48 @@ void FEvoModelSpec::Define()
 		for (const FWorn& Piece : Animal.Pieces)
 		{
 			const FString Name = Piece.Mesh->GetName();
-			const FHide Full(*Piece.Mesh, 0, Piece);
-			FNearSkin Near(Full);
-			float Worst = 0.f, WorstLock = 0.f, Buried = 0.f;
-			for (const FSkinned& Point : Full.Points)
+			float Worst = 0.f;
+			TArray<float> Bent;
+			for (const FSkinned& Point : Skin(*Piece.Mesh, Piece))
 			{
 				if (!TestTrue(Name + TEXT(" : ses sommets sont ceux de Blender"), Piece.Skin.IsValidIndex(Point.Source))) { return; }
 				Worst = FMath::Max(Worst, FVector3f::Dist(Point.Position, Piece.Skin[Point.Source]));
-				if (!Point.IsLock()) { continue; }
-				WorstLock = FMath::Max(WorstLock, FVector3f::Dist(Point.Unfolded(Piece.LockSize), Piece.Unfolded[Point.Source]));
-				Buried = FMath::Max(Buried, Near.To(Point.Position));
+				if (Point.IsLock()) { Bent.Add(FVector3f::Dist(Point.Position, Piece.Modelled[Point.Source]) / Girth); }
 			}
-			TestTrue(FString::Printf(TEXT("%s : sa peau est celle de Blender, à un dixième de millimètre près (%.4f cm)"), *Name, Worst), Worst < 0.01f);
-			TestTrue(FString::Printf(TEXT("%s : ses mèches sont celles de Blender, à un millimètre près (%.4f cm)"), *Name, WorstLock), WorstLock < 0.1f);
-			TestTrue(FString::Printf(TEXT("%s : ses mèches restent plantées dans la peau (%.2f épaisseur du corps)"), *Name, Buried / Girth), Buried < 0.05f * Girth);
+			TestTrue(FString::Printf(TEXT("%s : ses sommets sont où Blender les a mis, à un dixième de millimètre près (%.4f cm)"), *Name, Worst), Worst < 0.01f);
+			if (Bent.IsEmpty()) { continue; }
+			Bent.Sort();
+			const float Middle = Bent[Bent.Num() / 2], Most = Bent[Bent.Num() * 95 / 100];
+			AddInfo(FString::Printf(TEXT("%s : mèches écartées de leur forme de %.3f épaisseur du corps pour la moitié, %.3f pour 95 %%, %.3f au pire"), *Name, Middle, Most, Bent.Last()));
+			TestTrue(FString::Printf(TEXT("%s : ses mèches ont gardé la forme de Blender (%.3f épaisseur du corps d'écart pour la moitié, %.3f pour 95 %%)"), *Name, Middle, Most), Middle < 0.03f && Most < 0.1f);
 		}
 		if (bDraw) { TestTrue(TEXT("Son image est enregistrée"), Draw(Animal, Folder / TEXT("unreal.png"))); }
 	});
 
-	It(TEXT("Chaque niveau de détail plie avec ses os"), [this]()
+	It(TEXT("Une pièce n'a qu'un modèle, que Nanite allège, et prend les limites de l'animal qui la porte"), [this]()
 	{
 		if (!Workshop) { return; }
-		// The still body is straight, and a level that cannot bend looks right there: its back may be a few triangles from one end to the other. Rolled up, it shows.
-		constexpr double Radius = 250.;
-		auto Rolled = [](FName Bone, const FTransform& Rest)
-		{
-			const FVector At = Rest.GetLocation();
-			const double Angle = At.X / Radius;
-			return FTransform(FRotator(0., FMath::RadiansToDegrees(Angle), 0.), FVector(Radius * FMath::Sin(Angle), At.Y + Radius * (1. - FMath::Cos(Angle)), At.Z));
-		};
-		for (const TCHAR* Piece : { TEXT("SK_Trunk_Plain"), TEXT("SK_Trunk_Plain_Quarter"), TEXT("SK_Tail_Plain") })
+		const FBox Limits = EvoMannequin::GetLimits();
+		for (const TCHAR* Piece : { TEXT("SK_Trunk_Plain"), TEXT("SK_Trunk_Plain_Quarter_At16"), TEXT("SK_Tail_Plain"), TEXT("SK_Head_Grazer"), TEXT("SK_Limb_Plain_L"), TEXT("SK_End_Paw_R"), TEXT("SK_Cap_Plain_Half_L") })
 		{
 			USkeletalMesh* Mesh = Workshop->Find<USkeletalMesh>(Piece);
 			if (!TestNotNull(Piece, Mesh)) { return; }
-			const FHide Full(*Mesh, 0, Rolled);
-			FNearSkin Near(Full);
-			// In centimetres; the trunk is a metre thick.
-			const float Allowed[] = { 0.f, 3.f, 9.f, 15.f };
-			TestEqual(FString(Piece) + TEXT(" : ses niveaux de détail"), Mesh->GetLODNum(), 4);
-			int32 Before = Full.Triangles.Num();
-			for (int32 Level = 1; Level < Mesh->GetLODNum() && Level < 4; ++Level)
-			{
-				const FHide Lighter(*Mesh, Level, Rolled);
-				float Away = 0.f;
-				for (const FIntVector& T : Lighter.Triangles) { Away = FMath::Max(Away, Near.To((Lighter.Points[T.X].Position + Lighter.Points[T.Y].Position + Lighter.Points[T.Z].Position) / 3.f)); }
-				AddInfo(FString::Printf(TEXT("%s enroulé, niveau %d : %.1f cm de la vraie peau au plus, %d triangles"), Piece, Level, Away, Lighter.Triangles.Num()));
-				TestTrue(FString::Printf(TEXT("%s enroulé, niveau %d : sa peau s'écarte de la vraie de %.1f cm au plus"), Piece, Level, Away), Away < Allowed[Level]);
-				TestTrue(FString::Printf(TEXT("%s, niveau %d : plus léger que le précédent (%d triangles, puis %d)"), Piece, Level, Before, Lighter.Triangles.Num()), Lighter.Triangles.Num() < Before);
-				Before = Lighter.Triangles.Num();
-			}
+			TestEqual(FString(Piece) + TEXT(" : ses niveaux de détail"), Mesh->GetLODNum(), 1);
+			TestTrue(FString(Piece) + TEXT(" : Nanite l'allège, sans éclaircir son pelage"), Mesh->GetResourceForRendering()->HasValidNaniteData() && Mesh->NaniteSettings.ShapePreservation == ENaniteShapePreservation::PreserveArea);
+			// Unreal stops drawing a piece whose limits leave the picture: those of a head at rest are eleven metres ahead of the animal that wears it.
+			EvoMannequin::SetLimits(*Mesh);
+			const FBox Mine = Mesh->GetBounds().GetBox();
+			TestTrue(FString::Printf(TEXT("%s : portée, ses limites sont celles d'un animal (%s)"), Piece, *Mine.ToString()), Mine.Min.Equals(Limits.Min, 1.) && Mine.Max.Equals(Limits.Max, 1.));
 		}
 	});
 
-	It(TEXT("Les raccords restent fermés à chaque niveau de détail, à toutes les places et dans toutes les poses"), [this]()
+	It(TEXT("Les raccords restent fermés à toutes les places et dans toutes les poses, et chaque bord continue sous la pièce voisine"), [this]()
 	{
 		if (!Workshop) { return; }
 		USkeletalMesh* Trunk = Workshop->Find<USkeletalMesh>(TEXT("SK_Trunk_Plain"));
+		USkeletalMesh* Closed = Workshop->Find<USkeletalMesh>(TEXT("SK_Trunk_Plain_At16"));
 		USkeletalMesh* Limb = Workshop->Find<USkeletalMesh>(TEXT("SK_Limb_Plain_L"));
-		if (!TestNotNull(TEXT("SK_Trunk_Plain"), Trunk) || !TestNotNull(TEXT("SK_Limb_Plain_L"), Limb)) { return; }
+		if (!TestNotNull(TEXT("SK_Trunk_Plain"), Trunk) || !TestNotNull(TEXT("SK_Trunk_Plain_At16"), Closed) || !TestNotNull(TEXT("SK_Limb_Plain_L"), Limb)) { return; }
 		// From one place for a limb to the next: two bones of the trunk.
 		const FReferenceSkeleton& Spine = Trunk->GetRefSkeleton();
 		auto Still = [&Spine](const FString& Bone) { return Spine.GetRefBonePose()[Spine.FindBoneIndex(*Bone)]; };
@@ -667,63 +657,170 @@ void FEvoModelSpec::Define()
 
 		struct FCase { const TCHAR* Piece; USkeletalMesh* Neighbour; int32 Place; };
 		const FCase Cases[] = { { TEXT("SK_Tail_Plain"), Trunk, 0 }, { TEXT("SK_Head_Grazer"), Trunk, 0 }, { TEXT("SK_Limb_Plain_L"), Trunk, 0 }, { TEXT("SK_Limb_Plain_R"), Trunk, 3 }, { TEXT("SK_Limb_Plain_L"), Trunk, 7 },
-			{ TEXT("SK_Cap_Plain_L"), Trunk, 5 }, { TEXT("SK_Cap_Plain_R"), Trunk, 1 }, { TEXT("SK_End_Paw_L"), Limb, 0 } };
+			{ TEXT("SK_Cap_Plain_L"), Trunk, 5 }, { TEXT("SK_Cap_Plain_R"), Trunk, 1 }, { TEXT("SK_End_Paw_L"), Limb, 0 }, { TEXT("SK_Limb_Plain_L"), Closed, 1 }, { TEXT("SK_Limb_Plain_R"), Closed, 6 }, { TEXT("SK_Tail_Plain"), Closed, 0 } };
 		for (const FCase& Case : Cases)
 		{
 			USkeletalMesh* Mesh = Workshop->Find<USkeletalMesh>(Case.Piece);
 			if (!TestNotNull(Case.Piece, Mesh)) { return; }
-			for (int32 Level = 0; Level < Mesh->GetLODNum(); ++Level)
+			for (int32 Try = 0; Try < 3; ++Try)
 			{
-				for (int32 Try = 0; Try < 3; ++Try)
+				// Every bone anywhere, turned and stretched as no animal is.
+				auto Random = [Try](FName Bone, const FTransform& Rest)
 				{
-					// Every bone anywhere, turned and stretched as no animal is.
-					auto Random = [Try](FName Bone, const FTransform& Rest)
+					FRandomStream R(GetTypeHash(Bone.ToString()) + Try * 7919);
+					const FVector Axis = R.VRand(), Move = R.VRand() * 20., Scale(R.FRandRange(0.3f, 2.f), R.FRandRange(0.3f, 2.f), R.FRandRange(0.3f, 2.f));
+					return Try == 0 ? Rest : FTransform(FQuat(Axis, R.FRandRange(-0.7f, 0.7f)) * Rest.GetRotation(), Rest.GetLocation() + Move, Scale);
+				};
+				// A limb set at another place follows the bones of that place.
+				auto Placed = [&](FName Bone, const FTransform& Rest)
+				{
+					FString Name = Bone.ToString();
+					if (Case.Place == 0) { return Random(Bone, Rest); }
+					if (!Name.StartsWith(TEXT("spine_"))) { return FTransform(Rest.GetRotation(), Rest.GetLocation() + Step * Case.Place); }
+					Name = FString::Printf(TEXT("spine_%d"), FCString::Atoi(*Name.RightChop(6)) + 2 * Case.Place);
+					if (Spine.FindBoneIndex(*Name) == INDEX_NONE) { return Rest; }
+					const FTransform There = Still(Name);
+					return Rest * FTransform(Step * Case.Place) * There.Inverse() * Random(*Name, There);
+				};
+				const FHide Mine(*Mesh, Placed), Other(*Case.Neighbour, Random);
+				const TArray<FSkinned> AtRest = Skin(*Mesh, [](FName, const FTransform& Rest) { return Rest; });
+				TMap<FIntVector, int32> Beside;
+				TSet<FIntPoint> Edges;
+				for (const FIntPoint& Edge : Other.Rim)
+				{
+					for (const int32 Point : { Edge.X, Edge.Y })
 					{
-						FRandomStream R(GetTypeHash(Bone.ToString()) + Try * 7919);
-						const FVector Axis = R.VRand(), Move = R.VRand() * 20., Scale(R.FRandRange(0.3f, 2.f), R.FRandRange(0.3f, 2.f), R.FRandRange(0.3f, 2.f));
-						return Try == 0 ? Rest : FTransform(FQuat(Axis, R.FRandRange(-0.7f, 0.7f)) * Rest.GetRotation(), Rest.GetLocation() + Move, Scale);
-					};
-					// A limb set at another place follows the bones of that place.
-					auto Placed = [&](FName Bone, const FTransform& Rest)
-					{
-						FString Name = Bone.ToString();
-						if (Case.Place == 0) { return Random(Bone, Rest); }
-						if (!Name.StartsWith(TEXT("spine_"))) { return FTransform(Rest.GetRotation(), Rest.GetLocation() + Step * Case.Place); }
-						Name = FString::Printf(TEXT("spine_%d"), FCString::Atoi(*Name.RightChop(6)) + 2 * Case.Place);
-						if (Spine.FindBoneIndex(*Name) == INDEX_NONE) { return Rest; }
-						const FTransform There = Still(Name);
-						return Rest * FTransform(Step * Case.Place) * There.Inverse() * Random(*Name, There);
-					};
-					const FHide Mine(*Mesh, Level, Placed), Other(*Case.Neighbour, Level, Random);
-					const TArray<FSkinned> AtRest = Skin(*Mesh, Level, [](FName, const FTransform& Rest) { return Rest; });
-					TMap<FIntVector, int32> Beside;
-					TSet<FIntPoint> Edges;
-					for (const FIntPoint& Edge : Other.Rim)
-					{
-						for (const int32 Point : { Edge.X, Edge.Y })
-						{
-							for (int32 K = 0; K < 8; ++K) { Beside.Add(Cell(Other.Points[Point].Position + FVector3f(K & 1 ? 0.01f : -0.01f, K & 2 ? 0.01f : -0.01f, K & 4 ? 0.01f : -0.01f), 0.05f), Point); }
-						}
-						Edges.Append({ Edge, FIntPoint(Edge.Y, Edge.X) });
+						for (int32 K = 0; K < 8; ++K) { Beside.Add(Cell(Other.Points[Point].Position + FVector3f(K & 1 ? 0.01f : -0.01f, K & 2 ? 0.01f : -0.01f, K & 4 ? 0.01f : -0.01f), 0.05f), Point); }
 					}
-					// The edges of a piece that end on its neighbour: all of them, except the ankle of a limb set on a trunk.
-					int32 Shared = 0, Open = 0, Creased = 0;
-					for (const FIntPoint& Edge : Mine.Rim)
-					{
-						if (Case.Neighbour == Trunk && FCString::Strstr(Case.Piece, TEXT("Limb")) && AtRest[Edge.X].Position.Z < -80.f) { continue; }
-						const int32* A = Beside.Find(Cell(Mine.Points[Edge.X].Position, 0.05f));
-						const int32* B = Beside.Find(Cell(Mine.Points[Edge.Y].Position, 0.05f));
-						++Shared;
-						if (!A || !B || !Edges.Contains(FIntPoint(*A, *B))) { ++Open; continue; }
-						Creased += (Mine.Points[Edge.X].Normal | Other.Points[*A].Normal) < 0.9999f;
-					}
-					const FString What = FString::Printf(TEXT("%s à la place %d, niveau %d, pose %d"), Case.Piece, Case.Place + 1, Level, Try);
-					TestTrue(What + TEXT(" : elle a un raccord"), Shared >= 6);
-					TestEqual(What + TEXT(" : bords restés ouverts"), Open, 0);
-					TestEqual(What + TEXT(" : normales différentes de part et d'autre"), Creased, 0);
+					Edges.Append({ Edge, FIntPoint(Edge.Y, Edge.X) });
 				}
+				// The edges of a piece that end on its neighbour: all of them, except the ankle of a limb set on a trunk.
+				auto IsAnkle = [&](int32 Point) { return Case.Neighbour != Limb && FCString::Strstr(Case.Piece, TEXT("Limb")) && AtRest[Point].Position.Z < -80.f; };
+				int32 Shared = 0, Open = 0, Creased = 0;
+				for (const FIntPoint& Edge : Mine.Rim)
+				{
+					if (IsAnkle(Edge.X)) { continue; }
+					const int32* A = Beside.Find(Cell(Mine.Points[Edge.X].Position, 0.05f));
+					const int32* B = Beside.Find(Cell(Mine.Points[Edge.Y].Position, 0.05f));
+					++Shared;
+					if (!A || !B || !Edges.Contains(FIntPoint(*A, *B))) { ++Open; continue; }
+					Creased += (Mine.Points[Edge.X].Normal | Other.Points[*A].Normal) < 0.9999f;
+				}
+				const FString What = FString::Printf(TEXT("%s à la place %d de %s, pose %d"), Case.Piece, Case.Place + 1, *Case.Neighbour->GetName(), Try);
+				TestTrue(What + TEXT(" : elle a un raccord"), Shared >= 20);
+				TestEqual(What + TEXT(" : bords restés ouverts"), Open, 0);
+				TestEqual(What + TEXT(" : normales différentes de part et d'autre"), Creased, 0);
+				if (Try > 0) { continue; }
+				// At rest, where both have the shape of the still body: a margin leaves its own skin, and stays against that of its neighbour.
+				FNearSkin Own(Mine), Beyond(Other);
+				float Short = UE_BIG_NUMBER, Total = 0.f, Away = 0.f;
+				int32 Num = 0;
+				for (const int32 Point : Mine.Ends)
+				{
+					if (IsAnkle(Point)) { continue; }
+					const float Far = Own.To(Mine.Points[Point].Position);
+					Short = FMath::Min(Short, Far);
+					Total += Far;
+					++Num;
+					Away = FMath::Max(Away, Beyond.To(Mine.Points[Point].Position));
+				}
+				AddInfo(FString::Printf(TEXT("%s : son bord continue de %.2f cm, %.2f au moins, à %.2f cm de la voisine au plus"), *What, Total / Num, Short, Away));
+				TestTrue(FString::Printf(TEXT("%s : son bord continue de %.1f cm, et nulle part de moins de %.1f"), *What, Total / Num, Short), Total / Num > 2.f && Short > 0.5f);
+				TestTrue(FString::Printf(TEXT("%s : ce bord reste contre la voisine, à %.1f cm au plus"), *What, Away), Away < 1.f);
 			}
 		}
+	});
+
+	It(TEXT("Un tronc fermé d'avance est le tronc ouvert et ses bouchons, moins leurs raccords"), [this]()
+	{
+		if (!Workshop) { return; }
+		TMap<FString, USkeletalMesh*> Pieces;
+		for (const TCHAR* Piece : { TEXT("SK_Trunk_Plain"), TEXT("SK_Trunk_Plain_At16"), TEXT("SK_Cap_Plain_L"), TEXT("SK_Cap_Plain_R") })
+		{
+			if (!TestNotNull(Piece, Pieces.Add(Piece, Workshop->Find<USkeletalMesh>(Piece)))) { return; }
+		}
+		auto Rest = [](FName, const FTransform& Still) { return Still; };
+		auto CountLocks = [](const FHide& Hide) { int32 Num = 0; for (const FSkinned& Point : Hide.Points) { Num += Point.IsLock(); } return Num; };
+		const FHide Open(*Pieces[TEXT("SK_Trunk_Plain")], Rest), Closed(*Pieces[TEXT("SK_Trunk_Plain_At16")], Rest), Left(*Pieces[TEXT("SK_Cap_Plain_L")], Rest), Right(*Pieces[TEXT("SK_Cap_Plain_R")], Rest);
+		// Six places on each side.
+		TestEqual(TEXT("Triangles de sa peau"), Closed.Triangles.Num(), Open.Triangles.Num() + 6 * (Left.Triangles.Num() + Right.Triangles.Num()));
+		TestEqual(TEXT("Sommets de ses mèches"), CountLocks(Closed), CountLocks(Open) + 6 * (CountLocks(Left) + CountLocks(Right)));
+		TestEqual(TEXT("Bords laissés à la croupe, à la nuque et à quatre membres"), Closed.Rim.Num(), Open.Rim.Num() - 6 * (Left.Rim.Num() + Right.Rim.Num()));
+		FNearSkin Near(Closed);
+		for (const int32 Place : { 0, 2, 3, 4, 5, 7 })
+		{
+			float Away = 0.f;
+			for (const FHide* Cap : { &Left, &Right })
+			{
+				for (const FIntVector& T : Cap->Triangles) { Away = FMath::Max(Away, Near.To(Cap->Points[T.X].Position + FVector3f(EvoMannequin::BonesPerPlace * EvoMannequin::Gap * Place, 0.f, 0.f))); }
+			}
+			TestTrue(FString::Printf(TEXT("Place %d : ses bouchons sont à leur place (%.3f cm)"), Place + 1, Away), Away < 0.05f);
+		}
+	});
+
+	It(TEXT("Dans une foule, chaque animal garde la couleur de son pelage"), [this]()
+	{
+		if (!Workshop || !FApp::CanEverRender()) { return; }
+		USkeletalMesh* Mesh = Workshop->Find<USkeletalMesh>(TEXT("SK_Trunk_Plain_Half"));
+		if (!TestNotNull(TEXT("SK_Trunk_Plain_Half"), Mesh)) { return; }
+		FPreviewScene Scene(FPreviewScene::ConstructionValues().SetLightRotation(FRotator(-50., -120., 0.)).SetLightBrightness(3.f).SetSkyBrightness(1.f).SetCreatePhysicsScene(false));
+		UInstancedSkinnedMeshComponent* Crowd = NewObject<UInstancedSkinnedMeshComponent>(GetTransientPackage());
+		Crowd->SetSkinnedAssetAndUpdate(Mesh);
+		Crowd->SetNumCustomDataFloats(3);
+		Crowd->SetAnimationMinScreenSize(-1.f);
+		UAnimRuntimeTransformProviderData* Bones = UAnimRuntimeTransformProviderData::CreateAnimRuntimeTransformProviderData(Crowd);
+		Crowd->SetTransformProvider(Bones);
+		// A red one above, a blue one below, both on the bones of the still body.
+		const FLinearColor Coats[] = { FLinearColor(0.8f, 0.03f, 0.03f), FLinearColor(0.03f, 0.08f, 0.8f) };
+		for (int32 Animal = 0; Animal < 2; ++Animal)
+		{
+			const FAnimRuntimeTrackAllocation Track = Bones->AllocateTrack(EPreviousBoneTransformUpdateMode::DuplicateCurrentToPrevious);
+			for (FCompressedBoneTransform& Bone : Track.Current->GetTransforms()) { SetCompressedBoneTransformIdentity(Bone); }
+			Crowd->SetCustomData(Crowd->AddInstance(FTransform(FVector(0., 0., Animal ? -160. : 160.)), Track.Index), MakeArrayView(&Coats[Animal].R, 3));
+		}
+		Scene.AddComponent(Crowd, FTransform::Identity);
+
+		constexpr int32 Width = 900, Height = 640;
+		UTextureRenderTarget2D* Target = NewObject<UTextureRenderTarget2D>(GetTransientPackage());
+		Target->InitCustomFormat(Width, Height, PF_FloatRGBA, true);
+		USceneCaptureComponent2D* Camera = NewObject<USceneCaptureComponent2D>(GetTransientPackage());
+		Camera->TextureTarget = Target;
+		Camera->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
+		Camera->FOVAngle = 60.f;
+		Camera->bCaptureEveryFrame = Camera->bCaptureOnMovement = false;
+		Camera->bAlwaysPersistRenderingState = true;
+		Camera->ShowFlags.SetEyeAdaptation(false);
+		Camera->PostProcessSettings.bOverride_AutoExposureMethod = Camera->PostProcessSettings.bOverride_AutoExposureApplyPhysicalCameraExposure = true;
+		Camera->PostProcessSettings.AutoExposureMethod = AEM_Manual;
+		Camera->PostProcessSettings.AutoExposureApplyPhysicalCameraExposure = false;
+		const FVector Aim(460., 0., 0.), Eye(460., 900., 100.);
+		Scene.AddComponent(Camera, FTransform((Aim - Eye).Rotation(), Eye));
+		// Nanite brings its triangles in over a few frames.
+		for (int32 Frame = 0; Frame < 24; ++Frame)
+		{
+			Scene.GetWorld()->SendAllEndOfFrameUpdates();
+			Camera->CaptureScene();
+			FlushRenderingCommands();
+			if (GShaderCompilingManager && Frame < 8) { GShaderCompilingManager->FinishAllCompilation(); }
+			if (Frame == 0) { Scene.UpdateCaptureContents(); }
+		}
+		FImage Drawn, Image;
+		if (!TestTrue(TEXT("L'image se lit"), FImageUtils::GetRenderTargetImage(Target, Drawn))) { return; }
+		Drawn.CopyTo(Image, ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		FImageUtils::SaveImageByExtension(*(Workshop->Root / TEXT("foule.png")), Image);
+		for (int32 Animal = 0; Animal < 2; ++Animal)
+		{
+			// What is clearly red, and clearly blue, in its half of the picture.
+			int32 Red = 0, Blue = 0;
+			for (const FColor& C : Image.AsBGRA8().Slice(Animal * Width * Height / 2, Width * Height / 2))
+			{
+				Red += C.R > C.B + 40;
+				Blue += C.B > C.R + 40;
+			}
+			TestTrue(FString::Printf(TEXT("Celui du %s est %s, et lui seul (%d points rouges, %d bleus)"), Animal ? TEXT("bas") : TEXT("haut"), Animal ? TEXT("bleu") : TEXT("rouge"), Red, Blue), (Animal ? Blue : Red) > 5000 && 20 * (Animal ? Red : Blue) < (Animal ? Blue : Red));
+		}
+		Scene.RemoveComponent(Crowd);
+		Scene.RemoveComponent(Camera);
 	});
 
 	It(TEXT("Le côté droit est le miroir du gauche"), [this]()
@@ -736,17 +833,17 @@ void FEvoModelSpec::Define()
 			if (!TestNotNull(Piece, Left) || !TestNotNull(Piece, Right)) { return; }
 			auto Rest = [](FName, const FTransform& Still) { return Still; };
 			TMap<int32, FVector3f> Places;
-			for (const FSkinned& Point : Skin(*Left, 0, Rest)) { Places.Add(Point.Source, Point.IsLock() ? Point.Unfolded(1.f) : Point.Position); }
+			for (const FSkinned& Point : Skin(*Left, Rest)) { Places.Add(Point.Source, Point.Position); }
 			float Worst = 0.f;
-			for (const FSkinned& Point : Skin(*Right, 0, Rest))
+			for (const FSkinned& Point : Skin(*Right, Rest))
 			{
 				const FVector3f* Other = Places.Find(Point.Source);
 				if (!TestNotNull(Piece, Other)) { return; }
-				Worst = FMath::Max(Worst, FVector3f::Dist(Point.IsLock() ? Point.Unfolded(1.f) : Point.Position, *Other * FVector3f(1.f, -1.f, 1.f)));
+				Worst = FMath::Max(Worst, FVector3f::Dist(Point.Position, *Other * FVector3f(1.f, -1.f, 1.f)));
 			}
 			TestTrue(FString::Printf(TEXT("%s : les deux côtés se répondent, à un dixième de millimètre près (%.4f cm)"), Piece, Worst), Worst < 0.01f);
 			// A model turned inside out would be lit backwards.
-			const FHide Hide(*Right, 0, Rest);
+			const FHide Hide(*Right, Rest);
 			int32 Inside = 0;
 			for (const FIntVector& T : Hide.Triangles)
 			{
@@ -801,7 +898,7 @@ void FEvoModelSpec::Define()
 		auto Thickness = [this]()
 		{
 			float Out = 0.f;
-			for (const FSkinned& Point : Skin(*Workshop->Find<USkeletalMesh>(TEXT("SK_Tail_Plain")), 0, [](FName, const FTransform& Rest) { return Rest; }))
+			for (const FSkinned& Point : Skin(*Workshop->Find<USkeletalMesh>(TEXT("SK_Tail_Plain")), [](FName, const FTransform& Rest) { return Rest; }))
 			{
 				if (!Point.IsLock() && FMath::Abs(Point.Position.X + 150.f) < 12.f) { Out = FMath::Max(Out, FMath::Abs(Point.Position.Y)); }
 			}

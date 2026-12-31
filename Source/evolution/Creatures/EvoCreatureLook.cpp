@@ -175,6 +175,7 @@ FEvoBodyExtent FEvoCreatureLook::Measure(const FEvoBodyPlan& Body, float Scale) 
 		Out.HalfLength = Out.Ahead = Out.Behind = 3.f * Scale;
 		Out.Middle = 1.2f * Scale;
 		Out.Top = 2.2f * Out.Middle;
+		Out.Side = Out.Middle;
 		return Out;
 	}
 	const float G = Set->Skeleton.GirthScale * Scale, Length = FMath::Max(0.3f, Body.TrunkLength), Girth = FMath::Max(0.2f, Body.Girth);
@@ -186,6 +187,12 @@ FEvoBodyExtent FEvoCreatureLook::Measure(const FEvoBodyPlan& Body, float Scale) 
 	Out.Ahead = G * (0.5f * Length + 0.8f * Body.NeckLength + Head);
 	Out.Behind = G * (0.5f * Length + 0.9f * Body.TailLength);
 	Out.Top = Out.Middle + G * (0.4f * Body.Girth + 0.85f * Body.NeckLength + Head);
+	float Limb = Body.LegPairs > 0 ? Body.LegLength : 0.f;
+	for (int32 Stub = 0; Stub < FMath::Min(Body.NumStubs, FEvoBodyPlan::MaxStubs); ++Stub)
+	{
+		Limb = FMath::Max(Limb, Body.StubLength[Stub]);
+	}
+	Out.Side = Trunk + G * Set->Skeleton.LegScale * Limb;
 	return Out;
 }
 

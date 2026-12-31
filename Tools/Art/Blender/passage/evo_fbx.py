@@ -1,7 +1,7 @@
 """Evolution, from Blender to Unreal: writes one model as an FBX file, with Blender's own exporter.
 
 Three things are put right in its file:
-- Blender only knows how to compute tangents, and a lock folded on its root has none: ours are written in their place;
+- Blender only knows how to compute tangents, and a lock, all of one colour, has a single place in its texture coordinates: ours are written in their place;
 - it holds the hour and numbers drawn at random: they are taken out, so that the same model always gives the same file, byte for byte. Unreal keeps the MD5 of the
   file it read: that is how an unchanged model is left alone;
 - it says three times where a bone stands when it is bound to the skin, rounded each time. Far from the origin they differ by a micron: Unreal would trust none of
@@ -38,7 +38,7 @@ def skeleton(bones):
 
 
 def mesh(name, level, material):
-    """A mesh from arrays, one row a vertex: v, n, t, uv (n, sets, 2), color (n, 4)."""
+    """A mesh from arrays, one row a vertex: v, n, t, uv (n, sets, 2), and color (n, 4) when it has some."""
     v, t = np.asarray(level["v"] * CM, np.float32), np.asarray(level["t"], np.int32)
     m = bpy.data.meshes.new(name)
     m.vertices.add(len(v))
@@ -53,9 +53,10 @@ def mesh(name, level, material):
         # Unreal turns V upside down.
         uv = level["uv"][:, k] * [1, -1] + [0, 1]
         m.uv_layers.new(name=f"UV{k}").data.foreach_set("uv", uv[t.ravel()].astype(np.float32).ravel())
-    # Unreal cuts colours down to bytes: a quarter of a step more, and each one falls on its own.
-    color = (np.round(np.clip(level["color"], 0, 1) * 255) + 0.25) / 255
-    m.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.minimum(color, 1).astype(np.float32).ravel())
+    if "color" in level:
+        # Unreal cuts colours down to bytes: a quarter of a step more, and each one falls on its own.
+        color = (np.round(np.clip(level["color"], 0, 1) * 255) + 0.25) / 255
+        m.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.minimum(color, 1).astype(np.float32).ravel())
     m.materials.append(material)
     return m
 

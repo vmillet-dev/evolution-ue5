@@ -51,6 +51,8 @@ struct FEvoBodyExtent
 	float Ahead = 0.f;
 	float Behind = 0.f;
 	float Top = 0.f;
+	/** On either side, its longest limb stretched. */
+	float Side = 0.f;
 };
 
 /**

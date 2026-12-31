@@ -103,8 +103,8 @@ Le catalogue des plantes et l'image de chaque biome sont en section 5.
 >    l'évolution**, jamais d'un modèle fait exprès.
 > 7. **La refonte ne retire aucune variante.** Tout ce que les gènes savent faire doit se voir : de zéro à huit paires de membres, chacune patte, bras, aile ou nageoire, avec ou sans griffes, doigts et pouce.
 
-**État : la direction est choisie et dessinée sur seize espèces. Les pièces marchent dans Blender : 35 pièces provisoires couvertes de leurs mèches, portées par de vrais os, de zéro à huit paires de membres. Elles passent dans
-Unreal, où un animal au repos est le même que dans Blender. Rien n'est encore dans le jeu, et le coût n'est pas mesuré.** Dans le jeu, les animaux sont encore des perles et des pièces posées.
+**État : la direction est choisie et dessinée sur seize espèces. 35 pièces provisoires, couvertes de leurs mèches, habillent déjà les animaux du jeu en une seule peau, avec tous leurs gestes : c'est un essai, éteint par défaut
+(`evo.WholeSkin 1` le montre). 2 000 animaux ainsi habillés tiennent 144 images par seconde en moyenne ([mesure](#mesure-a1)).** Dans le jeu, les animaux sont encore des perles et des pièces posées.
 
 ### La direction : grandes mèches
 
@@ -177,9 +177,10 @@ C'est le principe des briques de construction : la forme est libre, le tenon est
 - **Une pièce va donc avec toutes les autres sans les connaître.** Une tête de plus, c'est un modèle de plus, et rien d'autre à refaire.
 - **Huit places pour les membres de chaque côté du tronc**, autant que les gènes permettent de paires. Le même membre va à toutes les places ; la droite est le miroir de la gauche. Une place vide reçoit un bouchon.
   Un même tronc sert donc de zéro à huit paires.
-- **Ces places ne doivent rien coûter aux animaux ordinaires.** Un quadrupède en a douze de vides : 23 morceaux de chair à dessiner avec ses bouchons, 11 sans. La commande peut fermer d'avance celles des dispositions les plus
-  courantes, sans rien modeler de plus. À choisir après la mesure (lot A1).
+- **Ces places ne coûtent rien aux animaux ordinaires.** Un quadrupède en a douze de vides : 23 morceaux à dessiner avec ses bouchons, 11 sans. La commande ferme d'avance celles du quadrupède, sans rien modeler de plus
+  ([d'autres dispositions](PASSAGE.md#pieces) s'ajoutent à une liste) : 0,5 ms de moins par image. Les autres corps gardent le tronc ouvert et ses bouchons.
 - **Rien à souder.** Les deux bords d'un raccord suivent les mêmes os avec les mêmes poids : ils arrivent au même point dans toutes les postures. Unreal dessine les pièces côte à côte, et on ne voit qu'une peau.
+- **Chaque bord continue un peu sous la pièce voisine**, de 6 cm sur le corps de repos, à la couleur de la peau. Nanite allège chaque pièce de son côté : sans ce débord, une ligne s'ouvrirait entre deux.
 - **Chaque pièce porte ses mèches**, modelées avec elle. Celles d'un bord recouvrent la pièce voisine : le raccord disparaît sous le pelage.
 - **Couleur et motif se calculent d'après la place sur le corps, jamais d'après la pièce** : ils traversent les raccords sans coupure.
 - **Un membre qui pousse naît tout petit sur le flanc**, à l'intérieur de son raccord, puis ses os le font grandir.
@@ -218,40 +219,30 @@ Règles à garder pour les pièces et leurs os :
 11. **Une racine immobile, tous les os accrochés dessous.** Un animal garde sa place dans le dessin de la foule d'une image à l'autre ; une place rendue reste cachée une image avant de resservir.
 
 - **À surveiller** : un pli doux derrière la tête quand le cou est très court ; une aisselle un peu creuse quand un bras se lève haut ; entre deux paires très serrées, les cuisses se touchent au lieu de se fondre l'une dans l'autre.
-- **La lumière sur une peau très étirée**, à regarder au lot A1 : la direction de la surface donnée par les os s'écarte de la vraie quand ils étirent beaucoup une pièce. D'après
-  [le support d'Epic](https://forums.unrealengine.com/t/pose-asset-does-not-seem-to-affect-world-normals/2659398), Unreal ne la recalcule pas par défaut, et la recalculer pièce par pièce ferait une ligne aux raccords. Sous les
-  mèches, cela se voit peu ; sur une peau lisse, regarder de près.
-- **Pas essayés** : mâchoire qui s'ouvre, paupières, lèvres, membrane de plané sur les pièces, places pour les sens sur la tête. Et tout ce qui demande Unreal : coût, allègement, lumière.
+- **La lumière sur une peau très étirée** : la direction de la surface donnée par les os s'écarte de la vraie quand ils étirent beaucoup une pièce. D'après
+  [le support d'Epic](https://forums.unrealengine.com/t/pose-asset-does-not-seem-to-affect-world-normals/2659398), Unreal ne la recalcule pas par défaut, et la recalculer pièce par pièce ferait une ligne aux raccords. Regardé de
+  près au lot A1, sans aucune mèche, sur un corps bas, un long cou et huit paires : la peau reste lisse et bien éclairée. Rien à corriger.
+- **Pas essayés** : mâchoire qui s'ouvre, paupières, lèvres, membrane de plané sur les pièces, places pour les sens sur la tête.
 
 ### Les mèches dans Unreal
 
-Essayé dans Blender, puis dans Unreal sur un animal au repos : chaque mèche s'y déplie à sa place, au millimètre près. **Pas encore essayé : une foule, le mouvement, le gène `Fur`.** Les données exactes sont dans le
-[guide du passage](PASSAGE.md#sommets).
+En service dans l'essai, sur 2 000 animaux et dans tous leurs gestes. Les données exactes sont dans le [guide du passage](PASSAGE.md#sommets).
 
 | Point | Façon de faire | Pourquoi |
 |---|---|---|
 | Forme | De petits solides opaques, modelés avec leur pièce : 10 à 14 triangles par mèche dans l'essai. Pièce et mèches : un seul modèle, une seule matière | Rien de transparent, et les mèches se dessinent en même temps que la peau |
-| Mouvement | **La racine suit les os, la mèche garde sa forme.** Tous les sommets d'une mèche sont posés sur sa racine, avec les os de la peau à cet endroit et deux directions couchées dans la peau. Leur vraie place est un décalage rangé dans deux jeux d'UV (pleine précision) ; la matière l'ajoute | Le tronc du mannequin, avec ses huit places, est long : un quadrupède ordinaire le serre deux à cinq fois plus en longueur qu'en épaisseur. Emportées entières par les os, la moitié des mèches se déformeraient 1,3 à 2,0 fois, et jusqu'à 11 |
-| Taille | Le décalage est multiplié par la taille de l'animal et par son gène `Fur` | La même pièce sert du ras au long |
-| Vie | Même calcul pour hérisser le pelage au froid (`FEvoRegulationLook`) et le faire bouger un peu au vent | Aucun os de plus |
+| Mouvement | **Une mèche entière suit les os de la peau à sa racine.** Elle est redessinée d'avance, à l'envers de ce que lui feront les os d'un quadrupède ordinaire : ils lui rendent la forme modelée | Le tronc du mannequin, avec ses huit places, est long : un quadrupède ordinaire le serre deux à cinq fois plus en longueur qu'en épaisseur, et amincit sa queue de moitié. Sans cette avance, la moitié des mèches se déformeraient 1,3 à 2,0 fois |
 | Couleur | **Une mèche, une couleur** : lue à la place de sa racine sur le corps | Le motif se découpe mèche par mèche, net de près, sans bavure |
-| Lumière | La direction de chaque sommet de la mèche modelée, rangée dans un jeu d'UV | La mèche prend la lumière comme dans Blender |
 | Corps court ou long | La commande fait trois versions de chaque tronc : toutes les mèches, une sur deux, une sur quatre. Le jeu prend celle qui va avec la longueur du corps | Sinon, un corps court porte quatre fois trop de mèches |
-| Distance | De moins en moins de mèches, faites par la commande : d'abord moins nombreuses et plus larges ; puis seulement celles de la silhouette (cou, dos, queue), les autres peintes dans la couleur et la normale ; enfin toutes peintes | C'est la silhouette qu'on reconnaît de loin. Même principe que les feuilles des arbres |
+| Distance | **Nanite les allège**, en gardant la surface qu'elles couvrent (*Preserve Area*) | À la mesure, il bat nos niveaux de détail de 1 à 2 ms, sans rien à régler |
 
-- **Au réglage de la planche de référence, un quadrupède porte environ 4 500 mèches, soit 63 000 triangles** : bien pour un animal vu de tout près, sans doute trop pour une foule. Le bon nombre à chaque distance sort du lot A1.
-  Trois versions plus légères, à 20 800, 6 400 et 2 600 triangles, dessinées comme exemples :
-
-![Le même animal, de plus en plus léger](Univers/animal_allege.jpg)
-
-- **Dans Blender, une mèche reste une forme ordinaire** : on la voit, on la tire, on la retouche. C'est la commande qui la replie sur sa racine au moment du passage.
-- **Le décalage** : [`VertexNormalWS` et `VertexTangentWS`](https://dev.epicgames.com/documentation/en-us/unreal-engine/coordinates-material-expressions-in-unreal-engine) donnent les deux directions dans le monde, pour
-  *World Position Offset* : vérifié sur un corps à os (`M_CreatureHide`). La commande ajoute la longueur des mèches aux limites de chaque pièce, mais [ces limites sont à refaire sur l'animal](PASSAGE.md#unreal).
-- **À vérifier en tout premier au lot A1 : les données par animal arrivent-elles à la matière ?** Couleur, motif, taille et longueur du poil en dépendent. [Un utilisateur](https://forums.unrealengine.com/t/instancedskinnedmesh-material-ignoring-custom-values-per-instance-ue5-7/2688439)
-  signale en 5.7 que la matière du composant de foule les ignore, même avec l'option « Used with Instanced Static Meshes » ; aucune solution confirmée. L'essayer avec deux animaux de couleurs différentes, avant
-  tout autre travail. Si rien n'arrive, trouver une autre voie avant d'aller plus loin : un composant par famille de couleurs, ou une texture de données.
-- **En secours** : des mèches portées entières par les os, sans calcul dans la matière. Plus simple, mais elles s'étirent avec la peau.
-- **À essayer ensuite** : deux formes par mèche, écaille et poil, mélangées par le gène `Fur`. On verrait une lignée passer des écailles à la fourrure.
+- **Au réglage de la planche de référence, un quadrupède porte environ 4 500 mèches.** Pour toute la foule, elles coûtent moins de 1 ms à mi-hauteur et rien de mesurable ailleurs : il n'y a pas à en retirer.
+- **Dans Blender, une mèche reste une forme ordinaire** : on la voit, on la tire, on la retouche. C'est la commande qui la redessine au moment du passage.
+- **Leur forme est juste sur un quadrupède, approchée ailleurs.** Sur un très long cou, elles s'étirent jusqu'à trois fois : prévoir au lot A4 une version « long cou » des têtes, comme les trois versions du tronc.
+- **Le gène `Fur` et le pelage hérissé restent à faire (lot A5).** Une mèche repliée sur sa racine, que la matière dépliait, aurait permis de changer sa longueur en continu : essayée, puis écartée, car elle n'a plus de surface et Nanite
+  la jette. Proposition : la commande fait trois longueurs de chaque pièce (ras, moyen, long) depuis un seul modèle ; 200 pièces différentes au lieu de 25 ne coûtent que 0,1 à 0,4 ms. Pour hérisser ou faire bouger au vent, pousser
+  la pointe dans la matière (la place le long de la mèche y arrive) et mesurer ce déplacement.
+- **À essayer ensuite** : deux formes par mèche, écaille et poil, choisies par le gène `Fur`. On verrait une lignée passer des écailles à la fourrure.
 
 ### Tous les composants
 
@@ -296,7 +287,7 @@ Essayé dans Blender, puis dans Unreal sur un animal au repos : chaque mèche s'
 
 - **Chaque pièce n'emporte que ses os.** Le nombre total d'os d'un animal n'est donc plus une limite, même à huit paires. D'après [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-rendering-paths-in-unreal-engine),
   le chemin ordinaire accepte 256 os par section et huit os par sommet.
-- **Un os présent dans deux pièces y reçoit la même valeur** : c'est ce qui tient les raccords fermés.
+- **Un os présent dans deux pièces y reçoit la même valeur** : c'est ce qui tient les raccords fermés. Un membre posé à une autre place suit les os de cette place.
 - **Une mèche n'a pas d'os à elle** : elle prend ceux de sa racine.
 - Tous les os sont accrochés à une racine immobile : l'échelle de l'un n'en touche aucun autre.
 - Au loin, doigts, griffes et palmes suivent la paume.
@@ -305,16 +296,16 @@ Essayé dans Blender, puis dans Unreal sur un animal au repos : chaque mèche s'
 
 | Étape | Où | Rôle |
 |---|---|---|
-| Gabarit | `Tools/Art/Blender/animaux/gabarit.blend` : provisoire, à refaire au lot A2 | Le mannequin, ses os et les raccords verrouillés, à chaque niveau de détail. On n'y touche plus une fois validé |
+| Gabarit | `Tools/Art/Blender/animaux/gabarit.blend` : provisoire, à refaire au lot A2 | Le mannequin, ses os et les raccords verrouillés. On n'y touche plus une fois validé |
 | Pièces | `Tools/Art/Blender/animaux/`, un fichier par famille : `tetes.blend`, `troncs.blend`… Provisoires jusqu'au lot A3 | Autant de pièces qu'on veut, chacune avec ses mèches. Aucun script ne réécrit une pièce, car le propriétaire a pu la retoucher |
-| Contrôle et passage | [Une seule commande](PASSAGE.md), en service | Refuse une pièce qui ouvrirait la peau et dit pourquoi, replie les mèches sur leur racine, fait les niveaux de détail et le côté droit, puis met les modèles à jour dans Unreal |
+| Contrôle et passage | [Une seule commande](PASSAGE.md), en service | Refuse une pièce qui ouvrirait la peau et dit pourquoi, prépare ses mèches et ses bords, ferme d'avance des places vides, fait le côté droit, puis met les modèles à jour dans Unreal |
 | Choix des pièces | `DA_CreatureParts`, à créer | Quelle pièce pour quel gène, quel niveau, quel régime. Ajouter une tête : une pièce dans Blender et une ligne ici, sans code |
-| Os, à chaque image | `EvoSkinPose`, sans rendu | Transpose `bones` (`evo_skin.py`), `joints` (`evo_look.py`) et `sit` (`evo_pieces.py`) : traduit la pose d'`EvoSkeleton::Build` et le phénotype en os. Tous les gestes restent : marche, nage, vol, broutage, prise, lutte. Vérifiable sans affichage |
-| Dessin | `UEvoSkinCrowdComponent` | Toute la foule : un composant d'Unreal par pièce et par niveau de détail |
-| Matière | `M_CreatureHide`, provisoire : déplie les mèches, couleurs simples, deux faces partout. À finir au lot A5 | Chair, mèche, corne, œil, voile, lus dans la couleur des sommets. Motif d'après la place sur le mannequin : U de la queue au nez, V autour du corps, bord sous le ventre |
-| Comparaison | Variable `evo.WholeSkin`, à créer | Les anciennes pièces ou la peau dans la même partie, éteinte par défaut |
+| Os, à chaque image | `EvoSkinPose`, sans rendu, en service dans l'essai | Transpose `bones` (`evo_skin.py`), `joints` (`evo_look.py`) et `sit` (`evo_pieces.py`) : traduit la pose d'`EvoSkeleton::Build` et le phénotype en os. Tous les gestes restent : marche, nage, vol, broutage, prise, lutte. Vérifiable sans affichage |
+| Dessin | `FEvoSkinCrowd`, en service dans l'essai | Toute la foule : un composant d'Unreal par modèle, et ce que porte chaque animal. Tronc, tête, pattes et pieds y suivent encore l'espèce, au hasard : les gènes les choisiront au lot A4 |
+| Matière | `M_CreatureHide`, provisoire : couleurs simples, deux faces partout. À finir au lot A5 | Chair, mèche, corne, œil, voile, lus dans les coordonnées de texture. Motif d'après la place sur le mannequin : U de la queue au nez, V autour du corps, bord sous le ventre |
+| Comparaison | Variable `evo.WholeSkin`, éteinte par défaut | Les anciennes pièces ou la peau dans la même partie. L'essai n'a encore ni cornes, ni carapace, ni nageoires, ni nourriture portée, et un animal qui meurt s'efface en anciennes pièces |
 
-**Pourquoi côte à côte et non soudées ?** À confirmer par la mesure du lot A1 :
+**Pourquoi côte à côte et non soudées ?** Confirmé par la mesure du lot A1 : souder un quadrupède en un seul modèle fait gagner 0,6 ms au mieux.
 
 | Façon | Ce qui se passe quand on ajoute des pièces |
 |---|---|
@@ -327,16 +318,66 @@ MetaHumans, et sa page ne dit pas si les pièces y sont soudées : on en reprend
 
 - **Dessiner la foule.** [`UInstancedSkinnedMeshComponent`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) dessine beaucoup de corps à os d'un coup. Le jeu
   lui donne ses propres os avec [`UAnimRuntimeTransformProviderData`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UAnimRuntimeTransformProviderDat-) : `AllocateTrack` pour un animal,
-  `UpdateTrack` à chaque image, puis `SubmitChanges` ; la pose précédente s'y donne aussi. Couleur, motif, taille et longueur du poil passent par les données par instance (voir la mise en garde plus haut).
-  **La documentation ne dit rien du coût ni des limites : à mesurer au lot A1.** En secours : `UPoseableMeshComponent` pour les quelques dizaines d'animaux les plus proches, pièces actuelles au-delà.
-- **C'est l'animal qui change de niveau de détail, jamais une pièce seule**, sinon une fente s'ouvre. Chaque niveau a ses propres raccords dans le gabarit. La page d'Epic ne montre aucun réglage du niveau par instance :
-  le jeu choisit, en rangeant l'animal dans les composants de son niveau.
-- **Aucun nombre de triangles n'est fixé d'avance.** C'est la mesure du lot A1 qui donne le budget d'un animal, avant de modeler les vraies pièces (section 6).
+  `UpdateTrack` à chaque image, puis `MarkTransformProviderDirty` ; la pose précédente s'y donne aussi. Couleur et motif passent par les données par instance.
+- **Ce que la documentation ne dit pas, appris au lot A1 :**
+  - **La couleur de chaque animal arrive à la matière** si *Used with Instanced Skinned Mesh* y est coché, et si le composant annonce ses nombres (`SetNumCustomDataFloats`).
+  - **Nanite jette les couleurs de sommets d'un modèle à os.** Tout ce que lit la matière passe par les coordonnées de texture.
+  - **Nanite prend les limites d'une pièce sur sa forme au repos**, et ignore celles qu'on lui donne : une tête disparaissait quand sa place de repos, onze mètres plus loin, sortait de l'image. `EvoMannequin::SetLimits` lui donne celles
+    de l'animal entier par la seule voie qui marche, l'extension des limites, au moment de s'en servir : enregistrée dans l'asset, Unreal la borne.
+  - Au loin, Unreal remet les os au repos : `SetAnimationMinScreenSize(-1)` l'évite.
+  - La place d'un animal dans la foule, qui décide de ce qui se voit, ne bouge que par bonds. Ses os font le reste du chemin.
 - **Ne jamais laisser Unreal recalculer les normales et les tangentes** : chaque pièce les calculerait sans connaître sa voisine, et une ligne apparaîtrait au raccord. Les réglages d'import les gardent.
 - **Ce que la pose donne.** `FEvoSkeletonPose` contient la colonne (`SpineFirst`, `SpineNum` : place, épaisseur et hauteur de chaque section), la racine, l'articulation et le bout de chaque membre (`Marks`), et le
   repère de la tête. Il manque les doigts et le jarret. Les animations posent le corps en couches (`EvoSkeletonLayers.h`) : la peau lit la pose finie, donc les ressorts, les pas et les gestes la suivent sans rien de plus.
 - **Une peau continue existe déjà, pour les portraits de l'interface** : `EvoStillBody` fond les volumes d'un corps immobile. Elle reste en place en attendant, mais ne sert pas de base : les modèles viennent de Blender.
 - **La même peau partout.** Une fois la nouvelle peau choisie, les portraits la prennent aussi (`MakeStill`). Sinon l'animal de la fiche ne ressemblerait plus à celui du monde.
+
+<a id="mesure-a1"></a>
+
+### La mesure du 31/12/2026
+
+![Le même troupeau : les animaux du jeu à gauche, l'essai à droite](Univers/essai_animaux.jpg)
+
+**Proposé au propriétaire, à valider :** Nanite, des pièces côte à côte et leurs mèches entières, places vides du quadrupède fermées d'avance. Temps moyen par image, en millisecondes, avec les arbres de l'essai. Le repère est **6,94**.
+
+| Vue | Aucun animal | Animaux du jeu | **Une seule peau** | Reste sous le repère |
+|---|---|---|---|---|
+| Planète | 4,7 (4,4 à 4,9) | 5,9 (5,7 à 6,0) | **6,5** (6,5 à 6,7) | 0,4 |
+| Troupeau à mi-hauteur | 5,0 (4,6 à 5,4) | 5,7 (5,6 à 5,7) | **6,3** (6,3 à 6,3) | 0,6 |
+| Troupeau de près | 4,5 (4,2 à 4,8) | 5,0 (4,6 à 5,4) | **4,8** (4,7 à 5,0) | 2,1 |
+
+Moyenne de quatre passages, en deux séries avec fenêtre et sans autre programme lourd. Entre parenthèses, le plus court et le plus long : c'est la part du hasard, jusqu'à 0,8 ms.
+
+**Un défaut reste à corriger (lot A6) : vu de l'orbite, une petite saccade une à trois fois par seconde.** Une image sur cent y dépasse 20 ms, contre 8 pour les animaux du jeu ; la moyenne ne le montre pas. Cause trouvée : les os de toute
+la foule partent vers la carte graphique en un seul envoi par image, et la réserve d'Unreal, faite de blocs de 32 Mo, se vide et se recrée sans cesse. Avec des blocs de 128 Mo (`d3d12.UploadHeap.BigBlock.PoolSize=134217728`, essayé au
+lancement, sur cinq secondes de trace) : aucune image longue sur 795, contre 6 et 14 dans deux traces sans ce réglage.
+
+**Ce qui a été essayé**, dans d'autres séries, sans fenêtre, avec un code d'essai retiré depuis. Moyenne de l'aller et du retour, de huit passages pour la version proposée. D'un passage à l'autre, le même cas varie de 0,5 ms, et une fois de 1,5 : un écart plus petit ne veut rien dire.
+
+| Essai | Planète | Mi-hauteur | Près | Ce qu'on en retient |
+|---|---|---|---|---|
+| **Version proposée** | **6,1** | **6,5** | **4,7** | |
+| Nos quatre niveaux de détail, mèches repliées | 8,2 | 8,8 | 6,6 | **Dépasse le repère.** Écarté : 1 à 2 ms de plus que Nanite à pièces égales |
+| Places vides bouchées, sans rien fermer d'avance | 7,1 | 6,6 | 5,2 | Fermer d'avance celles du quadrupède |
+| Quadrupède soudé en un seul modèle | 5,8 | 5,9 | 4,7 | Trop peu pour un modèle par combinaison de pièces |
+| Peau seule, sans aucune mèche | 5,9 | 5,7 | 5,3 | Les mèches coûtent peu : on les garde toutes |
+| Moitié moins de triangles et de mèches | 6,1 | 6,0 | 5,1 | Alléger ne rapporte presque rien |
+| Quatre fois plus de triangles | 6,2 | 6,3 | 5,2 | Il reste de la place pour de belles pièces |
+| 25, puis 100, puis 200 pièces différentes | 5,9 · 6,0 · 6,3 | 6,5 · 6,1 · 6,5 | 4,7 · 5,1 · 5,1 | Le nombre de pièces reste libre |
+| Sans ombre portée | 6,0 | 5,8 | 4,9 | Les ombres coûtent 0,3 à 0,5 ms sur la carte graphique : on les garde |
+| Matière à une seule face | 6,0 | 6,5 | 5,1 | La seconde face ne coûte rien de mesurable |
+| Les 2 000 animaux avec **huit paires** | **10,0** | **8,5** | 5,5 | **Dépasse** : voir plus bas |
+
+- **Ce n'est plus la carte graphique qui limite, c'est le processeur** : il calcule les os de chaque pièce de chaque animal. Vu de l'orbite, son travail passe de 3,9 à 5,7 ms par image. Plus un animal porte de pièces, plus il coûte.
+- **Une planète où les 2 000 animaux auraient huit paires tomberait à 100 images par seconde** vue de l'orbite. Les animaux du jeu y sont déjà à 6,8 ms. Après quinze minutes de partie libre, 86 % des animaux ont deux paires, et trois
+  sur 2 000 en ont quatre. S'il faut un jour gagner de la place, commencer par **ne pas recalculer à chaque image les os des animaux lointains** (lot A6), qui ne font que quelques points à l'écran.
+- **Les raccords, regardés dans le jeu** : de près, à mi-distance et en marche ; avec leurs mèches sur les seize corps du podium, et sans aucune mèche sur quatre d'entre eux. Aucune ligne. À un grossissement que le jeu n'atteint
+  pas, quelques fentes de moins d'un millimètre sur la peau nue.
+
+**Comment c'est mesuré.** `Evolution.Performances.Animaux`, dans le jeu ([commande](../TESTS.md#ligne)) : 1600 × 900, RTX 5070 Ti, 2 000 animaux, l'herbe et les bois au plus haut, comme pour les arbres. Dans chaque vue, les versions se suivent, à l'aller
+puis au retour. Ces temps comprennent ceux de l'éditeur. Ni le paquet livré ni une carte graphique plus modeste n'ont été mesurés.
+
+**Regarder l'essai** : `.\Tools\Models.ps1` une fois, puis dans une partie `evo.WholeSkin 1`, et `evo.FloraSet Leafy` pour les arbres. `evo.Podium 8` donne huit paires à un animal, `evo.Podium 9` un long cou.
 
 ### Couleurs et motifs
 
@@ -358,7 +399,7 @@ MetaHumans, et sa page ne dit pas si les pièces y sont soudées : on en reprend
 ### Contrôles
 
 - En service, au début de chaque passage : chaque pièce finit exactement par ses raccords, sans autre bord ouvert, avec huit os par sommet au plus ; sinon elle est refusée. `Evolution.Modeles` vérifie dans Unreal que les
-  raccords restent fermés à chaque niveau de détail, à toutes les places et dans toutes les poses.
+  raccords restent fermés à toutes les places et dans toutes les poses, et que chaque bord continue sous la pièce voisine. `Evolution.Creatures.Poses` vérifie les os de la peau sur cinq cents corps extrêmes.
 - À reprendre au lot A2 sur les vraies pièces (`scene_pieces.py` le fait sur celles de l'essai) : cent animaux au hasard, assemblés avec toutes les pièces, de zéro à huit paires. Aucun bord ouvert, aucun écart, 2 % de surface
   retournée au plus, aucune plaque de peau nue.
 - À écrire, le test `Evolution.Creatures.Peau` : pour chaque ligne du tableau, pousser le gène du minimum au maximum. La peau doit changer au bon endroit, sans trou, sans triangle retourné, sans partie
@@ -550,7 +591,7 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 | [Procedural Vegetation Editor](https://dev.epicgames.com/documentation/unreal-engine/procedural-vegetation-editor-in-unreal-engine?lang=en-US) | Expérimental, avec de gros changements possibles d'une version à l'autre : les plantes faites en 5.7 ne s'ouvrent pas en 5.8 | Non, trop changeant. Les arbres viennent de Blender |
 | [Local Fog Volumes](https://dev.epicgames.com/documentation/unreal-engine/local-fog-volumes-in-unreal-engine?lang=en-US) | Sphères de brume, 32 par vue au départ, coût proche de celui d'une lumière dynamique, sans ombre. Sur un matériau transparent, calcul par sommet seulement | Oui, posées par le champ de brume de la simulation. Vérifier le raccord avec l'eau |
 | [Single Layer Water](https://dev.epicgames.com/documentation/unreal-engine/single-layer-water-shading-model-in-unreal-engine?lang=en-US) | Diffusion, absorption, reflets, réfraction et ombres ; pas les filets de lumière | Un essai face à `M_Water` |
-| [Instanced Skinned Mesh](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) | Données par instance ; le jeu peut fournir ses propres os. Rien sur le coût. Un utilisateur signale en 5.7 que la matière ignore ces données (section 4) | Oui, pour toutes les pièces d'animaux, si le lot A1 le confirme |
+| [Instanced Skinned Mesh](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/UInstancedSkinnedMeshComponent?lang=en-US) | Données par instance ; le jeu peut fournir ses propres os. Rien sur le coût. Un utilisateur signale en 5.7 que la matière ignore ces données (section 4) | Oui, pour toutes les pièces d'animaux : [confirmé au lot A1](#mesure-a1) |
 | [Mutable](https://dev.epicgames.com/documentation/unreal-engine/mutable-skeletal-mesh-generation-in-unreal-engine) | Compose des personnages, animaux compris, dans l'éditeur ou en jeu. Sorti de bêta en 5.9 ([notes de version](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes?lang=en-US)) | En secours seulement : une peau par combinaison ne se partage plus quand il y a beaucoup de pièces (section 4) |
 | [Nanite Assemblies](https://dev.epicgames.com/documentation/unreal-engine/nanite-assemblies?lang=en-US) | Un feuillage composé de pièces. Les outils qui aident à en créer sont expérimentaux | Non : nos arbres sont entiers |
 | [MegaLights](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine?lang=en-US) | Demande le lancer de rayons matériel, éteint dans ce projet | Non |
@@ -562,7 +603,8 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 Le budget d'un modèle se fixe **après la mesure et avant de modeler** : le découvrir à la fin obligerait à refaire les pièces. L'agent qui mesure le propose, avec ses chiffres.
 
 - **Un arbre** : 10 000 triangles, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-v1). À revoir si les animaux ont besoin de cette place.
-- **Une pièce d'animal** : lot A1.
+- **Une pièce d'animal**, proposé d'après la [mesure](#mesure-a1), à valider par le propriétaire : **40 000 triangles au plus telle qu'on la modèle, mèches comprises**, et 100 000 pour un quadrupède entier. Les pièces provisoires en ont 500 à 37 000, et le
+  quadrupède 84 000 ; quatre fois plus tenait encore. **Garder toutes les mèches de la planche de référence**, environ 4 500 par quadrupède. Le vrai plafond est le nombre de morceaux par animal, donc le calcul de ses os.
 
 Les autres nombres de triangles donnés dans cette note décrivent des essais, pas des limites.
 
@@ -754,27 +796,26 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
-| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires. D'abord : la couleur par animal arrive-t-elle à la matière ? Puis 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; une foule ordinaire, puis une foule à huit paires ; **peau seule, puis avec ses mèches, repliées sur leur racine ou portées entières** ; places vides bouchées ou fermées d'avance ; pièces côte à côte contre peau soudée ; os et ombres ; **Nanite à la place de nos quatre niveaux de détail**, qui l'emporte à temps égal comme pour les arbres, si les raccords restent fermés. Vérifier de près qu'aucune ligne n'apparaît aux raccords, ni ombre fausse sur une peau très étirée. **Fixer le budget d'une pièce et le nombre de mèches**. Les pièces sont prêtes ([ce qu'il faut savoir](#pour-a1)) | Oui |
-| [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés à chaque niveau. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
+| [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) attendent la validation du propriétaire** | Oui |
+| [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
 | [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à huit paires, et **chaque ligne du tableau des variantes (section 4) se voit** ; `MaxStubs` porté à 8 ; gestes, proportions, membres qui poussent ; éteint par défaut ; le test `Evolution.Creatures.Peau` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |
 | [ ] | A5 | Pigments, motif de lignée découpé mèche par mèche, longueur des mèches selon `Fur`, plumes et écailles ; corne, voile, œil à pupille ronde ; pelage hérissé au froid | Oui |
-| [ ] | A6 | Foule, niveaux de détail, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces ; les portraits de l'interface prennent la même peau | Oui |
+| [ ] | A6 | Foule, os au loin, ombres et coût ; puis la peau par défaut et le retrait des anciennes pièces ; les portraits de l'interface prennent la même peau | Oui |
 | [ ] | M1 | Sol de chaque biome : textures, sentiers, tapis de mi-hauteur | Oui |
 | [ ] | M2 | Lumière, ciel, eau | Oui |
 | [ ] | M3 | **Les huit biomes un par un** : mélange des plantes, couleurs du sol, pierres, eau, air, jusqu'à ressembler à l'image du biome (section 5). Envoyer au propriétaire la capture du jeu et l'image côte à côte. Puis saisons, météo et nuit | Oui |
 
-**Si une mesure dépasse 6,94 ms par image**, gagner d'abord sur les niveaux de détail, le nombre de mèches au loin, les os au loin et les ombres. Jamais sur le nombre de pièces ni sur les vraies feuilles sans l'accord du propriétaire.
+**Si une mesure dépasse 6,94 ms par image**, gagner d'abord sur les os au loin et les ombres. Jamais sur le nombre de pièces ni sur les vraies feuilles sans l'accord du propriétaire.
 
-<a id="pour-a1"></a>
+**Pour la suite des animaux (A2 à A6).**
 
-**Pour mesurer les animaux (A1).** `.\Tools\Models.ps1` fabrique les 62 modèles de pièces dans `Content/Meshes/Animals`, avec leurs quatre niveaux ([réglages](PASSAGE.md#niveaux)).
-
-- Un quadrupède en porte 23, dont douze bouchons, soit 82 272 triangles et 4 256 mèches de près. `worn` (`passage/animal.py`) donne ses pièces, et la place, le sens et l'échelle de chaque os : le modèle à suivre pour `EvoSkinPose`.
-- **Donner au composant ses propres limites** : celles d'une pièce sont fausses sur un animal, et Unreal cesse de la dessiner ([pourquoi](PASSAGE.md#unreal)).
-- **Le tronc est ce qui pèse au loin.** Ses seize flancs l'empêchent de s'alléger : 1 882 triangles au dernier niveau, un tiers de l'animal. Essayer les places fermées d'avance.
-- La matière dessine les deux faces partout : il le faut pour les mèches, qui sont ouvertes, pas pour la peau. Mesurer ce que coûte la seconde.
-- Peau nue très étirée : si l'ombre est fausse, essayer [deux directions couchées dans la peau](PASSAGE.md#sommets), comme pour les mèches.
+- **Modeler une seule version de chaque pièce**, complète, avec toutes ses mèches : Nanite et la commande font le reste.
+- **Une mèche est redessinée pour un quadrupède ordinaire.** Si le gabarit ou les proportions de cet animal changent (`WHO` dans `passage/animal.py`), relancer la commande suffit.
+- **Au lot A4**, le choix des pièces selon les gènes remplace celui de `FEvoSkinCrowd::Dress`, qui suit l'espèce. Prévoir une version « long cou » des têtes, et ajouter à **Closed Trunks** les dispositions de pattes devenues courantes.
+- **Au lot A5**, la longueur du poil (`Fur`) : trois longueurs par pièce, faites par la commande. Voir [les mèches](#les-mèches-dans-unreal). Les pointes des mèches doivent suivre le pigment de l'animal : encore crème pour
+  tous, elles tirent vers le vert sous le ciel et cachent sa teinte.
+- **Au lot A6**, supprimer la [saccade vue de l'orbite](#mesure-a1), et gagner sur le processeur : os des animaux lointains recalculés moins souvent, doigts et griffes confondus avec la paume.
 
 **Au début.** Lire `CLAUDE.md`, cette section, puis seulement la section du lot : 4 pour A, 8 pour V, 5 pour M, et [le guide du passage](PASSAGE.md) pour tout modèle.
 
@@ -782,7 +823,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 
 - Les modèles se font dans Blender, jamais par du code d'Unreal ; seules les formes provisoires des mesures font exception. Le fichier `.blend` est la source : aucun script ne réécrit un modèle qui existe.
 - **Le C++ garde le cœur et la logique** : simulation, gènes, règles, choix des pièces d'après les gènes. **Pour le reste, prendre les outils fournis par Unreal** plutôt que d'écrire les nôtres : import, matières, dessin des
-  foules, os, vent, passage d'un niveau de détail à l'autre (avec nos propres modèles), réglages dans des assets. Si l'un d'eux ne suffit pas, dire pourquoi en une phrase.
+  foules, os, vent, allègement au loin, réglages dans des assets. Si l'un d'eux ne suffit pas, dire pourquoi en une phrase.
 - Travailler et pousser sur `claude/refonte-3d`. Lire les autres branches si besoin, ne pas les modifier ni les fusionner sans accord.
 - Tout reste éteint par défaut tant que le propriétaire n'a pas vu le résultat et choisi. Lui envoyer des images.
 - **Regarder le résultat dans le jeu avant de conclure**, en mouvement et aux proportions du jeu ([filmer](../COMMANDES.md#filmer)). Au lot P1, tous les contrôles passaient alors que les animaux sautaient à l'image : ils menaient un
@@ -803,5 +844,6 @@ ce qui a été vérifié et ce qui ne l'est pas. Commiter et pousser.
 - Un premier essai de peau sur des os a été écrit dans Unreal, puis retiré le 23/12/2026 : la peau relève des modèles de cette refonte. Il se retrouve dans le commit `07083bc` (branche `claude/charming-newton-tbynam`).
 - L'essai de pièces a donné trois erreurs à ne pas refaire : lire le nombre de pattes dans l'ancien module `Legs` (4) au lieu du graphe du corps (8) ; planter le pelage après coup, d'après la direction que donnent les os (il
   passe sous la peau étirée) ; se fier au seul contrôle des bords ouverts (un cratère n'en est pas un).
-- **La taille d'un modèle à l'écran est, pour Unreal, celle de la diagonale de sa boîte**, pas de sa hauteur : 3,5 m pour un arbre de 2,4 m, soit 0,33 de l'écran à 20 m et 0,13 à 50 m. À savoir pour les niveaux de détail des
-  animaux : calculés sur la hauteur, ceux des arbres servaient chacun 1,4 fois trop loin.
+- **Mèches repliées sur leur racine et quatre niveaux de détail faits par nous**, pour les pièces d'animaux : essayés, mesurés et retirés le 31/12/2026. Nanite jette une mèche repliée, qui n'a plus de surface, et va plus vite que nos niveaux.
+- **Un tronc couvert de longues lames** a d'abord été pris pour un défaut de Nanite. C'était notre calcul : à la racine de la queue, la colonne recule un peu, et tout le tronc se retrouvait écrasé sur un point. Un défaut qui va et vient
+  à l'image se cherche dans les nombres (`Evolution.Creatures.Poses`).
