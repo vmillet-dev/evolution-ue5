@@ -933,6 +933,27 @@ void FEvoModelSpec::Define()
 		TestTrue(TEXT("L'arbre de l'atelier est remis comme il était"), Workshop->Models().Update().Succeeded());
 	});
 
+	It(TEXT("Un arbre étroit comme un cyprès garde un volume caché, plus mince, au lieu d'arrêter la commande"), [this]()
+	{
+		if (!Workshop) { return; }
+		const FString Kept = FPaths::ChangeExtension(Workshop->Tree(), TEXT("kept"));
+		IFileManager::Get().Copy(*Kept, *Workshop->Tree());
+		// All the leaves against the trunk, closer to it than the volume is pushed in under them (SINK, evo_tree.py).
+		if (!Edit(*this, Workshop->Tree(), TEXT("for v in bpy.data.objects['Oak (feuilles)'].data.vertices: v.co.x = v.co.y = 0"))) { return; }
+		TestTrue(TEXT("L'arbre étroit passe"), Workshop->Models().Update().Succeeded());
+		const FMeshDescription& Shape = *Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetMeshDescription(0);
+		const FStaticMeshConstAttributes Attributes(Shape);
+		int32 Volume = 0;
+		for (const FVertexInstanceID Corner : Shape.VertexInstances().GetElementIDs())
+		{
+			const FVector4f Color = Attributes.GetVertexInstanceColors()[Corner];
+			Volume += Color.X > 0.5f && Color.Z < 0.001f;
+		}
+		TestTrue(TEXT("Il a un volume caché"), Volume > 0);
+		IFileManager::Get().Move(*Workshop->Tree(), *Kept);
+		TestTrue(TEXT("L'arbre de l'atelier est remis comme il était"), Workshop->Models().Update().Succeeded());
+	});
+
 	It(TEXT("Une retouche à la main arrive dans Unreal par la même commande, et rien d'autre ne bouge"), [this]()
 	{
 		if (!Workshop) { return; }

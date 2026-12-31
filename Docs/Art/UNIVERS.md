@@ -752,7 +752,7 @@ Le premier donne la hauteur ordinaire, et **l'un des quatre dépasse** : un long
 
 - **Le volume caché d'un sapin se tient dans la partie droite du fût.** Il est bombé partout : entre deux cimes ou le long d'une cime couchée, il coupe en ligne droite et se voit. Là-haut, des feuilles libres suffisent.
 - **Un arbre clairsemé garde un petit volume caché dans sa partie la plus serrée.** Si toutes ses feuilles sont libres, la commande le prend pour une grande couronne pleine, et ses étages du bas sortent presque noirs.
-- **Un volume caché trop mince disparaît, et la commande s'arrête** (« division by zero » dans `models.log`). Il lui faut des feuilles à plus de 5 % de la hauteur autour du tronc.
+- **Un arbre très étroit, une colonne ou un cyprès**, garde un volume caché plus mince que les autres : la commande le rentre deux fois moins, autant de fois qu'il faut pour qu'il en reste.
 - **Plusieurs couronnes doivent se toucher.** Entre trois cimes trop écartées, le volume caché se voit. Rapprochées, elles gardent leurs trois hauteurs et ferment le milieu. Pour deux plateaux vraiment séparés, seul le plus grand porte un volume : les feuilles de l'autre sont libres, et il reste assez dense.
 - **Des étages de fleurs se font avec des masses allongées**, deux bouquets inégaux côte à côte et aplatis. Un bouquet rond par étage fait des boules empilées.
 - **Sur du bois mort**, une branche arrachée finit en éclat, pas en bouchon, et un gros bras sort du fût par une épaule plus large que lui.

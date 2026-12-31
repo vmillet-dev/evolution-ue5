@@ -75,6 +75,8 @@ def crown(p, sink, triangles):
     mesh = openvdb.FloatGrid(background=float(4 * step))
     mesh.copyFromArray(np.clip(field + sink, -4 * step, 4 * step).reshape(size).astype(np.float32))
     v, t, q = mesh.convertToPolygons(isovalue=0.0, adaptivity=0.0)
+    if not len(t) + len(q) and sink > 1e-3:  # the leaves are closer to the trunk than that: half as deep
+        return crown(p, sink / 2, triangles)
     q = np.asarray(q, int).reshape(-1, 4)
     v, t = np.asarray(v, float) * step + low, np.concatenate([np.asarray(t, int).reshape(-1, 3), q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     if (v[t[:, 0]] * np.cross(v[t[:, 1]], v[t[:, 2]])).sum() < 0:
