@@ -3,7 +3,7 @@
 Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
 rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : quatre chênes et un arbre de chaque autre essence ; [leurs variantes](UNIVERS.md#variantes) arrivent essence par essence. Rien dans le jeu ne les utilise encore.**
+**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : quatre chênes et un arbre de chaque autre essence ; [leurs variantes](UNIVERS.md#variantes), trois par essence, attendent son accord. Rien dans le jeu ne les utilise encore.**
 
 [Retoucher](#retoucher) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
@@ -31,8 +31,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend`, `chenes.blend` | Le premier chêne ; trois autres | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` |
-| `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend` | Quatre sapins, quatre sapins élancés, quatre bouleaux, quatre arbres parasols, quatre palmiers, quatre cerisiers, quatre saules | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow` ; puis `_2`, `_3`, `_4` |
-| `arbres/arbres_morts.blend` | Un arbre mort | `SM_DeadTree` |
+| `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend`, `arbres_morts.blend` | Quatre arbres chacun | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow`, `SM_DeadTree` ; puis `_2`, `_3`, `_4` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
