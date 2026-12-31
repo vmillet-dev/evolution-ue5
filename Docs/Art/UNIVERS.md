@@ -733,6 +733,9 @@ Le premier donne la hauteur ordinaire, et **l'un des quatre dépasse** : un long
 | Arbre parasol 2 | 9 958 | ×1,35 | Un long fût, un petit plateau à mi-hauteur, un grand au-dessus de tout |
 | Arbre parasol 3 | 9 800 | ×1 | Couché par le vent, la couronne file d'un seul côté |
 | Arbre parasol 4 | 9 960 | ×1 | Fourchu dès le bas, un plateau par fût, à deux hauteurs |
+| Palmier 2 | 7 602 | ×1,35 | Droit et très haut, 21 palmes |
+| Palmier 3 | 9 824 | ×1 | Deux fûts partis du même pied, l'un plus haut que l'autre |
+| Palmier 4 | 7 046 | ×1 | Presque couché, puis il se redresse vers la lumière |
 
 **Ce qu'ils ont appris** :
 
@@ -860,7 +863,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
-| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : [le premier chêne](#premier-arbre), trois autres et [un arbre de chaque autre essence](#essences) sont validés par le propriétaire (31/12/2026).* Restent [les variantes](#variantes), quatre arbres par essence. Faites : sapin, sapin élancé, bouleau, arbre parasol. À faire : palmier, cerisier, saule, arbre mort | Non |
+| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : [le premier chêne](#premier-arbre), trois autres et [un arbre de chaque autre essence](#essences) sont validés par le propriétaire (31/12/2026).* Restent [les variantes](#variantes), quatre arbres par essence. Faites : sapin, sapin élancé, bouleau, arbre parasol, palmier. À faire : cerisier, saule, arbre mort | Non |
 | [ ] | V3 | D'abord [la scène d'essai](../../ROADMAP.md#univers), pour voir un modèle de Blender comme dans le jeu. Puis **les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
