@@ -6,7 +6,8 @@ utilisent pas encore tous pour décider.
 
 **En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
 choisi **Nanite, à 10 000 triangles par arbre**. V2, modeler les arbres, est en cours : [un premier chêne](Docs/Art/UNIVERS.md#premier-arbre) est validé, et les
-autres arbres suivent son allure. Les animaux sont mesurés aussi (A1) : [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1) tiennent, et ce choix attend la validation du propriétaire.
+autres arbres suivent son allure. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
 
@@ -69,8 +70,9 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
   plantes du joueur (V5). *V1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-v1), puis Nanite et 10 000 triangles par
   arbre. Éteint dans le jeu, `evo.FloraSet Leafy` le montre. V2 en cours : un premier arbre, [un chêne](Docs/Art/UNIVERS.md#premier-arbre), validé le 31/12/2026 ; restent les autres essences.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
-  couleurs (A5), foule (A6). *A1 fait le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), à valider par le propriétaire. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes.
-  Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une première tête finie.*
+  couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
+  au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une
+  première tête finie.*
 - [ ] **M1 à M3 · Monde.** Sol et mi-hauteur ; lumière, ciel et eau ; les huit biomes un par un, comparés à leur image de référence, puis saisons, météo et nuit.
 
 <a id="ouverts"></a>
@@ -118,7 +120,7 @@ restent dans le guide du sujet concerné.
   comme les feuilles, corps adulte, regard doux, pupilles rondes, pigments naturels, motif de lignée sans effet sur la survie. L’étrange vient de l’évolution.
   Blender produit les modèles : des arbres entiers qu’Unreal sème, des pièces sans limite de nombre qu’il assemble en une seule peau. Aucune forme permise par les
   gènes n’est retirée. La nature s’enrichit autant que les animaux, dans chacun des huit biomes. Arbres environ une fois et demie plus grands, nuit lumineuse.
-  La règle est 144 images/s avec 2 000 animaux : [le budget d’une pièce d’animal](Docs/Art/UNIVERS.md#6-budget-et-ordre), tiré de la mesure, attend sa validation. [Détail](Docs/Art/UNIVERS.md).
+  La règle est 144 images/s avec 2 000 animaux. Nanite allège aussi leurs pièces, posées côte à côte avec toutes leurs mèches : [40 000 triangles au plus chacune](Docs/Art/UNIVERS.md#6-budget-et-ordre). [Détail](Docs/Art/UNIVERS.md).
 - **Technique.** Deux modules, `evolution` et `evolutionEditor`, organisés par dossiers. Le C++ garde le cœur et la logique, les outils d’Unreal font le reste.
   La simulation est indépendante de la caméra. Garder les cadences par système. Mesurer avant d’introduire
   des niveaux de détail. Préserver les [choix de fluidité et de rendu](Docs/PERFORMANCES.md).

@@ -93,6 +93,7 @@ Les règles de la peau sont dans [UNIVERS.md, section 4](UNIVERS.md#des-pièces-
 - **Une pièce de plus** : dupliquer un objet et son squelette, changer le nom, retoucher. Le nom commence par la famille ; Unreal reçoit `SK_` et ce nom.
 - **Ne pas bouger le bord ouvert.** C'est le raccord avec la pièce voisine, et il est contrôlé au dixième de millimètre. Pour l'oublier : en mode Édition, Alt+clic sur le bord, puis H.
 - **Huit os par sommet au plus**, pris parmi ceux du gabarit. Les os eux-mêmes ne se déplacent pas.
+- **40 000 triangles au plus**, mèches comprises ([budget](UNIVERS.md#6-budget-et-ordre)).
 - Les modificateurs sont appliqués par la commande, sans toucher au fichier.
 
 | Famille | Elle finit à | La commande en tire |

@@ -1,8 +1,8 @@
 # Refonte de l'univers 3D
 
 **Statut au 31/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Dans le jeu, il y a pour l'instant les
-animations des corps, validées, et un essai des arbres et de la prairie que l'on montre à la demande. Il est [mesuré](#mesure-v1), et le propriétaire a choisi : Nanite allège les arbres, qui comptent jusqu'à 10 000 triangles.
-Les modèles passent de Blender à Unreal [en une seule commande](PASSAGE.md).
+animations des corps, validées, et deux essais que l'on montre à la demande : les arbres et la prairie, et les animaux en une seule peau. Ils sont mesurés ([arbres](#mesure-v1), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
+allège les deux, avec 10 000 triangles au plus par arbre et 40 000 par pièce d'animal. Les modèles passent de Blender à Unreal [en une seule commande](PASSAGE.md).
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
 - **La direction des animaux est « grandes mèches »** (section 4) : un pelage sculpté, de la même écriture que les feuilles, et des pupilles rondes pour tous.
@@ -338,7 +338,9 @@ MetaHumans, et sa page ne dit pas si les pièces y sont soudées : on en reprend
 
 ![Le même troupeau : les animaux du jeu à gauche, l'essai à droite](Univers/essai_animaux.jpg)
 
-**Proposé au propriétaire, à valider :** Nanite, des pièces côte à côte et leurs mèches entières, places vides du quadrupède fermées d'avance. Temps moyen par image, en millisecondes, avec les arbres de l'essai. Le repère est **6,94**.
+> **Décidé par le propriétaire le 31/12/2026 : Nanite, des pièces côte à côte, toutes leurs mèches, et [40 000 triangles au plus par pièce](#6-budget-et-ordre).** Les places vides du quadrupède sont fermées d'avance.
+
+Temps moyen par image, en millisecondes, avec les arbres de l'essai. Le repère est **6,94**.
 
 | Vue | Aucun animal | Animaux du jeu | **Une seule peau** | Reste sous le repère |
 |---|---|---|---|---|
@@ -352,11 +354,11 @@ Moyenne de quatre passages, en deux séries avec fenêtre et sans autre programm
 la foule partent vers la carte graphique en un seul envoi par image, et la réserve d'Unreal, faite de blocs de 32 Mo, se vide et se recrée sans cesse. Avec des blocs de 128 Mo (`d3d12.UploadHeap.BigBlock.PoolSize=134217728`, essayé au
 lancement, sur cinq secondes de trace) : aucune image longue sur 795, contre 6 et 14 dans deux traces sans ce réglage.
 
-**Ce qui a été essayé**, dans d'autres séries, sans fenêtre, avec un code d'essai retiré depuis. Moyenne de l'aller et du retour, de huit passages pour la version proposée. D'un passage à l'autre, le même cas varie de 0,5 ms, et une fois de 1,5 : un écart plus petit ne veut rien dire.
+**Ce qui a été essayé**, dans d'autres séries, sans fenêtre, avec un code d'essai retiré depuis. Moyenne de l'aller et du retour, de huit passages pour la version retenue. D'un passage à l'autre, le même cas varie de 0,5 ms, et une fois de 1,5 : un écart plus petit ne veut rien dire.
 
 | Essai | Planète | Mi-hauteur | Près | Ce qu'on en retient |
 |---|---|---|---|---|
-| **Version proposée** | **6,1** | **6,5** | **4,7** | |
+| **Version retenue** | **6,1** | **6,5** | **4,7** | |
 | Nos quatre niveaux de détail, mèches repliées | 8,2 | 8,8 | 6,6 | **Dépasse le repère.** Écarté : 1 à 2 ms de plus que Nanite à pièces égales |
 | Places vides bouchées, sans rien fermer d'avance | 7,1 | 6,6 | 5,2 | Fermer d'avance celles du quadrupède |
 | Quadrupède soudé en un seul modèle | 5,8 | 5,9 | 4,7 | Trop peu pour un modèle par combinaison de pièces |
@@ -598,12 +600,12 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 
 ## 6. Budget et ordre
 
-**Une seule règle : 144 images par seconde avec 2 000 animaux** (6,94 ms par image). Aucun nombre de triangles n'est imposé, ni pour un animal, ni pour un arbre.
+**Une seule règle : 144 images par seconde avec 2 000 animaux** (6,94 ms par image). Aucun nombre de triangles n'est imposé d'avance, ni pour un animal, ni pour un arbre.
 
 Le budget d'un modèle se fixe **après la mesure et avant de modeler** : le découvrir à la fin obligerait à refaire les pièces. L'agent qui mesure le propose, avec ses chiffres.
 
 - **Un arbre** : 10 000 triangles, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-v1). À revoir si les animaux ont besoin de cette place.
-- **Une pièce d'animal**, proposé d'après la [mesure](#mesure-a1), à valider par le propriétaire : **40 000 triangles au plus telle qu'on la modèle, mèches comprises**, et 100 000 pour un quadrupède entier. Les pièces provisoires en ont 500 à 37 000, et le
+- **Une pièce d'animal** : 40 000 triangles au plus telle qu'on la modèle, mèches comprises, et 100 000 pour un quadrupède entier, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-a1). Les pièces provisoires en ont 500 à 37 000, et le
   quadrupède 84 000 ; quatre fois plus tenait encore. **Garder toutes les mèches de la planche de référence**, environ 4 500 par quadrupède. Le vrai plafond est le nombre de morceaux par animal, donc le calcul de ses os.
 
 Les autres nombres de triangles donnés dans cette note décrivent des essais, pas des limites.
@@ -629,7 +631,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Animations des corps | **Validées** le 30/12/2026, sur des films du jeu, et allumées ([comment elles marchent](../PLANS_DU_CORPS.md#mouvement)) |
 | Animaux étranges | **L'évolution s'en charge** : aucun modèle fait exprès pour être « wtf » |
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
-| Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs (section 4) |
+| Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs. **Posées côte à côte, avec toutes leurs mèches, et allégées au loin par Nanite** (31/12/2026), comme les arbres (section 4) |
 | Variantes des animaux | **La refonte n'en retire aucune** : de zéro à huit paires de membres, pattes, bras, ailes ou nageoires, avec ou sans griffes, doigts et pouce (section 4) |
 | Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main |
 | Arbres | **Des arbres entiers**, plusieurs par essence, avec de **vraies feuilles**. **Nanite les allège au loin** (31/12/2026) : un seul modèle par arbre et aucun niveau de détail fait par nous, car c'est au moteur de s'en charger. À temps égal, le plus simple à maintenir l'emporte (section 8) |
@@ -639,7 +641,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (section 9). Première étape après l'essai : arbres et mi-hauteur |
-| Budget de triangles | **Fixé par la mesure**, avant de modeler (section 6). Un arbre : **10 000** (31/12/2026), à revoir plus tard s'il le faut |
+| Budget de triangles | **Fixé par la mesure**, avant de modeler (section 6). Un arbre : **10 000** (31/12/2026), à revoir plus tard s'il le faut. Une pièce d'animal : **40 000**, mèches comprises, et **100 000** pour un quadrupède entier (31/12/2026) |
 | C++ et outils d'Unreal | **Le C++ garde le cœur et la logique. Pour le reste, les outils fournis par Unreal**, plus faciles à maintenir (section 9) |
 
 ## 8. Les arbres : vraies feuilles et vent léger
@@ -796,7 +798,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
-| [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) attendent la validation du propriétaire** | Oui |
+| [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
 | [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à huit paires, et **chaque ligne du tableau des variantes (section 4) se voit** ; `MaxStubs` porté à 8 ; gestes, proportions, membres qui poussent ; éteint par défaut ; le test `Evolution.Creatures.Peau` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |
@@ -810,7 +812,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 
 **Pour la suite des animaux (A2 à A6).**
 
-- **Modeler une seule version de chaque pièce**, complète, avec toutes ses mèches : Nanite et la commande font le reste.
+- **Modeler une seule version de chaque pièce**, complète, avec toutes ses mèches, [40 000 triangles au plus](#6-budget-et-ordre) : Nanite et la commande font le reste.
 - **Une mèche est redessinée pour un quadrupède ordinaire.** Si le gabarit ou les proportions de cet animal changent (`WHO` dans `passage/animal.py`), relancer la commande suffit.
 - **Au lot A4**, le choix des pièces selon les gènes remplace celui de `FEvoSkinCrowd::Dress`, qui suit l'espèce. Prévoir une version « long cou » des têtes, et ajouter à **Closed Trunks** les dispositions de pattes devenues courantes.
 - **Au lot A5**, la longueur du poil (`Fur`) : trois longueurs par pièce, faites par la commande. Voir [les mèches](#les-mèches-dans-unreal). Les pointes des mèches doivent suivre le pigment de l'animal : encore crème pour
