@@ -18196,8 +18196,8 @@ msgstr "{0} species born here"
 #. SourceLocation:	Source/evolution/UI/EvoResearchTell.cpp(303)
 #: Source/evolution/UI/EvoResearchTell.cpp(303)
 msgctxt "EvoResearchWords,MoreBirths"
-msgid "more animals must be born here"
-msgstr "more animals must be born here"
+msgid "too few born here"
+msgstr "too few born here"
 
 #. Key:	StillHold
 #. SourceLocation:	Source/evolution/UI/EvoResearchTell.cpp(308)

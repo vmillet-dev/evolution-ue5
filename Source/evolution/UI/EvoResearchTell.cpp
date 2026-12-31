@@ -300,7 +300,7 @@ TArray<FEvoNextMilestone> EvoResearchTell::GetNext(const UEvoSimulation& Sim, in
 		if (Next.Share >= 1.f)
 		{
 			// Everything is there but the births, or but the time.
-			if (Native < Tree->MinNativeShare) { Next.Share = 0.95f; Next.Held = LOCTEXT("MoreBirths", "more animals must be born here"); }
+			if (Native < Tree->MinNativeShare) { Next.Share = 0.95f; Next.Held = LOCTEXT("MoreBirths", "too few born here"); }
 			else
 			{
 				const float* Held = State.Held.Find(M.Id);
