@@ -3,7 +3,7 @@
 Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
 rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : quatre chênes et un arbre de chaque autre essence. Rien dans le jeu ne les utilise encore.**
+**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : quatre chênes et un arbre de chaque autre essence ; [leurs variantes](UNIVERS.md#variantes) arrivent essence par essence. Rien dans le jeu ne les utilise encore.**
 
 [Retoucher](#retoucher) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
@@ -32,7 +32,8 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend`, `chenes.blend` | Le premier chêne ; trois autres | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` |
 | `arbres/cerisiers.blend`, `bouleaux.blend`, `saules.blend`, `parasols.blend` | Un cerisier, un bouleau, un saule, un arbre parasol | `SM_Cherry`, `SM_Birch`, `SM_Willow`, `SM_Parasol` |
-| `arbres/sapins.blend`, `sapins_elances.blend`, `palmiers.blend`, `arbres_morts.blend` | Un sapin, un sapin élancé, un palmier, un arbre mort | `SM_Fir`, `SM_SlimFir`, `SM_Palm`, `SM_DeadTree` |
+| `arbres/sapins.blend` | Quatre sapins | `SM_Fir` ; `SM_Fir_2`, `_3`, `_4` |
+| `arbres/sapins_elances.blend`, `palmiers.blend`, `arbres_morts.blend` | Un sapin élancé, un palmier, un arbre mort | `SM_SlimFir`, `SM_Palm`, `SM_DeadTree` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
@@ -138,7 +139,7 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
   3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas.
 - **Une belle couronne** : [ce que le chêne a appris](UNIVERS.md#premier-arbre), puis [ce que les autres essences ont appris](UNIVERS.md#essences).
 - **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
-- **Un arbre de plus de la même essence** : dans son fichier, copier l'arbre et ses points (Maj+D), le poser à côté, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom. Garder la même hauteur que les autres : le jeu varie la taille lui-même.
+- **Un arbre de plus de la même essence** : dans son fichier, copier l'arbre et ses points (Maj+D), le poser à côté, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom. **Sa hauteur compte** : un arbre modelé plus haut que le premier dépasse aussi les autres dans le jeu, qui varie ensuite la taille de chacun.
   Une autre essence : copier le fichier sous un autre nom.
 - **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs et le vent du jeu, et le dit si elle
   laisse des images de côté. Le relier aux deux est prévu, voir ci-dessous.
