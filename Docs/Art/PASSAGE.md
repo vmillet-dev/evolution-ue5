@@ -3,7 +3,7 @@
 Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
 rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Le chêne est le premier arbre fini, validé par le propriétaire ; un saule et un palmier attendent son avis. Rien dans le jeu ne les utilise encore.**
+**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis : le premier chêne est validé par le propriétaire, un arbre de chaque autre essence attend son avis. Rien dans le jeu ne les utilise encore.**
 
 [Retoucher](#retoucher) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
@@ -30,8 +30,9 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/membres.blend`, `pieds.blend` | 4 membres, 8 mains et pieds | `SK_Limb_*`, `SK_End_*`, un par côté |
 | `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
-| `arbres/chene.blend` | Un chêne | `SM_Oak` |
-| `arbres/saules.blend`, `palmiers.blend` | Un saule, un palmier | `SM_Willow`, `SM_Palm` |
+| `arbres/chene.blend`, `chenes.blend` | Le premier chêne ; trois autres | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` |
+| `arbres/cerisiers.blend`, `bouleaux.blend`, `saules.blend`, `parasols.blend` | Un cerisier, un bouleau, un saule, un arbre parasol | `SM_Cherry`, `SM_Birch`, `SM_Willow`, `SM_Parasol` |
+| `arbres/sapins.blend`, `sapins_elances.blend`, `palmiers.blend`, `arbres_morts.blend` | Un sapin, un sapin élancé, un palmier, un arbre mort | `SM_Fir`, `SM_SlimFir`, `SM_Palm`, `SM_DeadTree` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
@@ -127,14 +128,15 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **Un arbre est un objet de la collection « Arbres »** : son bois. Sous lui, un nuage de points donne la place de ses feuilles, un point par feuille. Déplacer, copier ou supprimer un point
   déplace, ajoute ou retire une feuille. Chaque point garde sa rotation (`tourne`) et sa taille (`taille`).
 - **Le bois est un squelette** : des points reliés, que le modificateur « Peau » (*Skin*) habille. En mode Édition, déplacer un point (G) plie la branche, Ctrl+A change son épaisseur, E en fait pousser une.
-- **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z. Ce peut être une feuille, un pétale, un rameau entier (saule) ou
+- **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z. Ce peut être une feuille, un pétale, un rameau entier (saule, sapins) ou
   toute une palme : le vent les porte d'un bloc.
 - **Les feuilles libres.** Sous les feuilles, la commande glisse un volume caché qui ferme la couronne. Il boucherait le rideau d'un saule et l'espace entre deux palmes. Ranger alors ces feuilles dans un second nuage de points, dont le nom
-  contient « libres » : `Willow (feuilles libres)`. Rien ne ferme la vue entre elles. **Le nom suffit**, dans un sens comme dans l'autre. Un palmier n'a que des feuilles libres ; un saule a les deux.
+  contient « libres » : `Willow (feuilles libres)`. Rien ne ferme la vue entre elles. **Le nom suffit**, dans un sens comme dans l'autre. Un palmier n'a que des feuilles libres ; un saule, un sapin et un cerisier ont les deux.
+- **Les marques noires du bouleau** viennent du modificateur « Marques » de son bois : « Quantité » en met plus ou moins, « Jusqu'à » dit jusqu'à quelle hauteur. Elles suivent le tronc que l'on plie.
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
 - **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, rentré de
   3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas.
-- **Une belle couronne** : [ce que le chêne a appris](UNIVERS.md#premier-arbre).
+- **Une belle couronne** : [ce que le chêne a appris](UNIVERS.md#premier-arbre), puis [ce que les autres essences ont appris](UNIVERS.md#essences).
 - **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
 - **Un arbre de plus de la même essence** : dans son fichier, copier l'arbre et ses points (Maj+D), le poser à côté, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom. Garder la même hauteur que les autres : le jeu varie la taille lui-même.
   Une autre essence : copier le fichier sous un autre nom.

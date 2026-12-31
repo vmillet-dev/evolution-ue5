@@ -654,7 +654,7 @@ Dessiné hors d'Unreal, avec le vrai générateur et le vrai code de la matière
 
 Décision du 26/12/2026 : des arbres complets, et non des morceaux à assembler.
 
-- **Dans Blender** (`Tools/Art/Blender/arbres/`, un fichier par essence ; [`chene.blend`](#premier-arbre) est le premier) : 4 à 6 arbres complets par essence, puis buissons, touffes, fleurs, pierres et coraux (listes de la section 5).
+- **Dans Blender** (`Tools/Art/Blender/arbres/`, un fichier par essence) : 4 à 6 arbres complets par essence, puis buissons, touffes, fleurs, pierres et coraux (listes de la section 5).
   On retouche l'arbre entier, tel qu'on le verra dans le jeu, et aucun script ne le réécrit.
 - **Un arbre, c'est son bois, une feuille, et la place de chacune de ses feuilles.** Retoucher la feuille change tout l'arbre.
 - **Dans Unreal** : à chaque emplacement, le jeu choisit un des arbres de l'essence, le tourne, et varie sa taille, sa largeur et sa teinte. Il sait déjà le faire (`Variants`, `WidthJitter`, `SizeFromGrowth` dans `DA_Flora`).
@@ -678,6 +678,39 @@ Décision du 26/12/2026 : des arbres complets, et non des morceaux à assembler.
 - **Vérifié à l'image** : par vent ordinaire, les 165 morceaux de feuillage comparés vont tous dans le sens du vent ; sans vent, aucun ne bouge.
 
 **Ce qui le sépare encore des maquettes** : le vert du jeu, plus franc (`M_Foliage`, lot V3), et la lumière dorée avec sa brume (lot M2).
+
+<a id="essences"></a>
+
+### Un arbre de chaque essence, à valider
+
+![Dans Blender, la maquette à gauche et le nouvel arbre à droite : cerisier, bouleau, saule, arbre parasol, sapin, sapin élancé, palmier, arbre mort](Univers/essences.jpg)
+
+![Les mêmes dans le jeu, puis les chênes 2, 3 et 4, et la forêt vue de haut](Univers/essences_jeu.jpg)
+
+Faits le 31/12/2026 sur le modèle du chêne : trois autres chênes et un arbre pour chacune des huit autres essences. **Ils attendent l'avis du propriétaire** ; les variantes (4 à 6 par essence) viennent après. Regardés dans le vrai jeu de près, de
+haut et depuis l'orbite, dans une copie de `DA_FloraLeafy` qui n'est pas gardée. Le vent est vérifié à l'image sur les trois feuillages nouveaux, le rideau, les palmes et les étages : par vent ordinaire, 561 des 635 morceaux d'image comparés avancent dans
+le sens de la flèche, 4 à contresens, et les autres, troncs et décor compris, d'un pixel au plus.
+
+| Arbre | Triangles | Ce qui le fait reconnaître |
+|---|---|---|
+| Chêne 2, 3, 4 | 9 934, 9 990, 9 994 | Un bras bas qui porte sa propre masse ; deux troncs en V et deux dômes ; un tronc penché, la couronne qui file |
+| Cerisier | 8 979 | Tronc court qui s'ouvre en vase, nuages de pétales |
+| Bouleau | 9 970 | Deux fûts blancs à marques noires, dégagés sur un tiers de la hauteur, une frange qui retombe |
+| Saule | 9 950 | Un dôme, et un rideau de rameaux à travers lequel on voit le tronc |
+| Arbre parasol | 9 994 | Des branches en baleines, une couronne plate |
+| Sapin, sapin élancé | 9 780, 8 593 | Étages de branches qui retombent, trouées sombres entre elles |
+| Palmier | 6 882 | Fût penché, 19 palmes, des noix sous la couronne |
+| Arbre mort | 4 540 | Gros fût argenté au sommet éclaté, branches nues |
+
+**Ce qu'ils ont appris**, en plus du chêne :
+
+- **La feuille peut être un rameau entier ou une palme.** Le vent porte une feuille d'un bloc et ne bat que de 2 cm à son bout : une grande pièce ne se déforme pas.
+- **Des feuilles libres** ([la règle](PASSAGE.md#arbres)) pour tout ce qui pend devant le vide, et pour celles que l'on pose dans un creux : sinon, elles repoussent le volume caché, qui perce ailleurs.
+- **Un sapin** : un rang de rameaux courts près du tronc porte un volume étroit et sombre ; les branches pendent librement devant.
+- **Un saule** : 170 rameaux bien répartis suffisent à porter un dôme plein, sans creux. Ses feuilles sont alternées ; deux par deux, elles dessinent des pointes de flèche.
+- **Un pétale** : trois triangles, un bout large. Deux fois plus de pétales qu'avec une feuille pliée, et de vraies grappes de près.
+- **Un arbre mort** : planter ses branches dans le fût. Reliées au squelette, elles l'étranglent. Seules les racines y sont reliées.
+- **Un tronc que l'on veut voir doit être haut** : dans le jeu, l'herbe et le sol en cachent le bas.
 
 ### Un seul modèle par arbre, Nanite l'allège au loin
 
@@ -780,6 +813,9 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 
 - **Les textures de Blender avec le vent** : [prévu, pas écrit](PASSAGE.md#arbre-texture).
 - **Les couleurs** : les feuilles tirent plus vers le jaune que la flore du jeu (`LeafBright` et `LeafWarm` dans `M_Foliage`).
+- **Le rose du cerisier** vient de la flore, pas de Blender. Essayé et beau : un type à lui, `Tint` = `Fixed`, `FixedColor` = (0,86, 0,40, 0,56), et une instance de `M_Foliage` accordée au rose, `LeafShade` = (0,50, 0,20, 0,42), `LeafBright` = (1,16, 1,55,
+  1,35), `LeafWarm` = (0,05, 0,05, 0,06). Sans elle, ses creux virent au bleu, car l'ombre de la matière est réglée pour du vert.
+- **Les fruits** se posent autour des couronnes (`Anchor` = `TreeCrown`), à un écart pensé pour des arbres ronds : ils flottent à côté d'un sapin élancé. À revoir avec les nouvelles couronnes.
 - **Au lot V3**, regarder ce que montre une carte graphique qui n'a pas Nanite : Unreal y affiche un modèle de secours, jamais vu ici.
 - Les arbres de Blender remplacent alors ces formes provisoires. La matière, le vent et la mesure restent ; le calcul des formes disparaît. Les 84 modèles actuels du jeu viennent du même générateur : à garder.
 
@@ -794,7 +830,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
-| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : un premier arbre, [le chêne](#premier-arbre), validé par le propriétaire le 31/12/2026.* Restent les autres, 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
+| [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. *En cours : [le premier chêne](#premier-arbre) est validé par le propriétaire (31/12/2026) ; trois autres chênes et [un arbre de chaque autre essence](#essences) sont faits et attendent son avis.* Restent ensuite les variantes, 4 à 6 arbres par essence : cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
