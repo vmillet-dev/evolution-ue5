@@ -9,6 +9,7 @@
 
 class UInterchangePipelineBase;
 class UMaterialInterface;
+class UWorld;
 
 /** What a folder of files holds, and so how its models are checked and made ready (Tools/Art/Blender/passage). */
 UENUM()
@@ -68,6 +69,8 @@ struct FEvoModelReport
 	TArray<FString> Remarks;
 	/** Models that were up to date: neither they nor their files were touched. */
 	int32 Same = 0;
+	/** Package of the first model that no longer looks as it did, by its shape or by what it wears. */
+	FString Latest;
 	/** Models that would break an animal. Unreal keeps the ones it had. */
 	TArray<FRefused> Refused;
 	TArray<FString> Errors;
@@ -107,13 +110,20 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "64", ClampMax = "8192"))
 	int32 LargestPicture = 2048;
 
+	/** Map where a model that has just changed is looked at, on the planet and under the sky of the game. None: nothing opens. */
+	UPROPERTY(EditAnywhere, Category = "Models")
+	TSoftObjectPtr<UWorld> Stage = TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Tests/L_ModelStage.L_ModelStage")));
+
 	/** What the last update of this session said. */
 	UPROPERTY(VisibleAnywhere, Transient, Category = "Models")
 	TArray<FString> LastUpdate;
 
-	/** The same as Tools/Models.ps1: checks and imports what changed, saves the assets, and says what it did in a notification. */
+	/** The same as Tools/Models.ps1: checks and imports what changed, saves the assets, and says what it did in a notification. Then opens the stage on what changed. */
 	UFUNCTION(CallInEditor, Category = "Models")
 	void UpdateFromBlender();
+
+	/** Opens the stage on that model. BP_ModelStage does the rest: the light, the wind, and the size and the colours that the flora gives to its plants. */
+	void Show(UObject& Model) const;
 
 	/** /Game/Art/DA_BlenderModels, or nothing. */
 	static UEvoBlenderModels* OfProject();

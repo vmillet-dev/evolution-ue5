@@ -5,7 +5,7 @@ rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la 
 
 **État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Rien dans le jeu ne les utilise encore.**
 
-[Retoucher](#retoucher) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
+[Retoucher](#retoucher) · [Le voir comme dans le jeu](#scene) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
 
 ![Le même animal et le même chêne, Blender à gauche, Unreal à droite](Univers/passage.jpg)
@@ -16,6 +16,7 @@ rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la 
 
 1. Ouvrir son fichier dans Blender 5.3, le retoucher, l'enregistrer.
 2. Dans Unreal, menu **Tools > Update From Blender**. Une notification dit ce qui a été mis à jour, ou refusé et pourquoi.
+3. **Le modèle apparaît dans la [scène d'essai](#scene)**, sous le ciel du jeu.
 
 Sans ouvrir Unreal, la même chose depuis la racine du projet :
 
@@ -41,6 +42,29 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 - **Une copie de sauvegarde se range ailleurs** : deux fichiers du même dossier qui donnent le même modèle sont refusés tous les deux.
 - **Renommer ou supprimer un modèle dans Blender** ne supprime pas l'ancien dans Unreal : l'y supprimer à la main.
 - Après une récupération du projet, lancer la commande une fois : elle fabrique les pièces d'animaux, qui [ne sont pas dans Git](#unreal). Compter trois à quatre minutes, le temps qu'Unreal découvre le projet.
+
+<a id="scene"></a>
+
+## Le voir comme dans le jeu
+
+![La scène d'essai ouverte sur le grand chêne, ses choix à droite ; en dessous, un saule à midi, au soleil bas et la nuit, et une tête d'animal](Univers/scene_essai.jpg)
+
+La **scène d'essai** s'ouvre toute seule sur le modèle que l'on vient de mettre à jour : arbre, décor ou pièce d'animal. Rien à préparer. Ses choix sont à droite, dans le panneau *Details* :
+
+- **Light**, la lumière : midi (*Noon*), soleil bas (*Low Sun*) ou nuit (*Night*).
+- **Wind**, le vent : nul (*Calm*), ordinaire (*Ordinary*) ou fort (*Strong*).
+- **Model**, un autre modèle à regarder ; **Piece** pour une pièce d'animal.
+
+La touche G cache le contour orange, Alt + clic gauche tourne autour du modèle, la molette avance. Pour y revenir sans rien mettre à jour, ouvrir `Content/Tests/L_ModelStage`, et cliquer `ModelStage` dans la liste des acteurs.
+
+**C'est le jeu que l'on voit** : son ciel, son soleil, son sol, ses matières. Une plante que la flore sème y a la taille, la couleur et la matière qu'elle a dans le jeu. Un modèle qui n'y est pas encore garde sa taille, et ses feuilles
+le vert ordinaire.
+
+- Si le niveau ouvert n'est pas enregistré, Unreal demande d'abord quoi en faire. En quittant la scène, répondre non : elle n'a rien à garder.
+- **De quoi elle est faite** : la planète et le ciel du jeu, et un seul Blueprint, `BP_ModelStage`, qui tourne le soleil, pose le modèle et lit la flore nommée dans **Flora**. Une lumière ou un vent de plus : une ligne dans `E_StageLight` ou
+  `E_StageWind`, et sa valeur dans ce Blueprint. **Stage**, dans `DA_BlenderModels`, dit quelle carte ouvrir ; vide, aucune ne s'ouvre.
+- **Hors du jeu, personne ne dit à une feuille sa couleur ni son vent.** Elle prend ceux que `M_Foliage` et `MF_PlantWind` donnent par défaut, dans la scène comme dans l'aperçu et la vignette d'un modèle. Un nombre négatif, à la place du numéro de la
+  case, est la force du vent.
 
 <a id="decors"></a>
 
@@ -130,11 +154,11 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z. Ce peut être une feuille, un pétale, un rameau entier (saule, sapins) ou
   toute une palme : le vent les porte d'un bloc.
 - **Les feuilles libres.** Sous les feuilles, la commande glisse un volume caché qui ferme la couronne. Il boucherait le rideau d'un saule et l'espace entre deux palmes. Ranger alors ces feuilles dans un second nuage de points, dont le nom
-  contient « libres » : `Willow (feuilles libres)`. Rien ne ferme la vue entre elles. **Le nom suffit**, dans un sens comme dans l'autre. Un palmier n'a que des feuilles libres ; un saule, un sapin et un cerisier ont les deux.
+  contient « libres » : `Willow (feuilles libres)`. Rien ne ferme la vue entre elles. **Le nom suffit**, dans un sens comme dans l'autre, et la commande dit combien elle en a trouvé (`320 feuilles dont 150 libres`). Un palmier n'a que des feuilles libres ; un saule, un sapin et un cerisier ont les deux.
 - **Les marques noires du bouleau** viennent du modificateur « Marques » de son bois : « Quantité » en met plus ou moins, « Jusqu'à » dit jusqu'à quelle hauteur. Elles suivent le tronc que l'on plie.
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
 - **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, rentré de
-  3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas.
+  3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas. La [scène d'essai](#scene) montre l'arbre avec lui.
 - **Une belle couronne** : [ce que le chêne a appris](UNIVERS.md#premier-arbre), puis [ce que les autres essences ont appris](UNIVERS.md#essences).
 - **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
 - **Un arbre de plus de la même essence** : dans son fichier, copier l'arbre et ses points (Maj+D), le poser à côté, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom. **Sa hauteur compte** : un arbre modelé plus haut que le premier dépasse aussi les autres dans le jeu, qui varie ensuite la taille de chacun.
@@ -210,7 +234,8 @@ prochains modèles dans `IP_Decor`.
 
 | Asset | Rôle |
 |---|---|
-| `Content/Art/DA_BlenderModels` | Dossiers, troncs fermés d'avance (`ClosedTrunks`), finesse des images peintes (`PictureDetail`, 512 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender** |
+| `Content/Art/DA_BlenderModels` | Dossiers, troncs fermés d'avance (`ClosedTrunks`), finesse des images peintes (`PictureDetail`, 512 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender**, carte à ouvrir ensuite (`Stage`) |
+| `Content/Tests/L_ModelStage`, `BP_ModelStage` | La [scène d'essai](#scene). Ni livrée ni traduite, comme tout ce dossier |
 | `Content/Art/IP_AnimalPiece`, `IP_Tree`, `IP_Decor` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant. Pour une pièce d'animal, c'est la commande qui coche Nanite : l'import ne sait le faire que pour un modèle sans os |
 | `Content/Materials/M_CreatureHide` | La matière provisoire des animaux : des couleurs simples, et celle du pelage de chaque animal dans une foule. Couleurs et motifs du jeu : lot A5 |
 | `Content/Materials/M_Decor` | La matière de tous les décors : couleur, éclat, rugosité, métal, relief, lumière propre, et la lumière du ciel comme les autres matières de la planète. L'améliorer les améliore tous |
@@ -276,4 +301,4 @@ fichier pour le même objet, et retourne bien un objet en miroir. Leurs images p
 ## Vérifier
 
 `Evolution.Modeles` ([lancer les tests](../TESTS.md#lancer)) joue la commande sur des copies : os, poids, normales et tangentes gardés, mèches à leur forme une fois portées, raccords fermés à chaque place et débord sous la voisine,
-troncs fermés d'avance, couleur de chaque animal dans une foule, côté droit en miroir, retouche, relance sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`.
+troncs fermés d'avance, couleur de chaque animal dans une foule, côté droit en miroir, retouche, relance sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`. `Evolution.Modeles.Scene` ouvre la [scène d'essai](#scene) : taille, couleur et matière du jeu, lumières, vents, cadrage.

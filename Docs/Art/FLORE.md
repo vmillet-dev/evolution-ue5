@@ -211,6 +211,7 @@ Un type de flore a trois réglages de plus, sans effet dans le jeu d'aujourd'hui
 
 ## 7. Vérifier
 
+- **Un seul modèle.** La [scène d'essai](PASSAGE.md#scene) le montre comme le jeu, sans lancer de partie : trois lumières, trois vents.
 - **À l'œil.** Lancer une partie, arrêter le temps, puis passer en mode photo (P) : l'interface disparaît. `evo.Camera <altitude> [latitude
   longitude]` pose la caméra, de l'orbite (2) au ras du sol (0,06), et `evo.Sun` met le soleil derrière elle. Regarder une forêt, une
   prairie, le sol de près et un rivage (vagues, remontée sur la plage, embruns).

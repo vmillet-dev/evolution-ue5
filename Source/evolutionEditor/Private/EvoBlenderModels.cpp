@@ -3,6 +3,8 @@
 #include "EvoBlenderModels.h"
 #include "Animation/Skeleton.h"
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Editor.h"
 #include "EditorFramework/AssetImportData.h"
@@ -10,6 +12,8 @@
 #include "Engine/SkinnedAssetCommon.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
 #include "FileHelpers.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "HAL/FileManager.h"
@@ -50,6 +54,8 @@ namespace EvoBlenderModelsPrivate
 	{
 		FString Name, File, Md5;
 		TArray<int32> Triangles;
+		/** Leaves of a tree, and those of them that hang free (evo_tree.py). */
+		int32 Leaves = 0, Free = 0;
 		/** Names of the materials that a model of the decor wears. */
 		TArray<FString> Materials;
 	};
@@ -182,7 +188,12 @@ namespace EvoBlenderModelsPrivate
 			Model.File = Entry->GetStringField(TEXT("file"));
 			Model.Md5 = Entry->GetStringField(TEXT("md5"));
 			Entry->TryGetStringArrayField(TEXT("materials"), Model.Materials);
-			for (const TSharedPtr<FJsonValue>& L : Entry->GetArrayField(TEXT("levels"))) { Model.Triangles.Add(static_cast<int32>(L->AsObject()->GetNumberField(TEXT("triangles")))); }
+			for (const TSharedPtr<FJsonValue>& L : Entry->GetArrayField(TEXT("levels")))
+			{
+				Model.Triangles.Add(static_cast<int32>(L->AsObject()->GetNumberField(TEXT("triangles"))));
+				const TArray<TSharedPtr<FJsonValue>>* Leaves = nullptr;
+				if (L->AsObject()->TryGetArrayField(TEXT("leaves"), Leaves)) { Model.Leaves = static_cast<int32>((*Leaves)[0]->AsNumber()); Model.Free = static_cast<int32>((*Leaves)[1]->AsNumber()); }
+			}
 		}
 		for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("refused")))
 		{
@@ -545,33 +556,42 @@ FEvoModelReport UEvoBlenderModels::Update() const
 		TSet<FString> Missing;
 		for (const FPicture& Picture : Job.Pictures) { if (!FPackageName::DoesPackageExist(Job.Wardrobe / Picture.Name)) { Missing.Add(Picture.Name); } }
 		for (const FLook& Look : Job.Looks) { if (!FPackageName::DoesPackageExist(Job.Wardrobe / Look.Name)) { Missing.Add(Look.Name); } }
+		// What they wear that is no longer the same.
+		TSet<FString> Renewed;
 		for (const FPicture& Picture : Job.Pictures)
 		{
 			Task.EnterProgressFrame(1.f, FText::FromString(Picture.Name));
 			FString Error;
 			if (IsCurrent(Job.Wardrobe / Picture.Name, Picture.Md5)) { continue; }
-			if (ImportPicture(Job, Picture, Error)) { Report.Dressed.Add(Picture.Name + TEXT(" : image")); }
+			if (ImportPicture(Job, Picture, Error)) { Report.Dressed.Add(Picture.Name + TEXT(" : image")); Renewed.Add(Picture.Name); }
 			else { Report.Errors.Add(Error); }
 		}
 		for (const FLook& Look : Job.Looks)
 		{
 			bool bAnew = false;
-			for (const auto& [Slot, Picture] : Look.Said->GetObjectField(TEXT("pictures"))->Values) { bAnew |= Missing.Contains(Picture->AsString()); }
+			for (const auto& [Slot, Picture] : Look.Said->GetObjectField(TEXT("pictures"))->Values)
+			{
+				bAnew |= Missing.Contains(Picture->AsString());
+				if (Renewed.Contains(Picture->AsString())) { Renewed.Add(Look.Name); }
+			}
 			FString Error;
 			if (!Job.bFresh && !bAnew && !Missing.Contains(Look.Name)) { continue; }
-			if (Wear(Job, Look, *Material, bAnew, Error)) { Report.Dressed.Add(Look.Name + TEXT(" : matière")); }
+			if (Wear(Job, Look, *Material, bAnew, Error)) { Report.Dressed.Add(Look.Name + TEXT(" : matière")); Renewed.Add(Look.Name); }
 			else if (!Error.IsEmpty()) { Report.Errors.Add(Error); }
 		}
 		for (const FModel& Model : Job.Models)
 		{
 			Task.EnterProgressFrame(1.f, FText::FromString(Model.Name));
 			if (Owners[PackageOf(Job, Model)].Num() > 1) { continue; }
-			const bool bNaked = Model.Materials.ContainsByPredicate([&Missing](const FString& Name) { return Missing.Contains(Name); });
-			if (!bNaked && IsCurrent(PackageOf(Job, Model), Model.Md5)) { ++Report.Same; continue; }
+			auto Wears = [&Model](const TSet<FString>& Names) { return Model.Materials.ContainsByPredicate([&Names](const FString& Name) { return Names.Contains(Name); }); };
+			if (Report.Latest.IsEmpty() && Wears(Renewed)) { Report.Latest = PackageOf(Job, Model); }
+			if (!Wears(Missing) && IsCurrent(PackageOf(Job, Model), Model.Md5)) { ++Report.Same; continue; }
 			FString Error;
 			if (Import(Job, Model, *Material, Error))
 			{
-				Report.Changed.Add(FString::Printf(TEXT("%s : %s triangles"), *Model.Name, *FString::JoinBy(Model.Triangles, TEXT(", "), [](int32 Count) { return FString::FromInt(Count); })));
+				if (Report.Latest.IsEmpty()) { Report.Latest = PackageOf(Job, Model); }
+				const FString Leaves = Model.Leaves ? FString::Printf(TEXT(", %d feuilles dont %d libres"), Model.Leaves, Model.Free) : FString();
+				Report.Changed.Add(FString::Printf(TEXT("%s : %s triangles%s"), *Model.Name, *FString::JoinBy(Model.Triangles, TEXT(", "), [](int32 Count) { return FString::FromInt(Count); }), *Leaves));
 			}
 			else { Report.Errors.Add(Error); }
 		}
@@ -621,6 +641,34 @@ void UEvoBlenderModels::UpdateFromBlender()
 	if (const TSharedPtr<SNotificationItem> Item = FSlateNotificationManager::Get().AddNotification(Info))
 	{
 		Item->SetCompletionState(Report.Succeeded() ? SNotificationItem::CS_Success : SNotificationItem::CS_Fail);
+	}
+	if (UObject* Model = Report.Latest.IsEmpty() ? nullptr : EvoBlenderModelsPrivate::LoadAsset(Report.Latest)) { Show(*Model); }
+}
+
+void UEvoBlenderModels::Show(UObject& Model) const
+{
+	const FString Map = Stage.GetLongPackageName();
+	auto IsOpen = [&Map]() { return GEditor->GetEditorWorldContext().World()->GetPackage()->GetName() == Map; };
+	// As a double click on the map: Unreal first asks whether to save the one that is open, and that may be refused.
+	if (!Map.IsEmpty() && !IsOpen()) { GEditor->GetEditorSubsystem<UAssetEditorSubsystem>()->OpenEditorForAsset(Map); }
+	if (!IsOpen()) { return; }
+	for (AActor* Actor : TActorRange<AActor>(GEditor->GetEditorWorldContext().World()))
+	{
+		const FObjectProperty* Still = FindFProperty<FObjectProperty>(Actor->GetClass(), TEXT("Model"));
+		const FObjectProperty* Boned = FindFProperty<FObjectProperty>(Actor->GetClass(), TEXT("Piece"));
+		if (!Still || !Boned) { continue; }
+		const bool bBoned = Model.IsA(Boned->PropertyClass);
+		Still->SetObjectPropertyValue_InContainer(Actor, bBoned ? nullptr : &Model);
+		Boned->SetObjectPropertyValue_InContainer(Actor, bBoned ? &Model : nullptr);
+		Actor->RerunConstructionScripts();
+		// Its choices are at hand in the Details panel, and the model fills the view.
+		GEditor->SelectNone(false, true);
+		GEditor->SelectActor(Actor, true, true);
+		UMeshComponent* Shown = bBoned ? static_cast<UMeshComponent*>(Actor->FindComponentByClass<USkeletalMeshComponent>()) : Actor->FindComponentByClass<UStaticMeshComponent>();
+		if (!Shown) { continue; }
+		// Its size is not known before the end of the frame, unless it is asked for.
+		Shown->UpdateBounds();
+		GEditor->MoveViewportCamerasToComponent(Shown, false);
 	}
 }
 

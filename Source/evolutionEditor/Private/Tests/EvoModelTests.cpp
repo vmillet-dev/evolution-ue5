@@ -9,23 +9,28 @@
 #include "Animation/Skeleton.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/InstancedSkinnedMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Creatures/EvoSkinPose.h"
 #include "Dom/JsonObject.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
+#include "Editor.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureCube.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "EngineUtils.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformProcess.h"
 #include "ImageUtils.h"
 #include "InterchangePipelineBase.h"
+#include "Internationalization/Regex.h"
 #include "Materials/MaterialInstanceConstant.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
@@ -34,6 +39,9 @@
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Misc/SecureHash.h"
+#include "Planet/EvoFloraSet.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoSkyEnvironment.h"
 #include "PreviewScene.h"
 #include "Rendering/SkeletalMeshLODModel.h"
 #include "Rendering/SkeletalMeshModel.h"
@@ -915,7 +923,11 @@ void FEvoModelSpec::Define()
 
 		// The same leaves once more, ten metres away and free.
 		if (!Edit(*this, Workshop->Tree(), TEXT("o = bpy.data.objects['Oak (feuilles)']; p = o.copy(); p.name = 'Oak (feuilles libres)'; bpy.data.collections['Arbres'].objects.link(p); p.location.x = 10"))) { return; }
-		TestTrue(TEXT("Le chêne passe avec ses feuilles libres"), Workshop->Models().Update().Succeeded());
+		const FEvoModelReport Report = Workshop->Models().Update();
+		TestTrue(TEXT("Le chêne passe avec ses feuilles libres"), Report.Succeeded());
+		FRegexMatcher Said(FRegexPattern(TEXT("(\\d+) feuilles dont (\\d+) libres$")), FString::Join(Report.Changed, TEXT(" / ")));
+		TestTrue(TEXT("La commande dit que la moitié de ses feuilles sont libres : ") + FString::Join(Report.Changed, TEXT(" / ")),
+			Said.FindNext() && FCString::Atoi(*Said.GetCaptureGroup(2)) > 0 && FCString::Atoi(*Said.GetCaptureGroup(1)) == 2 * FCString::Atoi(*Said.GetCaptureGroup(2)));
 		Look(500.f, FarVolume, FarLeaves);
 		TestEqual(TEXT("Feuilles libres arrivées dans Unreal, coin par coin"), FarLeaves, Leaves);
 		TestEqual(TEXT("Coins du volume caché entre les feuilles libres"), FarVolume, 0);
@@ -1133,6 +1145,7 @@ void FEvoModelSpec::Define()
 		FEvoModelReport Report = Workshop->Models().Update();
 		TestEqual(TEXT("L'image seule est refaite"), FString::Join(Report.Lines(), TEXT(" / ")).Replace(TEXT("À JOUR   "), TEXT("")),
 			FString::Printf(TEXT("T_couleurs : image / 0 modèle mis à jour (et 1 image ou matière), %d inchangés, 0 refusé, 0 erreur."), FWorkshop::Num));
+		TestEqual(TEXT("La scène d'essai s'ouvre sur le modèle qui la porte"), FPackageName::GetShortName(Report.Latest), FString(TEXT("SM_Borne_peinte_001")));
 		FImage Image;
 		UTexture2D* Texture = Workshop->FindDecor<UTexture2D>(TEXT("T_couleurs"));
 		TestTrue(TEXT("Unreal montre la nouvelle"), Texture && Texture->Source.GetMipImage(Image, 0) && FMath::IsNearlyEqual(Image.GetOnePixelLinear(3, 3).B, FLinearColor(FColor(204, 204, 204)).B, 0.01f));
@@ -1263,6 +1276,103 @@ void FEvoModelSpec::Define()
 			if (Path.EndsWith(TEXT(".uasset")) && !Path.EndsWith(TEXT("SK_Tail_Kept.uasset"))) { TestEqual(FPaths::GetBaseFilename(Path) + TEXT(" est resté tel quel"), State, Before.FindRef(Path)); }
 		}
 		IFileManager::Get().Delete(*File);
+	});
+}
+
+/** The map where a model is looked at as the game will show it, opened as Tools > Update From Blender does. */
+BEGIN_DEFINE_SPEC(FEvoModelStageSpec, "Evolution.Modeles.Scene", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+	/** Opens it on that model. Nothing: it is not there, or does not show it. */
+	AActor* Open(UObject* Model);
+	template <typename T>
+	static T* Read(const AActor& Stage, const TCHAR* Choice) { return Cast<T>(CastFieldChecked<FObjectProperty>(Stage.GetClass()->FindPropertyByName(Choice))->GetObjectPropertyValue_InContainer(&Stage)); }
+	/** Makes one of its choices in a list, as somebody does in the Details panel. */
+	static void Choose(AActor& Stage, const TCHAR* Choice, uint8 Entry)
+	{
+		CastFieldChecked<FByteProperty>(Stage.GetClass()->FindPropertyByName(Choice))->SetPropertyValue_InContainer(&Stage, Entry);
+		Stage.RerunConstructionScripts();
+	}
+END_DEFINE_SPEC(FEvoModelStageSpec)
+
+AActor* FEvoModelStageSpec::Open(UObject* Model)
+{
+	const UEvoBlenderModels* Models = UEvoBlenderModels::OfProject();
+	if (!TestNotNull(TEXT("DA_BlenderModels"), Models) || !TestNotNull(TEXT("Le modèle à montrer"), Model)) { return nullptr; }
+	Models->Show(*Model);
+	UWorld* World = GEditor->GetEditorWorldContext().World();
+	TestEqual(TEXT("La carte ouverte"), World->GetPackage()->GetName(), Models->Stage.GetLongPackageName());
+	for (AActor* Actor : TActorRange<AActor>(World))
+	{
+		if (Actor->GetClass()->FindPropertyByName(TEXT("Model")) && (Read<UObject>(*Actor, TEXT("Model")) == Model || Read<UObject>(*Actor, TEXT("Piece")) == Model)) { return Actor; }
+	}
+	AddError(FString::Printf(TEXT("Rien n'y montre %s"), *Model->GetName()));
+	return nullptr;
+}
+
+void FEvoModelStageSpec::Define()
+{
+	AfterEach([]() { GEditor->CreateNewMapForEditing(false); });
+
+	It(TEXT("Un arbre y a la taille, la couleur et la matière que lui donne la flore"), [this]()
+	{
+		const AActor* Stage = Open(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/Trees/SM_Oak.SM_Oak")));
+		const UEvoFloraSet* Flora = Stage ? Read<UEvoFloraSet>(*Stage, TEXT("Flora")) : nullptr;
+		if (!TestNotNull(TEXT("La flore que suit la scène"), Flora)) { return; }
+		int32 Trees = 0;
+		for (const FEvoFloraType& Type : Flora->Types)
+		{
+			UStaticMesh* Tree = Type.Variants.IsEmpty() ? Type.Mesh : Type.Variants.Last();
+			if (Type.Layer != EEvoFloraLayer::Canopy || !Tree) { continue; }
+			Stage = Open(Tree);
+			const UInstancedStaticMeshComponent* Shown = Stage ? Stage->FindComponentByClass<UInstancedStaticMeshComponent>() : nullptr;
+			const AEvoPlanet* Planet = AEvoPlanet::Find(Stage);
+			FTransform Place;
+			if (!TestTrue(Tree->GetName() + TEXT(" est sur la planète"), Planet && Shown && Shown->GetInstanceTransform(0, Place) && Shown->PerInstanceSMCustomData.Num() == 4)) { return; }
+			TestNearlyEqual(Tree->GetName() + TEXT(" : sa taille"), Place.GetScale3D().Z, double(Type.Size * Planet->GetCellSpacing() / Type.MeshHeight), 0.001);
+			const FLinearColor Color = Type.Tint == EEvoFloraTint::Leaves ? Flora->LushLeafColor : Type.FixedColor;
+			TestTrue(Tree->GetName() + TEXT(" : sa couleur"), Color.Equals(FLinearColor(Shown->PerInstanceSMCustomData[0], Shown->PerInstanceSMCustomData[1], Shown->PerInstanceSMCustomData[2]), 0.001f));
+			TestTrue(Tree->GetName() + TEXT(" : sa matière"), Shown->GetMaterial(0) == (Type.Material ? Type.Material.Get() : Tree->GetMaterial(0)));
+			++Trees;
+		}
+		TestTrue(TEXT("Il y a des arbres dans cette flore"), Trees > 0);
+	});
+
+	It(TEXT("Un modèle y est cadré à sa vraie taille"), [this]()
+	{
+		UStaticMesh* Tree = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/Trees/SM_Oak.SM_Oak"));
+		const AActor* Stage = Open(Tree);
+		const UStaticMeshComponent* Shown = Stage ? Stage->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+		const double Radius = Shown ? Shown->Bounds.SphereRadius : 0.;
+		TestTrue(FString::Printf(TEXT("La vue s'est réglée sur un rayon de %.0f cm"), Radius), Radius > 0.4 * Tree->GetBounds().SphereRadius);
+	});
+
+	It(TEXT("Le soleil du jeu y est haut, bas ou couché, et le vent nul, ordinaire ou fort"), [this]()
+	{
+		AActor* Stage = Open(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/Trees/SM_Oak.SM_Oak")));
+		const TActorIterator<AEvoSkyEnvironment> Sky(GEditor->GetEditorWorldContext().World());
+		if (!Stage || !TestTrue(TEXT("Le ciel du jeu est dans la scène"), static_cast<bool>(Sky))) { return; }
+		// The highest and the lowest that the sun may stand above the ground there, in degrees, then the force of the wind: 0.27 on an ordinary day, 1 at most.
+		const double Suns[3][2] = { { 50., 90. }, { 3., 20. }, { -90., -20. } }, Winds[3][2] = { { 0., 0.01 }, { 0.2, 0.35 }, { 0.6, 1. } };
+		for (uint8 Entry = 0; Entry < 3; ++Entry)
+		{
+			Choose(*Stage, TEXT("Light"), Entry);
+			const double Height = FMath::RadiansToDegrees(FMath::Asin(Sky->GetSunDirection().Z));
+			TestTrue(FString::Printf(TEXT("Lumière %d : le soleil est à %.0f degrés"), Entry, Height), Height > Suns[Entry][0] && Height < Suns[Entry][1]);
+			Choose(*Stage, TEXT("Wind"), Entry);
+			const UInstancedStaticMeshComponent* Shown = Stage->FindComponentByClass<UInstancedStaticMeshComponent>();
+			// Below zero: the force of the wind itself, and not the number of a cell (MF_PlantWind).
+			const double Force = Shown && Shown->PerInstanceSMCustomData.Num() == 4 ? -Shown->PerInstanceSMCustomData[3] : -1.;
+			TestTrue(FString::Printf(TEXT("Vent %d : sa force est %.2f"), Entry, Force), Force > Winds[Entry][0] && Force < Winds[Entry][1]);
+		}
+	});
+
+	It(TEXT("Une pièce d'animal y est ramenée au milieu, sur le sol"), [this]()
+	{
+		const AActor* Stage = Open(LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Meshes/Animals/SK_Mannequin.SK_Mannequin")));
+		const USkeletalMeshComponent* Shown = Stage ? Stage->FindComponentByClass<USkeletalMeshComponent>() : nullptr;
+		if (!TestNotNull(TEXT("Le corps de repos"), Shown)) { return; }
+		const FVector Foot = Shown->Bounds.Origin - FVector(0., 0., Shown->Bounds.BoxExtent.Z);
+		TestTrue(FString::Printf(TEXT("Son pied est à %.1f cm du milieu"), FVector::Dist(Foot, Stage->GetActorLocation())), FVector::Dist(Foot, Stage->GetActorLocation()) < 1.);
+		TestNull(TEXT("L'arbre d'avant n'y est plus"), Read<UStaticMesh>(*Stage, TEXT("Model")));
 	});
 }
 

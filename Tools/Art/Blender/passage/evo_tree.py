@@ -147,6 +147,7 @@ class Tree:
             parts.append(self.painted(v, t, n, lambda p, m: (0.0, self.open(p, m) if len(self.leaves) else 1.0, None, 0.0), kind))
         made = {key: np.concatenate([p[key] for p in parts]) for key in ("v", "n", "tan", "uv", "color")}
         made["t"] = np.concatenate([p["t"] + s for p, s in zip(parts, np.cumsum([0] + [len(p["v"]) for p in parts]))])
+        made["leaves"] = [len(self.leaves), sum(self.free)]
         return made
 
     def open(self, p, n):

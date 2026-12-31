@@ -5,8 +5,8 @@ trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les 
 utilisent pas encore tous pour décider.
 
 **En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
-choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. Ensuite V3 : une scène d’essai dans Unreal,
-puis ces arbres dans le jeu. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. V3 est en cours : la [scène d’essai](Docs/Art/PASSAGE.md#scene) est faite,
+reste à mettre ces arbres dans le jeu. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
 une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
@@ -68,11 +68,8 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
   plantes du joueur (V5). *V1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-v1), puis Nanite et 10 000 triangles par
-  arbre. Éteint dans le jeu, `evo.FloraSet Leafy` le montre. V2 fait et validé le 31/12/2026 : [quatre arbres par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne en plus. Ensuite V3.*
-  - [ ] **V3 commence par une scène d’essai dans Unreal** (demande du propriétaire, 31/12/2026). Qui modèle dans Blender voit son modèle comme le jeu le montrera, sans créer de scène
-    ni rien préparer : il enregistre, met à jour, regarde. Plusieurs lumières et plusieurs vents au choix, avec les matières du jeu, pour tout modèle venu de Blender, pas seulement un arbre.
-    Le but est aussi d’avoir **moins de code à maintenir** : prendre ce qu’Unreal fournit, n’écrire que ce qui manque. À étudier avec elle : montrer dans Blender le volume caché des
-    arbres, et faire dire à la commande quelles feuilles sont [libres](Docs/Art/PASSAGE.md#arbres).
+  arbre. Éteint dans le jeu, `evo.FloraSet Leafy` le montre. V2 fait et validé le 31/12/2026 : [quatre arbres par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne en plus. V3 en cours : la [scène d’essai](Docs/Art/PASSAGE.md#scene) est faite le
+  31/12/2026, elle s’ouvre seule sur le modèle que l’on vient de mettre à jour. Reste à semer les vrais arbres, d’abord dans l’essai, puis dans le jeu après l’accord du propriétaire.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
   au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une

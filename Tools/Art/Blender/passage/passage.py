@@ -91,7 +91,7 @@ def built(request, report):
         name = request["prefix"] + name.replace(".", "_")
         path = os.path.join(request["out"], name + ".fbx")
         evo_fbx.write(path, name, levels, bones, material, request["settings"])
-        yield name, path, [dict(triangles=len(x["t"]), vertices=len(x["v"]), locks=x.get("locks", 0)) for x in levels], {}
+        yield name, path, [dict(triangles=len(x["t"]), vertices=len(x["v"]), locks=x.get("locks", 0), leaves=x.get("leaves", [0, 0])) for x in levels], {}
 
 
 def decor(request, report):
