@@ -194,21 +194,19 @@ Il prépare la [refonte de l'univers 3D](UNIVERS.md), section 8, qui dit [ce qu'
 
 | Où | Rôle |
 |---|---|
-| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Painted** y est coché : un modèle à feuilles sort en deux versions |
-| `Content/Foliage/SM_*` | `_Nanite` : toutes les feuilles, allégées par Nanite. Les autres ont quatre niveaux faits par le code : toutes les feuilles, puis de moins en moins, de plus en plus grandes, enfin un volume peint |
-| `Content/Foliage/DA_FloraNanite` | **La version retenue.** Une copie de `DA_Flora` avec les modèles `_Nanite`, des arbres une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
-| `DA_FloraLeafy`, `DA_FloraLeafyStill`, `DA_FloraLeafyLive` | La même avec nos quatre niveaux, puis sans vent, puis avec des ombres qui suivent le vent. Elles ont servi à la mesure, [à retirer](UNIVERS.md#reste-arbres) |
-| `Content/Foliage/M_Foliage`, `MI_FoliageStill`, `T_FoliagePaint` | Leur matière, la même sans vent pour les deux derniers niveaux, et leur seule texture, peinte par le code |
+| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons et les mêmes graines que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
+| `Content/Foliage/SM_*` | Un seul modèle par arbre, 10 000 triangles au plus, comme les vrais arbres à venir. Un volume caché ferme la couronne sous les feuilles |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora` avec ces modèles, des arbres une fois et demie plus grands et deux fois moins nombreux, une prairie dense, le vent de la simulation et des ombres figées |
+| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | Leur matière, et sa seule texture, peinte par le code |
 | `Content/Foliage/MF_PlantWind`, `RT_PlantWind`, `MI_GrassWind`, `MI_VegetationWind` | Le [vent de la simulation](UNIVERS.md#vent) dans les matières |
 
-Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**, **Sharp Leaves** (aiguilles à deux triangles), et pour
-toute la série **Level Screens** (taille à l'écran où chaque niveau prend le relais), **Painted Reduction**, **Material** et **Still Material**.
+Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**, **Sharp Leaves** (aiguilles à deux triangles).
 
 Un type de flore a trois réglages de plus, sans effet dans le jeu d'aujourd'hui : **Align To Ground** (couché sur la pente, jamais sur la plage ni sur la roche raide), **Wind Distance** (immobile au-delà) et
 **Shadow Cache** (`Rigid` : l'ombre ne suit pas le vent). Un jeu de flore en a un : **Wind Map**.
 
-- `evo.FloraSet Leafy|Nanite|LeafyStill|LeafyLive` montre une version dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
-- `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraNanite` dans ce dossier et
+- `evo.FloraSet Leafy` montre l'essai dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
+- `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraLeafy` dans ce dossier et
   changer ses réglages : la mesure la prend d'elle-même.
 
 ## 7. Vérifier

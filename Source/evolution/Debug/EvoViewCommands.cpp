@@ -115,7 +115,7 @@ namespace EvoViewCommands
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PlaceCamera));
 	static FAutoConsoleCommandWithWorldAndArgs SunCommand(TEXT("evo.Sun"), TEXT("evo.Sun [latitude longitude]: turns the sun towards that point; without one, behind the camera. While the time is stopped: it goes on with the time"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&PlaceSun));
-	static FAutoConsoleCommandWithWorldAndArgs FloraCommand(TEXT("evo.FloraSet"), TEXT("evo.FloraSet [Leafy|Nanite|LeafyStill|LeafyLive]: shows another flora on this planet, to compare it with that of the game (sets of /Game/Foliage, Docs/Art/UNIVERS.md); without a name, that of the game. Changes the look only"),
+	static FAutoConsoleCommandWithWorldAndArgs FloraCommand(TEXT("evo.FloraSet"), TEXT("evo.FloraSet [Leafy]: shows another flora on this planet, to compare it with that of the game (sets of /Game/Foliage, Docs/Art/UNIVERS.md); without a name, that of the game. Changes the look only"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&ShowFlora));
 	static FAutoConsoleCommandWithWorld VisualsCommand(TEXT("evo.Visuals"), TEXT("evo.Visuals: plants, ground cover, particles, animals, herds and portraits drawn now, and the time each took"), FConsoleCommandWithWorldDelegate::CreateStatic(&Visuals));
 	static FAutoConsoleCommandWithWorld PortraitsCommand(TEXT("evo.ClearPortraits"), TEXT("evo.ClearPortraits: takes every picture of an animal again, after a change in the style or in the bodies"), FConsoleCommandWithWorldDelegate::CreateStatic(&ClearPortraits));

@@ -123,6 +123,8 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
   déplace, ajoute ou retire une feuille. Chaque point garde sa rotation (`tourne`) et sa taille (`taille`).
 - **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z.
 - **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
+- **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, qui ferme le feuillage.
+- **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
 - **Un arbre de plus** : copier le fichier sous un autre nom, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom.
 - **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs et le vent du jeu, et le dit si elle
   laisse des images de côté. Le relier aux deux est prévu, voir ci-dessous.
@@ -131,7 +133,7 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 
 ### Garder ses textures avec le vent (prévu, pas encore écrit)
 
-Avec [Nanite](UNIVERS.md#mesure-v1), un arbre n'a plus qu'un modèle : aucune version légère à habiller. Il reste dans `arbres`, dont la commande écrit ce que lit le vent, et y reçoit en plus l'habillage des décors.
+Un arbre n'a qu'un modèle, donc aucune version légère à habiller. Il reste dans `arbres`, dont la commande écrit ce que lit le vent, et y reçoit en plus l'habillage des décors.
 Pour qui modèle, rien à faire de plus : une image branchée sur *Base Color* suffira, comme pour un décor.
 
 | Où | Ce qu'il faudra écrire |
@@ -187,27 +189,27 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 **Un décor n'en a pas au départ.** Dans Unreal, ouvrir le modèle et choisir un *LOD Group* (`LargeProp` par exemple), ou cocher Nanite : Unreal les fait, et les refait après chaque retouche. Ce choix se règle d'avance pour les
 prochains modèles dans `IP_Decor`.
 
-**Les arbres passent à Nanite** (décidé le 31/12/2026) : un seul modèle, qu'Unreal allège. La commande leur fait encore les quatre niveaux ci-dessous, [à retirer avant de modeler](UNIVERS.md#reste-arbres).
+**Un arbre n'en a pas non plus** : Nanite s'en charge ([pourquoi](UNIVERS.md#mesure-v1)).
 
-Pour les animaux, et pour l'instant les arbres, on ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
-concernés sont refaits. **Ces réglages sont un point de départ** : la mesure du lot A1 fixera ceux des animaux.
+Pour une pièce d'animal, on ne modèle que la version complète. La commande fait les autres, avec les réglages de `DA_BlenderModels` (*Levels of detail*). Les changer, enregistrer, relancer la commande : les modèles
+concernés sont refaits. **Ces réglages sont un point de départ** : la mesure du lot A1 les fixera, ou les remplacera par Nanite.
 
-| Niveau | Pièce d'animal | Arbre |
-|---|---|---|
-| 0 | Telle que modelée | Tel que modelé, avec un volume caché de 130 triangles qui ferme le feuillage |
-| 1 | 45 % de la peau ; 45 % des mèches, plus grandes | 42 % des feuilles, plus grandes |
-| 2 | 20 % de la peau ; la moitié des mèches du cou, du dos et de la queue, en deux triangles | 17 % des feuilles, plus grandes |
-| 3 | 8 % de la peau, aucune mèche | Un volume peint de 200 triangles |
+| Niveau | Pièce d'animal |
+|---|---|
+| 0 | Telle que modelée |
+| 1 | 45 % de la peau ; 45 % des mèches, plus grandes |
+| 2 | 20 % de la peau ; la moitié des mèches du cou, du dos et de la queue, en deux triangles |
+| 3 | 8 % de la peau, aucune mèche |
 
-![Les quatre niveaux du quadrupède et du chêne, dans Unreal, tous vus de près](Univers/passage_niveaux.jpg)
+![Les quatre niveaux du quadrupède, dans Unreal, tous vus de près](Univers/passage_niveaux.jpg)
 
-Avec ces réglages, ce quadrupède compte 82 272, 37 748, 9 650 puis 5 428 triangles, et le chêne 7 082, 1 600, 702 puis 314.
+Avec ces réglages, ce quadrupède compte 82 272, 37 748, 9 650 puis 5 428 triangles.
 
 - **Un animal change de niveau en entier.** Les raccords d'un niveau ne vont qu'avec ceux du même niveau : 44, 22, 11 et 11 sommets à la croupe et à la nuque, 65, 33, 17 et 9 au flanc, 26, 13, 7 et 7 à
   la cheville. Le gabarit dit lesquels restent.
 - **Aucune peau allégée ne doit devenir raide.** Le corps de repos est tout droit : allégé sur sa seule forme, son dos se réduit à quelques triangles de plusieurs mètres, qu'aucune colonne ne plie. La commande
   l'allège donc pendant que ses os le secouent, et garde plus de triangles là où la peau s'écarterait trop de la vraie.
-- **Une mèche ou une feuille gardée ne bouge pas** d'un niveau à l'autre : même place, même couleur, seulement plus grande.
+- **Une mèche gardée ne bouge pas** d'un niveau à l'autre : même place, même couleur, seulement plus grande.
 
 <a id="unreal"></a>
 
@@ -215,11 +217,11 @@ Avec ces réglages, ce quadrupède compte 82 272, 37 748, 9 650 puis 5 428 trian
 
 | Asset | Rôle |
 |---|---|
-| `Content/Art/DA_BlenderModels` | Dossiers, niveaux de détail, taille à l'écran où chaque niveau d'arbre prend le relais, finesse des images peintes (`PictureDetail`, 512 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender** |
+| `Content/Art/DA_BlenderModels` | Dossiers, niveaux de détail des pièces d'animaux, finesse des images peintes (`PictureDetail`, 512 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender** |
 | `Content/Art/IP_AnimalPiece`, `IP_Tree`, `IP_Decor` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant |
 | `Content/Materials/M_CreatureHide` | La matière provisoire des animaux : déplie les mèches (`LockSize` : leur taille), pose des couleurs simples. Couleurs et motifs du jeu : lot A5 |
 | `Content/Materials/M_Decor` | La matière de tous les décors : couleur, éclat, rugosité, métal, relief, lumière propre, et la lumière du ciel comme les autres matières de la planète. L'améliorer les améliore tous |
-| `Content/Meshes/Animals`, `Content/Meshes/Trees` | Les modèles. Ne pas les retoucher dans Unreal : la commande les réécrit. Seule la matière choisie sur un modèle est gardée |
+| `Content/Meshes/Animals`, `Content/Meshes/Trees` | Les modèles. Ne pas les retoucher dans Unreal : la commande les réécrit. Seuls restent la matière et les réglages Nanite choisis sur un modèle |
 | `Content/Meshes/Decor` | Les décors, et un dossier par fichier de Blender pour ses matières (`M_`, dérivées de `M_Decor`) et ses images (`T_`) |
 
 - **Les pièces d'animaux ne sont pas dans Git** : 217 Mo de formes provisoires, que la commande refait en une minute. Seuls y sont le corps de repos et son squelette, dont dépendent les réglages d'import. Quand les

@@ -98,7 +98,7 @@ struct FEvoFloraRecipe
 	UPROPERTY(EditAnywhere, Category = "Recipe")
 	bool bLODs = false;
 
-	/** Solid folded leaves laid on the leafy parts, seen close to the camera only: farther away the bare volume shows, painted (0: no leaves). */
+	/** Solid folded leaves laid on the leafy parts, in recipes that have a Material (0: no leaves). */
 	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0", ClampMax = "3000"))
 	int32 Leaves = 0;
 
@@ -137,7 +137,7 @@ struct FEvoFloraRecipe
  * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora. The assets changed are left to be saved.
  * Every generated model is also written as an OBJ with vertex colours to Saved/FloraModels (Blender archive: flora.blend).
  * Editor only: nothing here is cooked into the game, which only reads the meshes through DA_Flora.
- * DA_FoliageRecipes is a second set, for the trees with leaves of the 3D overhaul (Docs/Art/UNIVERS.md): bPainted.
+ * DA_FoliageRecipes is a second set, for the trees with leaves of the 3D overhaul (Docs/Art/UNIVERS.md): it has a Material.
  */
 UCLASS()
 class UEvoFloraRecipes : public UDataAsset
@@ -152,26 +152,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora")
 	FString Folder = TEXT("/Game/Meshes");
 
-	/** Models made for M_Foliage. Those with leaves are made twice, to compare them in the game: SM_<Name> with our own levels of detail (fewer and larger leaves,
-	 *  then a painted volume), and SM_<Name>_Nanite with every leaf, thinned out by Nanite. */
+	/** Worn by models made for it (M_Foliage): solid leaves (Leaves, in a recipe) over a light volume, thinned out from afar by Nanite. None: the models of the game,
+	 *  dressed by its flora set. */
 	UPROPERTY(EditAnywhere, Category = "Flora")
-	bool bPainted = false;
-
-	/** What the painted models wear: close up, where the wind moves them (first two levels), then farther away, where it is not seen (the others). */
-	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
 	TObjectPtr<UMaterialInterface> Material;
-
-	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
-	TObjectPtr<UMaterialInterface> StillMaterial;
-
-	/** Painted models: size on screen under which the leaves give way to fewer ones, then to fewer still, then to the painted volume, reduced to PaintedReduction
-	 *  of its triangles. Unreal reads the diagonal of the box of the model, not its height: a tree of the game (2.4 m high, 3.5 m across the corners) fills 0.33 at
-	 *  20 m, 0.13 at 50 m, 0.07 at 95 m. */
-	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted"))
-	FVector LevelScreens = FVector(0.33, 0.13, 0.07);
-
-	UPROPERTY(EditAnywhere, Category = "Flora", meta = (EditCondition = "bPainted", ClampMin = "0.05", ClampMax = "1"))
-	float PaintedReduction = 0.5f;
 
 	/** Regenerates every mesh of the recipes (updates the existing assets) and writes the OBJ archive. */
 	UFUNCTION(CallInEditor, Category = "Flora")
@@ -181,6 +165,4 @@ public:
 
 private:
 	FString MeshPath(const FEvoFloraRecipe& Recipe, int32 Variant) const;
-	/** One painted model, with our levels and with Nanite. */
-	void GeneratePainted(const FEvoFloraRecipe& Recipe, int32 Variant, const FString& ArchiveDir) const;
 };

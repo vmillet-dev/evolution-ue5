@@ -1,8 +1,8 @@
 """Evolution, from Blender to Unreal: a whole tree, read from its file and made ready for the game.
 
 In the collection "Arbres", a tree is its wood, and under it (as its child) the places of its leaves: points on which Blender sets copies of one leaf. Change the
-leaf, and the whole tree changes. A leaf starts at its origin and grows along X, its upper side towards Z. Only the full tree is modelled: this file makes the
-others, seen from farther and farther, by keeping its first leaves, larger, over a hidden volume; the last one is that volume, on which the material paints leaves.
+leaf, and the whole tree changes. A leaf starts at its origin and grows along X, its upper side towards Z. Unreal gets one model, that Nanite thins out from afar:
+the tree as it is modelled, and under its leaves a hidden volume that closes the crown.
 
 The vertices hold what M_Foliage reads (Docs/Art/FLORE.md): red, 1 on what takes the colour of the plant; green, how open to the sky; blue, the tone of each leaf, 0 on
 the volume, or the kind of wood (WOODS); alpha, how much the wind moves it. Section 8 of Docs/Art/UNIVERS.md.
@@ -14,11 +14,12 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 
 from evo_guide import coordinates
-from evo_piece import lighten, loose, spell, spread, unit
+from evo_piece import lighten, spell, spread, unit
 
 TREES = "Arbres"
 WOODS = {"ecorce": 0.0, "ecorce claire": 0.5, "bois mort": 0.42, "tige": 1.0}  # names of the materials, as `spell` writes them
 TILE = 0.4  # the painted texture covers this share of the height of a tree
+VOLUME = 130  # triangles of the hidden one
 
 
 def arrays(o):
@@ -115,45 +116,28 @@ class Tree:
                 self.wrong.append("sa feuille ne part pas de son origine vers X")
         self.height = max(self.wood[0][:, 2].max(), self.leaves[:, 2, 3].max() if len(self.leaves) else 0)
 
-    def models(self, levels):
-        """levels: for each one, share of the leaves kept (leaves), how much larger (size), in two triangles (simple), share of the triangles of the wood (wood), triangles of
-        the volume (volume), 1 when the material paints leaves on it instead of hiding it under true ones (painted)."""
-        made, H = [], self.height
+    def model(self):
+        """The whole tree, for evo_fbx.write."""
+        parts, H = [], self.height
+        v, t, n, kind = self.wood
         if len(self.leaves):
-            v, _, _ = self.leaf
-            long = np.linalg.norm(self.leaves[:, :3, 0], axis=1) * v[:, 0].max()
-            middle = self.leaves[:, :3, 3] + self.leaves[:, :3, 0] * v[:, 0].max() * 0.35
-            leaf, order = float(np.median(long)), spread(middle)
+            leaf, _, _ = self.leaf
+            middle = self.leaves[:, :3, 3] + self.leaves[:, :3, 0] * leaf[:, 0].max() * 0.35
             full = crown(middle, 0.02 * H, 4000)
             self.outside = BVHTree.FromPolygons(full[0].tolist(), full[1].tolist())
             # Which way the crown faces under each leaf, and away from the middle of the tree.
             face = unit(full[2][full[1][[self.outside.find_nearest(x)[2] for x in middle.tolist()], 0]] * 0.7 + unit(middle - middle.mean(0)) * 0.45)
-            open_ = self.open(middle, face)
             low, high = middle[:, 2].min(), middle[:, 2].max()
             rise = lambda z: 0.62 + 0.38 * np.clip((z - low) / max(high - low, 1e-6), 0, 1)
             sway = lambda z: 0.55 + 0.45 * np.clip(z / H, 0, 1)
-        for how in levels:
-            parts = []
-            v, t, n, kind = self.wood
-            if how["wood"] < 1:
-                old = BVHTree.FromPolygons(v.tolist(), t.tolist())
-                w, s = lighten(v, t, how["wood"])
-                near = [old.find_nearest(x)[2] for x in w.tolist()]
-                v, t, n, kind = w, s, normals(w, s), kind[t[near, 0]]
-            if len(t):
-                parts.append(self.painted(v, t, n, lambda p, m: (0.0, self.open(p, m) if len(self.leaves) else 1.0, None, 0.0), kind))
-            if len(self.leaves):
-                if how["volume"]:
-                    c, s, m = crown(middle, -0.25 * leaf if how["painted"] else 0.02 * H, how["volume"])
-                    dark = 1.0 if how["painted"] else 0.55
-                    parts.append(self.painted(c, s, m, lambda p, m: (1.0, np.clip(self.open(p, m) * rise(p[:, 2]) * dark, 0, 1), None, sway(p[:, 2])), 0 * c[:, 0]))
-                if how["leaves"]:
-                    kept = order[: int(np.ceil(len(order) * how["leaves"]))]
-                    parts.append(self.crowned(kept, how, middle, face, open_, rise, sway))
-            made.append({key: np.concatenate([p[key] for p in parts]) for key in ("v", "n", "tan", "uv", "color")})
-            made[-1]["t"] = np.concatenate([p["t"] + s for p, s in zip(parts, np.cumsum([0] + [len(p["v"]) for p in parts]))])
-            made[-1]["locks"] = int(np.ceil(len(self.leaves) * how["leaves"]))
-        yield self.name, made, None
+            c, s, m = crown(middle, 0.02 * H, VOLUME)
+            parts.append(self.painted(c, s, m, lambda p, m: (1.0, np.clip(self.open(p, m) * rise(p[:, 2]) * 0.55, 0, 1), None, sway(p[:, 2])), 0 * c[:, 0]))
+            parts.append(self.crowned(middle, face, rise, sway))
+        if len(t):
+            parts.append(self.painted(v, t, n, lambda p, m: (0.0, self.open(p, m) if len(self.leaves) else 1.0, None, 0.0), kind))
+        made = {key: np.concatenate([p[key] for p in parts]) for key in ("v", "n", "tan", "uv", "color")}
+        made["t"] = np.concatenate([p["t"] + s for p, s in zip(parts, np.cumsum([0] + [len(p["v"]) for p in parts]))])
+        return made
 
     def open(self, p, n):
         """How open to the sky these places are, 0..1: rays sent out against the crown and the ground."""
@@ -181,22 +165,18 @@ class Tree:
         color = np.stack([np.broadcast_to(np.asarray(x, float), (len(p),)) for x in (red, green, kind[of], alpha)], 1)
         return dict(v=p, t=back.reshape(-1, 3), n=n, tan=unit(np.cross([0.0, 1, 0.001], n)), uv=uv[:, None], color=color)
 
-    def crowned(self, kept, how, middle, face, open_, rise, sway):
-        """The leaves of a level, all of them turned towards the light like the crown they cover, a little like themselves."""
+    def crowned(self, middle, face, rise, sway):
+        """The leaves, all of them turned towards the light like the crown they cover, a little like themselves."""
         v, t, n = self.leaf
-        if how["simple"]:
-            rows = [v[:, 0].argmin(), v[:, 1].argmax(), v[:, 0].argmax(), v[:, 1].argmin()]
-            v, n, t = v[rows], n[rows], np.array([[0, 3, 2], [0, 2, 1]])
-        M, k, m = self.leaves[kept], len(kept), len(v)
+        M, k, m = self.leaves, len(self.leaves), len(v)
         long, wide = v[:, 0].max(), max(np.ptp(v[:, 1]), 1e-6)
-        place = np.einsum("nij,mj->nmi", M[:, :3, :3], v) + M[:, None, :3, 3]
-        place = middle[kept][:, None] + (place - middle[kept][:, None]) * how["size"]
+        place = (np.einsum("nij,mj->nmi", M[:, :3, :3], v) + M[:, None, :3, 3]).reshape(-1, 3)
         turned = unit(np.einsum("nij,mj->nmi", M[:, :3, :3], n))
-        look = unit(turned * 0.35 + face[kept][:, None] * 0.65).reshape(-1, 3)
-        place, along = place.reshape(-1, 3), np.tile(v[:, 0] / long, k)
-        tone = np.modf(np.abs(np.sin(np.round(middle[kept], 4) @ [12.9898, 78.233, 37.719]) * 43758.5453))[0] * 0.98 + 0.02
-        green = np.clip(np.repeat(open_[kept], m) * rise(place[:, 2]) * (0.7 + 0.3 * along), 0, 1)
-        color = np.stack([np.ones(k * m), green, np.repeat(tone, m), np.repeat(sway(middle[kept][:, 2]), m)], 1)
+        look = unit(turned * 0.35 + face[:, None] * 0.65).reshape(-1, 3)
+        along = np.tile(v[:, 0] / long, k)
+        tone = np.modf(np.abs(np.sin(np.round(middle, 4) @ [12.9898, 78.233, 37.719]) * 43758.5453))[0] * 0.98 + 0.02
+        green = np.clip(np.repeat(self.open(middle, face), m) * rise(place[:, 2]) * (0.7 + 0.3 * along), 0, 1)
+        color = np.stack([np.ones(k * m), green, np.repeat(tone, m), np.repeat(sway(middle[:, 2]), m)], 1)
         uv = np.stack([np.tile(0.5 + v[:, 1] / wide, k), along], 1)[:, None]
         t = (np.arange(k)[:, None, None] * m + t[None]).reshape(-1, 3)
         return dict(v=place, t=t, n=look, tan=unit(np.cross(look, np.repeat(M[:, :3, 0], m, 0))), uv=uv, color=color)

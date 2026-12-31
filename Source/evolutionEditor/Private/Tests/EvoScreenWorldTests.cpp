@@ -17,7 +17,6 @@
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
 #include "Planet/EvoVegetationComponent.h"
-#include "SceneInterface.h"
 #include "Simulation/EvoHexGrid.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSimulationSnapshot.h"
@@ -248,7 +247,7 @@ void FEvoScreenWorldSpec::Define()
 			FEvoScreen::GetPlayer()->GetSelection().GetPlanet()->GetVegetation()->SetFlora(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
 		});
 		S.Wait(2.);
-		struct FSeen { int32 Plants = 0, Elsewhere = 0, Trees = 0, Restless = 0; float Gap = 0.f; };
+		struct FSeen { int32 Plants = 0, Elsewhere = 0, Trees = 0, Restless = 0, Whole = 0; float Gap = 0.f; };
 		const FSeen Seen = S.InGame([]()
 		{
 			FSeen Out;
@@ -270,15 +269,10 @@ void FEvoScreenWorldSpec::Define()
 					++Out.Plants;
 					Out.Elsewhere += Near != int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
 				}
-				// From the third level of detail on, nothing moves.
-				const UStaticMesh* Model = Mesh->GetStaticMesh();
-				if (Kind != TEXT("M_Foliage") || Model->GetNumLODs() < 3) { continue; }
+				if (Kind != TEXT("M_Foliage")) { continue; }
 				++Out.Trees;
-				for (int32 Level = 0; Level < Model->GetNumLODs(); ++Level)
-				{
-					const UMaterialInterface* Worn = Mesh->GetMaterial(Model->GetLODForExport(Level).Sections[0].MaterialIndex);
-					Out.Restless += Worn->IsUsingWorldPositionOffset_Concurrent(FEvoScreen::GetWorld()->Scene->GetShaderPlatform()) != (Level < 2);
-				}
+				Out.Restless += Mesh->WorldPositionOffsetDisableDistance <= 0;
+				Out.Whole += !Mesh->GetStaticMesh()->IsNaniteEnabled();
 			}
 			// What the graphics card holds, against what the plants must feel.
 			TArray<FFloat16Color> Points;
@@ -290,13 +284,14 @@ void FEvoScreenWorldSpec::Define()
 			}
 			return Out;
 		});
-		AddInfo(FString::Printf(TEXT("%d plantes, %d modèles d'arbres et de plaques"), Seen.Plants, Seen.Trees));
+		AddInfo(FString::Printf(TEXT("%d plantes, %d modèles d'arbres"), Seen.Plants, Seen.Trees));
 		TestGreaterThan(TEXT("Plantes dessinées"), Seen.Plants, 5000);
 		// On the edge between two cells, the nearest centre may be the other one.
 		TestLessThan(TEXT("Part des plantes qui lisent une autre case que la leur"), float(Seen.Elsewhere) / FMath::Max(Seen.Plants, 1), 0.02f);
 		TestLessThan(TEXT("Écart entre la carte graphique et le vent des cases"), Seen.Gap, 0.01f);
-		TestGreaterThan(TEXT("Modèles à plusieurs niveaux de détail"), Seen.Trees, 10);
-		TestEqual(TEXT("Niveaux qui bougent de loin, ou restent raides de près"), Seen.Restless, 0);
+		TestGreaterThan(TEXT("Modèles d'arbres"), Seen.Trees, 10);
+		TestEqual(TEXT("Modèles d'arbres que le vent fait bouger à toute distance"), Seen.Restless, 0);
+		TestEqual(TEXT("Modèles d'arbres que Nanite n'allège pas"), Seen.Whole, 0);
 	});
 
 	It(TEXT("Regarder ne change rien : de loin, de près, à la suite d'un animal, sous les cartes, en photographiant, la partie finit comme sans écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

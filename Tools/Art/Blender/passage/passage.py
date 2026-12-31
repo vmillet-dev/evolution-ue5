@@ -2,7 +2,7 @@
 
     blender --background --factory-startup FILE.blend --python passage.py -- request.json
 
-It reads the file and never writes it. request.json: `kind` (pieces, trees, guide, or decor for all the rest), `guide` (gabarit.blend, for the pieces), `levels`,
+It reads the file and never writes it. request.json: `kind` (pieces, trees, guide, or decor for all the rest), `guide` (gabarit.blend) and `levels` for the pieces,
 `material`, `detail` and `largest` (pictures of the decor), `prefix`, `settings` (a mark of those that only Unreal reads) and `out`, the folder where it leaves one
 file a model or a picture, and what it says: report.json, with what was made, what was refused and why.
 """
@@ -51,7 +51,7 @@ def models(request, report):
         else:
             if not guide and any(n.type == "TEX_IMAGE" for m in made.worn for n in evo_decor.upstream(evo_decor.end(m))):
                 report["remarks"].append(f"{o.name} : ce dossier donne aux arbres les couleurs du jeu, pas leurs images. Pour les garder, ranger l'arbre dans « decors » (guide, « Un arbre »)")
-            yield from made.models(request["levels"])
+            yield from made.models(request["levels"]) if guide else [(made.name, [made.model()], None)]
 
 
 def settle():
@@ -68,7 +68,7 @@ def settle():
 
 
 def built(request, report):
-    """Pieces of animals and trees: their levels of detail are made here."""
+    """Pieces of animals, whose levels of detail are made here, and trees."""
     material = bpy.data.materials.get(request["material"]) or bpy.data.materials.new(request["material"])
     for name, levels, bones in models(request, report):
         name = request["prefix"] + name.replace(".", "_")

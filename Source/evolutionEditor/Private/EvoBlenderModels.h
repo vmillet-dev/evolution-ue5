@@ -16,7 +16,7 @@ enum class EEvoModelKind : uint8
 {
 	/** Pieces of animals: skeletal meshes, all made around gabarit.blend. */
 	Pieces,
-	/** Whole trees: static meshes, with levels of detail and the material of the game. */
+	/** Whole trees: static meshes with the material of the game, that Nanite thins out from afar. */
 	Trees,
 	/** Everything else, whatever its family: static meshes as they are in Blender, with their own materials and pictures. A new family needs nothing here. */
 	Decor
@@ -50,40 +50,6 @@ struct FEvoPieceLevel
 	/** Two triangles a lock. */
 	UPROPERTY(EditAnywhere, Category = "Level")
 	bool bSimpleLocks = false;
-};
-
-/** One level of detail of a tree, made from the one that is modelled. */
-USTRUCT()
-struct FEvoTreeLevel
-{
-	GENERATED_BODY()
-
-	/** Share of the leaves: the first ones of an order that covers the crown evenly. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "0", ClampMax = "1"))
-	float Leaves = 1.f;
-
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "1", ClampMax = "4"))
-	float LeafSize = 1.f;
-
-	/** Two triangles a leaf. */
-	UPROPERTY(EditAnywhere, Category = "Level")
-	bool bSimpleLeaves = false;
-
-	/** Share of the triangles of the wood. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "0.02", ClampMax = "1"))
-	float Wood = 1.f;
-
-	/** Triangles of the volume that closes the crown under its leaves. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "0", ClampMax = "2000"))
-	int32 Volume = 130;
-
-	/** The volume is what shows: the material paints leaves on it. */
-	UPROPERTY(EditAnywhere, Category = "Level")
-	bool bPainted = false;
-
-	/** Size of the tree on screen under which this level takes over from the one before, 1 when it fills the screen. */
-	UPROPERTY(EditAnywhere, Category = "Level", meta = (ClampMin = "0", ClampMax = "1"))
-	float Screen = 1.f;
 };
 
 /** A folder of Blender files, and where its models go. */
@@ -152,7 +118,7 @@ class UEvoBlenderModels : public UDataAsset
 	GENERATED_BODY()
 
 public:
-	/** The folders of the project, and levels of detail to begin with: the measures of the overhaul will settle them (Docs/Art/UNIVERS.md, lots V1 and A1). */
+	/** The folders of the project, and levels of detail to begin with: the measure of the animals will settle them (Docs/Art/UNIVERS.md, lot A1). */
 	UEvoBlenderModels();
 
 	UPROPERTY(EditAnywhere, Category = "Models", meta = (TitleProperty = "Files"))
@@ -161,10 +127,6 @@ public:
 	/** Levels of detail of every piece of animal, nearest first. An animal changes level as a whole: the collars of a level only fit each other. */
 	UPROPERTY(EditAnywhere, Category = "Levels of detail")
 	TArray<FEvoPieceLevel> PieceLevels;
-
-	/** Levels of detail of every tree, nearest first. */
-	UPROPERTY(EditAnywhere, Category = "Levels of detail")
-	TArray<FEvoTreeLevel> TreeLevels;
 
 	/** Pixels a metre of the pictures that Blender paints for the decor. Those that somebody put in a material keep their own size. */
 	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "16", ClampMax = "4096"))

@@ -622,10 +622,10 @@ Décision du 26/12/2026 : des arbres complets, et non des morceaux à assembler.
 
 On ne modèle que l'arbre complet, et Unreal n'en reçoit qu'un modèle. Plus il s'éloigne, moins Nanite lui affiche de triangles, sans distance à régler. Le chêne (9 832) et le sapin (5 610) des maquettes entrent tels quels.
 
-- **Sur le modèle, dans Unreal** : Nanite coché, et `ShapePreservation` sur *Preserve Area*, sinon la couronne s'éclaircit au loin. Pas *Voxelize* : expérimental, il écrase la souplesse au vent, rangée dans l'alpha des sommets.
-- **Alléger plus tard sans retoucher l'arbre** : `KeepPercentTriangles`, dans les réglages Nanite du modèle.
+- **La commande s'en charge** : l'import coche Nanite, et met `ShapePreservation` sur *Preserve Area*, sinon la couronne s'éclaircit au loin. Pas *Voxelize* : expérimental, il écrase la souplesse au vent, rangée dans l'alpha des sommets.
+- **Alléger plus tard sans retoucher l'arbre** : `KeepPercentTriangles`, dans les réglages Nanite du modèle. Ce choix reste d'un passage à l'autre.
 - **Une seule matière**, `M_Foliage`, avec le vent.
-- **Où on en est** : l'essai a déjà cette version (`evo.FloraSet Nanite`, modèles `_Nanite`). Sa flore `Leafy` et la commande des arbres font encore quatre niveaux, de 5 500, 1 000, 600 puis 200 triangles : [à retirer avant de modeler](#reste-arbres).
+- **Dans l'essai** (`evo.FloraSet Leafy`), les arbres pèsent déjà ce que pèseront les vrais. Les plaques d'herbe et de fleurs passent aussi par Nanite, au même prix qu'avant.
 
 ### Les bonnes pratiques retenues
 
@@ -665,10 +665,10 @@ La direction et la force du vent des feuilles sont celles de l'environnement (r�
 
 ### La mesure du 31/12/2026
 
-![À gauche la flore du jeu, à droite l'essai : forêt de près et à mi-hauteur, prairie à mi-hauteur, orbite](Univers/essai_arbres.jpg)
+![À gauche la flore du jeu, à droite l'essai, photographié avant de passer à Nanite : forêt de près et à mi-hauteur, prairie à mi-hauteur, orbite](Univers/essai_arbres.jpg)
 
 Temps moyen par image, en millisecondes. Le repère est **6,94**. « Hasard » : le plus grand écart entre deux passages d'une même flore dans cette vue ; une différence plus petite ne veut rien dire.
-« Sans vent » et « Ombres mobiles » sont mesurés avec nos niveaux.
+« Nos niveaux » : quatre versions de chaque arbre faites d'avance par le code (5 500, 1 000, 600 puis 200 triangles), retirées depuis. « Sans vent » et « Ombres mobiles » sont mesurés avec elles.
 
 | Vue | Flore du jeu | **Nos niveaux** | Nanite | Sans vent | Ombres mobiles | Hasard |
 |---|---|---|---|---|---|---|
@@ -697,6 +697,7 @@ Temps moyen par image, en millisecondes. Le repère est **6,94**. « Hasard » :
 | Prairie, la caméra avance | 4,85 | 4,97 | 4,99 | 4,96 | 4,96 | 4,90 |
 
 - **À 10 600 triangles, Nanite reste sous 6,1 ms partout**, et régulier : 5,9 à 6,0 ms à chaque passage en forêt, la caméra avançant. C'est 0,2 à 1,0 ms de plus que la flore du jeu.
+- **L'essai d'aujourd'hui**, à 10 000 triangles, fait 5,74 ms depuis l'orbite, 5,47 et 4,76 en forêt, et 6,05 au plus, dans la prairie à mi-hauteur.
 - **Alléger ne rapporte presque rien** : descendre à 5 500 triangles rend 0,3 ms au plus. Même 18 300 tiennent, à 6,6 ms au plus.
 - **Nos niveaux, eux, devenaient irréguliers** : à 10 600 triangles, un passage donnait 6,0 ms et un autre 7,6.
 - **À l'œil, 5 500 et 10 600 triangles se ressemblent** : les feuilles sont seulement plus serrées.
@@ -709,16 +710,11 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 - **Densité de fleurs** : jusqu'à 13 par mètre carré au plus vert, contre 10 au premier plan de l'image de la plaine (comptées dans `scene_close.py`).
 - **Limites** : ces temps comprennent ceux de l'éditeur, comme les autres mesures faites par les tests. Ni le paquet livré ni une carte graphique plus modeste n'ont été mesurés.
 
-**Regarder l'essai** : `evo.FloraSet Nanite` dans une partie, `evo.FloraSet` seul pour revenir. Même planète que la mesure : `evo.PlantGrowthScale 8`, `evo.NewGame 8919 free`, `evo.Skip 5`, puis une forêt, `evo.Podium 10 0.1 forest`.
+**Regarder l'essai** : `evo.FloraSet Leafy` dans une partie, `evo.FloraSet` seul pour revenir. Même planète que la mesure : `evo.PlantGrowthScale 8`, `evo.NewGame 8919 free`, `evo.Skip 5`, puis une forêt, `evo.Podium 10 0.1 forest`.
 [De quoi il est fait](FLORE.md#essai).
-
-<a id="reste-arbres"></a>
 
 ### Ce qui reste pour les vrais arbres
 
-- **Avant de modeler (lot V1 bis)** : la commande des arbres ne sort plus que l'arbre complet, et l'import coche Nanite avec *Preserve Area*. S'en vont les niveaux d'`evo_tree.py`, `FEvoTreeLevel` et `TreeLevels`
-  (`EvoBlenderModels`) avec leurs contrôles, puis dans l'essai `BuildLevels`, `MI_FoliageStill`, les modèles à quatre niveaux et les flores `Leafy`, `LeafyStill` et `LeafyLive`. Les plaques d'herbe et de fleurs ont aussi deux
-  niveaux faits par le code : essayer Nanite.
 - **Les textures de Blender avec le vent** : [prévu, pas écrit](PASSAGE.md#arbre-texture).
 - **Les couleurs** : les feuilles tirent plus vers le jaune que la flore du jeu (`LeafBright` et `LeafWarm` dans `M_Foliage`).
 - **Au lot V3**, regarder ce que montre une carte graphique qui n'a pas Nanite : Unreal y affiche un modèle de secours, jamais vu ici.
@@ -734,13 +730,12 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 |---|---|---|---|
 | [x] | P1 | Les animations des corps : regardées en mouvement dans le jeu, corrigées, mesurées, et validées par le propriétaire le 30/12/2026 ([comment elles marchent, ce qui les contrôle](../PLANS_DU_CORPS.md#mouvement)) | Oui |
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
-| [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Éteint dans le jeu ; `evo.FloraSet Nanite` le montre | Oui |
-| [ ] | V1 bis | **Simplifier la commande des arbres et l'essai** : un seul modèle par arbre, Nanite coché, plus aucun niveau fait par nous ([ce qui s'en va](#reste-arbres)). Avant V2 | Oui |
+| [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
 | [ ] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun. D'abord un seul arbre fini, montré au propriétaire. Puis 4 à 6 par essence : chêne, cerisier, sapin, sapin élancé, bouleau, saule, palmier, arbre parasol, arbre mort (planche `arbres.jpg`) | Non |
 | [ ] | V3 | **Les semer dans le jeu** à la place des formes provisoires : tailles, teintes, vent. Captures au propriétaire, puis flore du jeu ([vérifier](FLORE.md#7-vérifier)) | Oui |
 | [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
-| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires. D'abord : la couleur par animal arrive-t-elle à la matière ? Puis 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; une foule ordinaire, puis une foule à huit paires ; **peau seule, puis avec ses mèches, repliées sur leur racine ou portées entières** ; places vides bouchées ou fermées d'avance ; pièces côte à côte contre peau soudée ; os, niveaux de détail, ombres. Vérifier de près qu'aucune ligne n'apparaît aux raccords, ni ombre fausse sur une peau très étirée. **Fixer le budget d'une pièce et le nombre de mèches**. Les pièces sont prêtes ([ce qu'il faut savoir](#pour-a1)) | Oui |
+| [ ] | A1 | **Mesurer les animaux** avec les pièces provisoires. D'abord : la couleur par animal arrive-t-elle à la matière ? Puis 2 000 animaux, les trois vues, 25 puis 100 puis 200 pièces différentes ; une foule ordinaire, puis une foule à huit paires ; **peau seule, puis avec ses mèches, repliées sur leur racine ou portées entières** ; places vides bouchées ou fermées d'avance ; pièces côte à côte contre peau soudée ; os et ombres ; **Nanite à la place de nos quatre niveaux de détail**, qui l'emporte à temps égal comme pour les arbres, si les raccords restent fermés. Vérifier de près qu'aucune ligne n'apparaît aux raccords, ni ombre fausse sur une peau très étirée. **Fixer le budget d'une pièce et le nombre de mèches**. Les pièces sont prêtes ([ce qu'il faut savoir](#pour-a1)) | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés à chaque niveau. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |
 | [ ] | A4 | **Dans Unreal** : les gènes choisissent les pièces, de zéro à huit paires, et **chaque ligne du tableau des variantes (section 4) se voit** ; `MaxStubs` porté à 8 ; gestes, proportions, membres qui poussent ; éteint par défaut ; le test `Evolution.Creatures.Peau` pousse chaque gène à ses deux extrêmes, puisque l'étrange vient de là | Oui |

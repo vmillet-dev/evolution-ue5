@@ -112,36 +112,21 @@ namespace EvoBlenderModelsPrivate
 		return Out;
 	}
 
-	static TSharedRef<FJsonObject> Level(const FEvoTreeLevel& L)
-	{
-		const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
-		Out->SetNumberField(TEXT("leaves"), L.Leaves);
-		Out->SetNumberField(TEXT("size"), L.LeafSize);
-		Out->SetBoolField(TEXT("simple"), L.bSimpleLeaves);
-		Out->SetNumberField(TEXT("wood"), L.Wood);
-		Out->SetNumberField(TEXT("volume"), L.Volume);
-		Out->SetBoolField(TEXT("painted"), L.bPainted);
-		return Out;
-	}
-
-	template <typename FLevel>
-	static TArray<TSharedPtr<FJsonValue>> LevelValues(const TArray<FLevel>& Levels)
-	{
-		TArray<TSharedPtr<FJsonValue>> Out;
-		for (const FLevel& L : Levels) { Out.Add(MakeShared<FJsonValueObject>(Level(L))); }
-		return Out;
-	}
-
 	/** What passage.py reads. */
 	static FString MakeRequest(const UEvoBlenderModels& Settings, const FJob& Job)
 	{
-		const bool bPieces = Job.Source->Kind == EEvoModelKind::Pieces, bTrees = Job.Source->Kind == EEvoModelKind::Trees;
+		const bool bPieces = Job.Source->Kind == EEvoModelKind::Pieces, bDecor = Job.Source->Kind == EEvoModelKind::Decor;
 		const bool bGuide = bPieces && FPaths::GetCleanFilename(Job.File) == Guide;
 		const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
-		Root->SetStringField(TEXT("kind"), bGuide ? TEXT("guide") : bPieces ? TEXT("pieces") : bTrees ? TEXT("trees") : TEXT("decor"));
-		if (bPieces) { Root->SetStringField(TEXT("guide"), FPaths::GetPath(Job.File) / Guide); }
-		if (bPieces || bTrees) { Root->SetArrayField(TEXT("levels"), bPieces ? LevelValues(Settings.PieceLevels) : LevelValues(Settings.TreeLevels)); }
-		else
+		Root->SetStringField(TEXT("kind"), bGuide ? TEXT("guide") : bPieces ? TEXT("pieces") : bDecor ? TEXT("decor") : TEXT("trees"));
+		if (bPieces)
+		{
+			Root->SetStringField(TEXT("guide"), FPaths::GetPath(Job.File) / Guide);
+			TArray<TSharedPtr<FJsonValue>> Levels;
+			for (const FEvoPieceLevel& One : Settings.PieceLevels) { Levels.Add(MakeShared<FJsonValueObject>(Level(One))); }
+			Root->SetArrayField(TEXT("levels"), Levels);
+		}
+		if (bDecor)
 		{
 			Root->SetNumberField(TEXT("detail"), Settings.PictureDetail);
 			Root->SetNumberField(TEXT("largest"), Settings.LargestPicture);
@@ -152,9 +137,7 @@ namespace EvoBlenderModelsPrivate
 		// What only Unreal reads is written in the models: other settings make other files, and so they are imported again.
 		FString Pipeline;
 		FPackageName::DoesPackageExist(Job.Source->Pipeline.GetLongPackageName(), &Pipeline);
-		FString Mark = LexToString(FMD5Hash::HashFile(*Pipeline));
-		if (bTrees) { for (const FEvoTreeLevel& L : Settings.TreeLevels) { Mark += FString::Printf(TEXT(" %g"), L.Screen); } }
-		Root->SetStringField(TEXT("settings"), Mark);
+		Root->SetStringField(TEXT("settings"), LexToString(FMD5Hash::HashFile(*Pipeline)));
 		FString Text;
 		FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Text));
 		return Text;
@@ -402,19 +385,21 @@ namespace EvoBlenderModelsPrivate
 	}
 
 	/** Brings one model in with the importer of Unreal, over the one that is there, and saves it. */
-	static bool Import(const UEvoBlenderModels& Settings, const FJob& Job, const FModel& Model, UMaterialInterface& Material, FString& OutError)
+	static bool Import(const FJob& Job, const FModel& Model, UMaterialInterface& Material, FString& OutError)
 	{
 		const FString Package = PackageOf(Job, Model);
 		const int32 BonesBefore = CountBones(LoadAsset(Package));
 		UObject* Mesh = Bring<USkeletalMesh, UStaticMesh>(Job, Model.File, Package);
-		USkeletalMesh* Skinned = Cast<USkeletalMesh>(Mesh);
-		const int32 Levels = Skinned ? Skinned->GetLODNum() : Mesh ? CastChecked<UStaticMesh>(Mesh)->GetNumSourceModels() : 0;
-		const bool bDecor = Job.Source->Kind == EEvoModelKind::Decor;
-		// Those of the decor are made by Unreal, for the models on which somebody asked for them.
-		if (bDecor ? Levels == 0 : Levels != Model.Triangles.Num())
+		if (!Mesh)
 		{
-			OutError = bDecor ? FString::Printf(TEXT("%s : Unreal n'a pas importé ce modèle"), *Model.Name)
-				: FString::Printf(TEXT("%s : Unreal n'a pas importé ses %d niveaux de détail (%d reçus)"), *Model.Name, Model.Triangles.Num(), Levels);
+			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé ce modèle"), *Model.Name);
+			return false;
+		}
+		USkeletalMesh* Skinned = Cast<USkeletalMesh>(Mesh);
+		// Only the pieces of animals bring their levels of detail.
+		if (Skinned && Skinned->GetLODNum() != Model.Triangles.Num())
+		{
+			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé ses %d niveaux de détail (%d reçus)"), *Model.Name, Model.Triangles.Num(), Skinned->GetLODNum());
 			return false;
 		}
 		TArray<UPackage*> Packages = { Mesh->GetPackage() };
@@ -434,11 +419,11 @@ namespace EvoBlenderModelsPrivate
 		if (UStaticMesh* Still = Cast<UStaticMesh>(Mesh))
 		{
 			Dress(Still->GetStaticMaterials());
-			if (!bDecor)
+			if (Job.Source->Kind == EEvoModelKind::Trees)
 			{
-				// The importer only gives them to a new model.
-				Still->SetAutoComputeLODScreenSize(false);
-				for (int32 Index = 0; Index < Levels; ++Index) { Still->GetSourceModel(Index).ScreenSize = Settings.TreeLevels[Index].Screen; }
+				// The leaves of a tree keep covering as much of its crown when Nanite removes some of them. Another choice made in the asset stays.
+				ENaniteShapePreservation& Kept = Still->GetNaniteSettings().ShapePreservation;
+				if (Kept == ENaniteShapePreservation::None) { Kept = ENaniteShapePreservation::PreserveArea; }
 			}
 			Still->PostEditChange();
 		}
@@ -477,11 +462,6 @@ UEvoBlenderModels::UEvoBlenderModels()
 	PieceLevels[1] = { .Skin = 0.45f, .Locks = 0.45f, .LockWidth = 1.45f, .LockLength = 1.15f };
 	PieceLevels[2] = { .Skin = 0.2f, .Locks = 0.5f, .LockWidth = 1.9f, .LockLength = 1.3f, .bOutlineOnly = true, .bSimpleLocks = true };
 	PieceLevels[3] = { .Skin = 0.08f, .Locks = 0.f };
-	// The tree itself; fewer leaves, larger; fewer still; the painted volume.
-	TreeLevels.SetNum(4);
-	TreeLevels[1] = { .Leaves = 0.42f, .LeafSize = 1.45f, .bSimpleLeaves = true, .Wood = 0.4f, .Screen = 0.24f };
-	TreeLevels[2] = { .Leaves = 0.17f, .LeafSize = 2.25f, .bSimpleLeaves = true, .Wood = 0.15f, .Screen = 0.095f };
-	TreeLevels[3] = { .Leaves = 0.f, .Wood = 0.06f, .Volume = 200, .bPainted = true, .Screen = 0.036f };
 }
 
 FString UEvoBlenderModels::WorkFolder()
@@ -596,7 +576,7 @@ FEvoModelReport UEvoBlenderModels::Update() const
 			const bool bNaked = Model.Materials.ContainsByPredicate([&Missing](const FString& Name) { return Missing.Contains(Name); });
 			if (!bNaked && IsCurrent(PackageOf(Job, Model), Model.Md5)) { ++Report.Same; continue; }
 			FString Error;
-			if (Import(*this, Job, Model, *Material, Error))
+			if (Import(Job, Model, *Material, Error))
 			{
 				Report.Changed.Add(FString::Printf(TEXT("%s : %s triangles"), *Model.Name, *FString::JoinBy(Model.Triangles, TEXT(", "), [](int32 Count) { return FString::FromInt(Count); })));
 			}

@@ -194,7 +194,7 @@ $espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-e
 remplacer cette option par `-RenderOffscreen` : aucune fenêtre ne s’ouvre, et ils ne voient ni votre souris ni votre clavier. Pour les tests longs, écrire `Automation SetFilter All;RunTests Evolution.Regression;Quit`.
 
 `Evolution.Performances.Images`, `Arbres` et `Mouvement` mesurent le jeu, pas l’éditeur, et y jouent une vraie partie. Sans `-UserDir`, ou si le
-dossier contient déjà une partie, le test échoue avant de jouer :
+dossier contient déjà une partie, le test échoue avant de jouer. Garder la fenêtre : `-RenderOffscreen` ajoute des à-coups de 20 à 100 ms, sans changer la moyenne.
 
 ```powershell
 $espace = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("evolution-mesure-" + [guid]::NewGuid()))).FullName

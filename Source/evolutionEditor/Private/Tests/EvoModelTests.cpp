@@ -789,7 +789,12 @@ void FEvoModelSpec::Define()
 			return Out;
 		};
 		const float Before = Thickness();
-		const double Crown = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetBounds().BoxExtent.X;
+		UStaticMesh* Oak = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"));
+		const double Crown = Oak->GetBounds().BoxExtent.X;
+		TestEqual(TEXT("L'arbre n'a qu'un modèle"), Oak->GetNumSourceModels(), 1);
+		TestTrue(TEXT("Nanite l'allège, sans éclaircir sa couronne"), Oak->GetNaniteSettings().bEnabled && Oak->GetNaniteSettings().ShapePreservation == ENaniteShapePreservation::PreserveArea);
+		// Chosen in Unreal, for a tree that weighs too much.
+		Oak->GetNaniteSettings().KeepPercentTriangles = 0.5f;
 		const TMap<FString, FString> Files = Workshop->State();
 		// A tail that swells, and a leaf twice as long. The files are saved as people leave them: still in Edit mode, and what was in the way hidden (H).
 		if (!Edit(*this, Workshop->File(TEXT("queues.blend")), TEXT("import bmesh\no = bpy.data.objects['Tail_Plain']\nbpy.context.view_layer.objects.active = o\nbpy.ops.object.mode_set(mode='EDIT')\n"
@@ -802,7 +807,8 @@ void FEvoModelSpec::Define()
 		TestEqual(TEXT("Modèles réécrits"), Report.Changed.Num(), 2);
 		TestTrue(TEXT("La queue et l'arbre, eux seuls"), Report.Changed.Num() == 2 && Report.Changed[0].StartsWith(TEXT("SK_Tail_Plain :")) && Report.Changed[1].StartsWith(TEXT("SM_Oak :")));
 		TestTrue(FString::Printf(TEXT("La queue est une fois et demie plus épaisse dans Unreal (%.1f puis %.1f cm)"), Before, Thickness()), FMath::IsNearlyEqual(Thickness(), Before * 1.5f, 0.1f));
-		TestTrue(TEXT("Le feuillage s'est élargi"), Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetBounds().BoxExtent.X > Crown + 3.);
+		TestTrue(TEXT("Le feuillage s'est élargi"), Oak->GetBounds().BoxExtent.X > Crown + 3.);
+		TestEqual(TEXT("L'allègement choisi dans Unreal est resté"), Oak->GetNaniteSettings().KeepPercentTriangles, 0.5f);
 		for (const auto& [Path, State] : Workshop->State())
 		{
 			const FString Name = FPaths::GetBaseFilename(Path);
@@ -815,7 +821,7 @@ void FEvoModelSpec::Define()
 	It(TEXT("Un réglage changé dans Unreal refait les modèles qu'il concerne, et eux seuls"), [this]()
 	{
 		if (!Workshop) { return; }
-		// Two settings that Blender has no use for: how large a tree is on screen when its second level comes, and Nanite, in the import settings.
+		// A setting that Blender has no use for: Nanite, in the import settings of the trees.
 		UEvoBlenderModels* Other = DuplicateObject<UEvoBlenderModels>(&Workshop->Models(), GetTransientPackage());
 		FEvoModelSource* Trees = Other->Sources.FindByPredicate([](const FEvoModelSource& Source) { return Source.Kind == EEvoModelKind::Trees; });
 		const FString Path = Workshop->Mount + TEXT("IP_Tree");
@@ -823,24 +829,19 @@ void FEvoModelSpec::Define()
 		UInterchangePipelineBase* Pipeline = DuplicateObject<UInterchangePipelineBase>(Trees->Pipeline.LoadSynchronous(), Package, TEXT("IP_Tree"));
 		Pipeline->SetFlags(RF_Public | RF_Standalone);
 		UObject* Meshes = FindFProperty<FObjectProperty>(Pipeline->GetClass(), TEXT("MeshPipeline"))->GetObjectPropertyValue_InContainer(Pipeline);
-		FindFProperty<FBoolProperty>(Meshes->GetClass(), TEXT("bBuildNanite"))->SetPropertyValue_InContainer(Meshes, true);
+		FindFProperty<FBoolProperty>(Meshes->GetClass(), TEXT("bBuildNanite"))->SetPropertyValue_InContainer(Meshes, false);
 		if (!TestTrue(TEXT("Les autres réglages d'import sont enregistrés"), UPackage::SavePackage(Package, Pipeline, *FPackageName::LongPackageNameToFilename(Path, TEXT(".uasset")), {}))) { return; }
 
-		auto Try = [this](const UEvoBlenderModels& Settings, const TCHAR* What, float Screen, bool bNanite)
+		auto Try = [this](const UEvoBlenderModels& Settings, const TCHAR* What, bool bNanite)
 		{
 			const FEvoModelReport Report = Settings.Update();
 			TestTrue(FString::Printf(TEXT("%s : l'arbre est refait, lui seul (%s)"), What, *FString::Join(Report.Lines(), TEXT(" / "))),
 				Report.Succeeded() && Report.Changed.Num() == 1 && Report.Changed[0].StartsWith(TEXT("SM_Oak :")) && Report.Same == FWorkshop::Num - 1);
-			const UStaticMesh* Oak = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"));
-			TestEqual(What + FString(TEXT(" : taille à l'écran où vient le deuxième niveau")), Oak->GetSourceModel(1).ScreenSize.Default, Screen);
-			if (FApp::CanEverRender()) { TestEqual(What + FString(TEXT(" : la même quand Unreal le dessine")), Oak->GetRenderData()->ScreenSize[1].Default, Screen); }
-			TestEqual(What + FString(TEXT(" : Nanite")), static_cast<bool>(Oak->GetNaniteSettings().bEnabled), bNanite);
+			TestEqual(What + FString(TEXT(" : Nanite")), static_cast<bool>(Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetNaniteSettings().bEnabled), bNanite);
 		};
-		Other->TreeLevels[1].Screen = 0.5f;
-		Try(*Other, TEXT("Un autre niveau de détail"), 0.5f, false);
 		Trees->Pipeline = Pipeline;
-		Try(*Other, TEXT("D'autres réglages d'import"), 0.5f, true);
-		Try(Workshop->Models(), TEXT("Ceux du projet de nouveau"), Workshop->Models().TreeLevels[1].Screen, false);
+		Try(*Other, TEXT("D'autres réglages d'import"), false);
+		Try(Workshop->Models(), TEXT("Ceux du projet de nouveau"), true);
 	});
 
 	It(TEXT("Un décor d'une famille inconnue est le même que dans Blender : forme, couleurs au bon endroit, relief, éclat et lumière"), [this]()
