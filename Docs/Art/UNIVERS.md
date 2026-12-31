@@ -816,7 +816,7 @@ Fait le 31/12/2026 dans `DA_Flora`, **avec l'accord du propriétaire**. Aucune p
 | Prairie, la caméra avance | 4,71 | **4,90** | +0,19 | 0,03 | 6,55 |
 
 **Le repère est tenu dans toutes les vues** : 6,05 ms au plus en moyenne. Une image sur cent dépasse 8,04 ms au pire, quand la caméra avance. Les 0,75 ms de la prairie à mi-hauteur sont ceux de la prairie dense, déjà vus avec les formes provisoires. Ni le paquet livré, ni une carte graphique plus
-modeste n'ont été mesurés.
+modeste n'ont été mesurés. Remesuré le même jour dans `DA_Flora`, une fois les arbres dans le jeu : 5,90 ms au plus en moyenne, sans fenêtre.
 
 ### Un seul modèle par arbre, Nanite l'allège au loin
 
