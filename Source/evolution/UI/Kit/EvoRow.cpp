@@ -72,7 +72,7 @@ void UEvoOptionRow::ValidateCompiledDefaults(IWidgetCompilerLog& CompileLog) con
 	{
 		CompileLog.Error(FText::Format(INVTEXT("{0}: Option is \"{1}\", which changes nothing. Give it one of the names of EvoOptionChoices."), FText::FromString(GetName()), FText::FromName(Option)));
 	}
-	else if (Choice->NumAnswers != NumAnswers())
+	else if (!Choice->ListWords && Choice->NumAnswers != NumAnswers())
 	{
 		CompileLog.Error(FText::Format(INVTEXT("{0}: Answers has {1} of them and the option {2} takes {3}. None at all makes a switch, which takes two."), FText::FromString(GetName()), NumAnswers(), FText::FromName(Option), Choice->NumAnswers));
 	}
@@ -84,6 +84,11 @@ void UEvoOptionRow::Dress()
 	if (!TitleText || !AnswerBox || !SwitchButton) { return; }
 	TitleText->SetText(Label);
 	SetNote(Note);
+	const FEvoOptionChoice* Choice = EvoOptionChoices::Find(Option);
+	if (Choice && Choice->ListWords)
+	{
+		Answers = Choice->ListWords();
+	}
 	const bool bSwitch = Answers.IsEmpty();
 	SwitchPart->SetVisibility(bSwitch ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	AnswerPart->SetVisibility(bSwitch ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);

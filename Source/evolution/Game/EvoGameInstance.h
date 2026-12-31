@@ -34,7 +34,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Game")
 	void QuitGame();
 
-	/** Switches between French and English (saved). */
+	/** One of the languages the game is translated into: "fr", "en" (saved). */
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Options")
 	void SetLanguage(const FString& Culture);
 

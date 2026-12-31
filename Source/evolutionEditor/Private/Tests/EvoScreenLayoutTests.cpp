@@ -271,7 +271,8 @@ void FEvoLayoutCheckSpec::Define()
 				Key = One;
 			}
 		});
-		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10) || !TestNotNull(TEXT("et des touches"), Key))
+		UEvoOptionRow** Languages = Lines.FindByPredicate([](const UEvoOptionRow* Line) { return Line->Option == TEXT("Language"); });
+		if (!TestTrue(TEXT("La page a des lignes"), Lines.Num() > 10) || !TestNotNull(TEXT("dont celle des langues"), Languages) || !TestNotNull(TEXT("et des touches"), Key))
 		{
 			return;
 		}
@@ -280,6 +281,8 @@ void FEvoLayoutCheckSpec::Define()
 		const FString Option = Longer.Option.ToString();
 		Misspelt.Option = TEXT("Nothing");
 		Longer.Answers.Add(INVTEXT("One too many"));
+		// No fault: the game lists the languages itself, whatever the page says.
+		(*Languages)->Answers.Add(INVTEXT("One more"));
 		Key->Action = TEXT("Nowhere");
 		const FCompilerLines Said(*Layout, Tree);
 		TestTrue(TEXT("Le nom faux est cité, avec sa ligne"), Said.Says(Misspelt.GetName() + TEXT(": Option is \"Nothing\"")));

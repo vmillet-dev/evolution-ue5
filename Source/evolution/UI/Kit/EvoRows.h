@@ -60,7 +60,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (GetOptions = "/Script/evolution.EvoOptionRow.GetOptionNames")) FName Option;
 	/** Under its name. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row", meta = (MultiLine)) FText Note;
-	/** In order. Empty: a switch, off (0) or on (1). */
+	/** In order. Empty: a switch, off (0) or on (1). Replaced by those of the game for an option that lists its own (the languages). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row") TArray<FText> Answers;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Row") TSubclassOf<UEvoChoiceRow> AnswerClass;
 

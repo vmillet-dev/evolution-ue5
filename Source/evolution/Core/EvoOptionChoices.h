@@ -13,12 +13,17 @@ class UEvoOptions;
 struct EVOLUTION_API FEvoOptionChoice
 {
 	const TCHAR* Name;
-	/** Answers it has: two for a switch, off (0) then on (1). */
+	/** Answers written on the page: two for a switch, off (0) then on (1). None when the game lists them itself. */
 	int32 NumAnswers;
 	/** The answer in force. INDEX_NONE: a value written by hand in the file, which no answer stands for. */
 	int32 (*Read)(const UEvoOptions&);
 	/** Only called with an answer that exists. */
 	void (*Write)(UEvoOptions&, int32);
+	/** The words of its answers, for those no page can know beforehand: the languages the game is translated into. Null: they are written on the page. */
+	TArray<FText> (*ListWords)() = nullptr;
+
+	/** Answers it has now. */
+	int32 CountAnswers() const { return ListWords ? ListWords().Num() : NumAnswers; }
 };
 
 namespace EvoOptionChoices

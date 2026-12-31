@@ -40,14 +40,14 @@ void FEvoOptionsSpec::Define()
 	{
 		for (const FEvoOptionChoice& Choice : EvoOptionChoices::GetAll())
 		{
-			TestTrue(FString::Printf(TEXT("%s a au moins deux réponses"), Choice.Name), Choice.NumAnswers >= 2);
-			for (int32 Index = 0; Index < Choice.NumAnswers; ++Index)
+			TestTrue(FString::Printf(TEXT("%s a au moins deux réponses"), Choice.Name), Choice.CountAnswers() >= 2);
+			for (int32 Index = 0; Index < Choice.CountAnswers(); ++Index)
 			{
 				TestTrue(FString::Printf(TEXT("%s accepte la réponse %d"), Choice.Name, Index), EvoOptionChoices::Answer(Choice.Name, Index));
 				TestEqual(FString::Printf(TEXT("%s, réponse en vigueur"), Choice.Name), EvoOptionChoices::GetAnswer(Choice.Name), Index);
 			}
 			UEvoOptions::Get().Start();
-			TestEqual(FString::Printf(TEXT("%s, réponse au lancement suivant"), Choice.Name), EvoOptionChoices::GetAnswer(Choice.Name), Choice.NumAnswers - 1);
+			TestEqual(FString::Printf(TEXT("%s, réponse au lancement suivant"), Choice.Name), EvoOptionChoices::GetAnswer(Choice.Name), Choice.CountAnswers() - 1);
 		}
 	});
 
@@ -58,7 +58,7 @@ void FEvoOptionsSpec::Define()
 		TestTrue(TEXT("L'état comparé contient les options et leur fichier"), Before.Contains(TEXT("KeepMinutes=5")) && Before.Contains(TEXT("[/Script/evolution.EvoOptions]")));
 		for (const FEvoOptionChoice& Choice : EvoOptionChoices::GetAll())
 		{
-			for (const int32 Wrong : { -1, Choice.NumAnswers, Choice.NumAnswers + 1, 1000, MIN_int32, MAX_int32 })
+			for (const int32 Wrong : { -1, Choice.CountAnswers(), Choice.CountAnswers() + 1, 1000, MIN_int32, MAX_int32 })
 			{
 				TestFalse(FString::Printf(TEXT("%s accepte la réponse %d"), Choice.Name, Wrong), EvoOptionChoices::Answer(Choice.Name, Wrong));
 			}
@@ -66,6 +66,29 @@ void FEvoOptionsSpec::Define()
 		TestFalse(TEXT("Une option inconnue accepte une réponse"), EvoOptionChoices::Answer(TEXT("Nothing"), 0));
 		TestEqual(TEXT("Réponse d'une option inconnue"), EvoOptionChoices::GetAnswer(TEXT("Nothing")), int32(INDEX_NONE));
 		TestEqual(TEXT("Réglages, langue, fichier et nombre de changements"), Describe(), Before);
+	});
+
+	It(TEXT("Le jeu propose les langues où il est traduit, chacune sous son nom, et parle anglais sur une machine qui en a une autre"), [this]()
+	{
+		const FEvoOptionChoice* Choice = EvoOptionChoices::Find(TEXT("Language"));
+		if (!TestNotNull(TEXT("L'option de la langue"), Choice) || !TestTrue(TEXT("Le jeu donne lui-même ses langues"), Choice->ListWords != nullptr))
+		{
+			return;
+		}
+		TArray<FString> Names;
+		for (const FText& Word : Choice->ListWords())
+		{
+			Names.Add(Word.ToString());
+		}
+		// What the machine is set to, and what the game speaks there. Faroese: a language it will not have for a long time.
+		for (const TPair<const TCHAR*, const TCHAR*>& One : { TPair<const TCHAR*, const TCHAR*>{ TEXT("fr"), TEXT("Français") }, { TEXT("fr-CA"), TEXT("Français") },
+			{ TEXT("en"), TEXT("English") }, { TEXT("en-GB"), TEXT("English") }, { TEXT("fo"), TEXT("English") } })
+		{
+			UEvoOptions::SetLanguage(One.Key);
+			TestTrue(FString::Printf(TEXT("La machine est réglée sur %s"), One.Key), FString(One.Key).StartsWith(UEvoOptions::GetLanguage()));
+			const int32 Index = EvoOptionChoices::GetAnswer(TEXT("Language"));
+			TestTrue(FString::Printf(TEXT("Une machine réglée sur %s lit %s"), One.Key, One.Value), Names.IsValidIndex(Index) && Names[Index].Equals(One.Value, ESearchCase::CaseSensitive));
+		}
 	});
 
 	It(TEXT("Remettre des options comme au premier jour ne touche ni aux autres, ni à la langue"), [this]()

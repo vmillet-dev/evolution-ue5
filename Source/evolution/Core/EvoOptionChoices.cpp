@@ -2,6 +2,11 @@
 
 #include "Core/EvoOptionChoices.h"
 #include "Core/EvoOptions.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
+#include "Internationalization/LocalizedTextSourceTypes.h"
+#include "Internationalization/TextLocalizationManager.h"
+#include "Kismet/KismetInternationalizationLibrary.h"
 #include "UObject/StrongObjectPtr.h"
 
 namespace
@@ -10,12 +15,46 @@ namespace
 	const int32 FrameAnswers[] = { 60, 120, 144, 0 };
 	const int32 KeepAnswers[] = { 2, 5, 10 };
 	const int32 ScaleAnswers[] = { 90, 100 };
-	const TCHAR* const LanguageAnswers[] = { TEXT("fr"), TEXT("en") };
 
 	template <int32 N>
 	int32 FindAnswer(const int32 (&Answers)[N], int32 Value)
 	{
 		return MakeArrayView(Answers).Find(Value);
+	}
+
+	/** The languages the game is translated into ("en", "fr"): one more is one more answer as soon as the Localization Dashboard has compiled it. */
+	TArray<FString> ListLanguages()
+	{
+		return FTextLocalizationManager::Get().GetLocalizedCultureNames(ELocalizationLoadFlags::Game);
+	}
+
+	/** Each of them by its own name, whatever the language of the game: "English", "Français". */
+	TArray<FText> NameLanguages()
+	{
+		TArray<FText> Out;
+		for (const FString& Language : ListLanguages())
+		{
+			const FCulturePtr Culture = FInternationalization::Get().GetCulture(Language);
+			const FString Name = Culture.IsValid() ? Culture->GetNativeName() : Language;
+			Out.Add(FText::AsCultureInvariant(FText::AsCultureInvariant(Name.Left(1)).ToUpper().ToString() + Name.RightChop(1)));
+		}
+		return Out;
+	}
+
+	/** The one the game speaks. On a machine set to a language it does not have: English, in which its texts are written. */
+	int32 FindSpokenLanguage()
+	{
+		const TArray<FString> Languages = ListLanguages();
+		return Languages.Find(UKismetInternationalizationLibrary::GetSuitableCulture(Languages, FInternationalization::Get().GetCurrentLanguage()->GetName(), TEXT("en")));
+	}
+
+	void SpeakLanguage(int32 Index)
+	{
+		const TArray<FString> Languages = ListLanguages();
+		if (Languages.IsValidIndex(Index))
+		{
+			UEvoOptions::SetLanguage(Languages[Index]);
+		}
 	}
 
 	/** An option kept by Evolution: how its answer is read from a value, and a value written from an answer (Index). */
@@ -33,7 +72,7 @@ namespace
 		{ TEXT("Quality"), 3, [](const UEvoOptions& Options) { return static_cast<int32>(Options.GetQuality()); }, [](UEvoOptions& Options, int32 Index) { Options.SetQuality(static_cast<EEvoQuality>(Index)); } },
 		{ TEXT("Window"), 3, [](const UEvoOptions& Options) { return static_cast<int32>(Options.GetWindow()); }, [](UEvoOptions& Options, int32 Index) { Options.SetWindow(static_cast<EEvoWindow>(Index)); } },
 		{ TEXT("Rate"), UE_ARRAY_COUNT(FrameAnswers), [](const UEvoOptions& Options) { return FindAnswer(FrameAnswers, Options.GetFrames()); }, [](UEvoOptions& Options, int32 Index) { Options.SetFrames(FrameAnswers[Index]); } },
-		{ TEXT("Language"), UE_ARRAY_COUNT(LanguageAnswers), [](const UEvoOptions&) { return UEvoOptions::GetLanguage() == LanguageAnswers[0] ? 0 : 1; }, [](UEvoOptions&, int32 Index) { UEvoOptions::SetLanguage(LanguageAnswers[Index]); } },
+		{ TEXT("Language"), 0, [](const UEvoOptions&) { return FindSpokenLanguage(); }, [](UEvoOptions&, int32 Index) { SpeakLanguage(Index); }, &NameLanguages },
 		// Kept by Evolution.
 		EVO_CHOICE("Grass", 3, Grass, Value, static_cast<EEvoGrass>(Index)),
 		EVO_SWITCH("Edges", bEdges),
@@ -68,7 +107,7 @@ int32 EvoOptionChoices::GetAnswer(FName Option)
 bool EvoOptionChoices::Answer(FName Option, int32 Index)
 {
 	const FEvoOptionChoice* Choice = Find(Option);
-	if (!Choice || Index < 0 || Index >= Choice->NumAnswers)
+	if (!Choice || Index < 0 || Index >= Choice->CountAnswers())
 	{
 		return false;
 	}
