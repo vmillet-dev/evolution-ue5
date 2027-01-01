@@ -33,6 +33,7 @@
 #include "UI/EvoObserveWidget.h"
 #include "UI/EvoPlaceCardWidget.h"
 #include "UI/EvoWorldLayerWidget.h"
+#include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FEvoScreenWorldSpec, "Evolution.Interface.Monde", EvoScreen::Flags)
 	TUniquePtr<FEvoScreen> Screen;
@@ -248,7 +249,7 @@ void FEvoScreenWorldSpec::Define()
 			FEvoScreen::LookAt(int32(Algo::MaxElement(Sim.GetTreeCover()) - Sim.GetTreeCover().GetData()), 0.15f);
 		});
 		S.Wait(2.);
-		struct FSeen { int32 Plants = 0, Elsewhere = 0, Trees = 0, Restless = 0, Whole = 0; float Gap = 0.f; };
+		struct FSeen { int32 Plants = 0, Elsewhere = 0, Models = 0, Restless = 0, Whole = 0; float Gap = 0.f; };
 		const FSeen Seen = S.InGame([]()
 		{
 			FSeen Out;
@@ -271,8 +272,9 @@ void FEvoScreenWorldSpec::Define()
 					Out.Elsewhere += Near != int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
 				}
 				if (Kind != TEXT("M_Foliage")) { continue; }
-				++Out.Trees;
-				Out.Restless += Mesh->WorldPositionOffsetDisableDistance <= 0;
+				++Out.Models;
+				// The carpet is drawn around the camera only, never from afar.
+				Out.Restless += Mesh->GetFamily() == EEvoInstanceFamily::Flora && Mesh->WorldPositionOffsetDisableDistance <= 0;
 				Out.Whole += !Mesh->GetStaticMesh()->IsNaniteEnabled();
 			}
 			// What the graphics card holds, against what the plants must feel.
@@ -285,14 +287,14 @@ void FEvoScreenWorldSpec::Define()
 			}
 			return Out;
 		});
-		AddInfo(FString::Printf(TEXT("%d plantes, %d modèles d'arbres"), Seen.Plants, Seen.Trees));
+		AddInfo(FString::Printf(TEXT("%d plantes, %d modèles de Blender"), Seen.Plants, Seen.Models));
 		TestGreaterThan(TEXT("Plantes dessinées"), Seen.Plants, 5000);
 		// On the edge between two cells, the nearest centre may be the other one.
 		TestLessThan(TEXT("Part des plantes qui lisent une autre case que la leur"), float(Seen.Elsewhere) / FMath::Max(Seen.Plants, 1), 0.02f);
 		TestLessThan(TEXT("Écart entre la carte graphique et le vent des cases"), Seen.Gap, 0.01f);
-		TestGreaterThan(TEXT("Modèles d'arbres"), Seen.Trees, 10);
-		TestEqual(TEXT("Modèles d'arbres que le vent fait bouger à toute distance"), Seen.Restless, 0);
-		TestEqual(TEXT("Modèles d'arbres que Nanite n'allège pas"), Seen.Whole, 0);
+		TestGreaterThan(TEXT("Modèles de Blender"), Seen.Models, 100);
+		TestEqual(TEXT("Modèles de Blender que le vent fait bouger à toute distance"), Seen.Restless, 0);
+		TestEqual(TEXT("Modèles de Blender que Nanite n'allège pas"), Seen.Whole, 0);
 	});
 
 	It(TEXT("Un fruit pend au bout d'une feuille d'un arbre de sa case, un saule ne pousse qu'au bord d'un lac, et la caméra ne traverse aucun arbre"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
@@ -377,6 +379,50 @@ void FEvoScreenWorldSpec::Define()
 		TestGreaterThan(TEXT("Arbres dessinés, sur six arrêts"), Low.Trees, 12000);
 		TestEqual(TEXT("Arbres où se trouve la caméra"), Low.Through, 0);
 		TestEqual(TEXT("Fruits restés en l'air près de la caméra, sans leur arbre"), Low.Left, 0);
+	});
+
+	It(TEXT("Un corail ne pousse qu'en mer et reste sous l'eau, un nénuphar ne pousse que sur un lac"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.Wait(2.);
+		struct FSeen { int32 Corals = 0, InLakes = 0, Above = 0, Lilies = 0, AtSea = 0; };
+		const FSeen Seen = S.InGame([]()
+		{
+			FSeen Out;
+			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
+			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+			const UEvoFloraSet& Flora = *Planet.GetVegetation()->Flora;
+			const FEvoRegions Waters = FEvoRegions::Find(Sim.GetGrid(), [&Sim](int32 Cell) { return Sim.GetAltitudes()[Cell] < 0.f; });
+			auto Is = [&Flora](const TCHAR* Name, const UStaticMesh* Mesh)
+			{
+				const FEvoFloraType* Type = Flora.Types.FindByPredicate([Name](const FEvoFloraType& One) { return One.Name == Name; });
+				return Type && Mesh && (Type->Mesh == Mesh || Type->Variants.Contains(Mesh));
+			};
+			TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(&Planet);
+			for (const UEvoInstancedMeshComponent* Mesh : Meshes)
+			{
+				const bool bCoral = Is(TEXT("Coral"), Mesh->GetStaticMesh()) || Is(TEXT("SeaGarden"), Mesh->GetStaticMesh()), bLily = Is(TEXT("WaterLily"), Mesh->GetStaticMesh());
+				if (!bCoral && !bLily) { continue; }
+				for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
+				{
+					const FMatrix& Place = Mesh->PerInstanceSMData[Index].Transform;
+					if (Place.GetScaleVector().IsNearlyZero()) { continue; }
+					const bool bLake = Waters.GetSizeAround(int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3])) <= Flora.LargestLake;
+					Out.Corals += bCoral;
+					Out.InLakes += bCoral && bLake;
+					Out.Above += bCoral && Place.GetOrigin().Size() + Mesh->GetStaticMesh()->GetBoundingBox().Max.Z * Place.GetScaleVector().Z > Planet.GetWaterRadius();
+					Out.Lilies += bLily;
+					Out.AtSea += bLily && !bLake;
+				}
+			}
+			return Out;
+		});
+		AddInfo(FString::Printf(TEXT("%d coraux, %d nénuphars"), Seen.Corals, Seen.Lilies));
+		TestGreaterThan(TEXT("Coraux dessinés"), Seen.Corals, 100);
+		TestEqual(TEXT("Coraux dans un lac"), Seen.InLakes, 0);
+		TestEqual(TEXT("Coraux qui sortent de l'eau"), Seen.Above, 0);
+		TestGreaterThan(TEXT("Nénuphars dessinés"), Seen.Lilies, 100);
+		TestEqual(TEXT("Nénuphars en mer"), Seen.AtSea, 0);
 	});
 
 	It(TEXT("Une plaque qui couvre le sol s'enfonce sur une bosse au lieu de flotter"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

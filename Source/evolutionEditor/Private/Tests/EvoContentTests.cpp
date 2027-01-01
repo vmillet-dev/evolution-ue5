@@ -60,7 +60,7 @@ namespace EvoContentTests
 	const FCase Cases[] = {
 		// Flora
 		{ TEXT("Forêt sans arbres dans la chaleur"), TEXT("/Game/Data/DA_Flora"), TEXT("Types (trees of a forest at 24 degrees)"), [](UObject& O) { As<UEvoFloraSet>(O).Types.RemoveAll([](const FEvoFloraType& Type) { return Type.Name == TEXT("PalmTree"); }); } },
-		{ TEXT("Tapis d'herbe au plafond, où l'herbe mangée ne se voit plus"), TEXT("/Game/Data/DA_Flora"), TEXT("GroundCover (grass of a plain)"), [](UObject& O) { for (FEvoGroundCoverType& Type : As<UEvoFloraSet>(O).GroundCover) { Type.ItemsPerCell *= 2.f; } } },
+		{ TEXT("Tapis d'herbe au plafond, où l'herbe mangée ne se voit plus"), TEXT("/Game/Data/DA_Flora"), TEXT("GroundCover (grass of a plain)"), [](UObject& O) { for (FEvoGroundCoverType& Type : As<UEvoFloraSet>(O).GroundCover) { Type.ItemsPerCell = 5000.f; } } },
 		// Powers
 		{ TEXT("a tool that plants an unknown plant"), Reef, TEXT("Planting"), [](UObject& O) { Action<UEvoAction_Plant>(O).Planting = TEXT("Nowhere"); } },
 		{ TEXT("a tool that plants nothing"), Reef, TEXT("Planting"), [](UObject& O) { Action<UEvoAction_Plant>(O).Planting = NAME_None; } },

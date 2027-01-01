@@ -21,7 +21,7 @@ void UEvoFloraRecipes::GenerateMeshes()
 	FScopedSlowTask Task(float(Total), LOCTEXT("Generating", "Generating flora meshes"));
 	Task.MakeDialog();
 
-	const FString ArchiveDir = FPaths::ProjectSavedDir() / TEXT("FloraModels") / (Material ? TEXT("Foliage") : TEXT(""));
+	const FString ArchiveDir = FPaths::ProjectSavedDir() / TEXT("FloraModels");
 	int32 Built = 0;
 	for (const FEvoFloraRecipe& Recipe : Recipes)
 	{
@@ -33,8 +33,8 @@ void UEvoFloraRecipes::GenerateMeshes()
 		{
 			Task.EnterProgressFrame(1.f, FText::FromString(Recipe.Name));
 			const FString Path = MeshPath(Recipe, Index), Name = FPackageName::GetShortName(Path);
-			const FEvoMeshData Mesh = EvoFloraGenerator::Build(Recipe, Recipe.Variants[Index], Material != nullptr);
-			Mesh.WriteAsset(Path, Recipe.bLODs && !Material, Material);
+			const FEvoMeshData Mesh = EvoFloraGenerator::Build(Recipe, Recipe.Variants[Index]);
+			Mesh.WriteAsset(Path, Recipe.bLODs);
 			EvoFloraGenerator::WriteObj(Mesh, Name, ArchiveDir / Name + TEXT(".obj"));
 			++Built;
 		}

@@ -119,6 +119,10 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	bool bLakeside = false;
 
+	/** A coral: never in a lake, nor on its shores (LargestLake), and always under the surface: the shallower the sea, the smaller it stays. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
+	bool bReef = false;
+
 	/** Underwater types: altitude range below sea level (e.g. -0.2 to -0.01 for shallow seas). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement")
 	FVector2D DepthRange = FVector2D(-0.25f, -0.005f);
@@ -432,7 +436,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Flora", meta = (ArraySizeEnum = "/Script/evolution.EEvoFloraLayer", ClampMin = "0", ClampMax = "32"))
 	int32 SlotsPerLayer[6];
 
-	/** Cells of the largest stretch of water that is a lake, and not the sea (FEvoFloraType::bLakeside). */
+	/** Cells of the largest stretch of water that is a lake, and not the sea (FEvoFloraType::bLakeside, bReef). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (ClampMin = "0"))
 	int32 LargestLake = 60;
 

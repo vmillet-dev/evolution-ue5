@@ -5,27 +5,25 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 
 | Où | Rôle | Qui le lit |
 |---|---|---|
-| `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
 | `Content/Meshes/Trees/SM_*` | Les arbres, [faits dans Blender](PASSAGE.md#arbres) : `SM_Oak`, `SM_Oak_2`... | `DA_Flora` |
-| `Content/Meshes/Decor/SM_*` | Les autres modèles [faits dans Blender](PASSAGE.md#decors), une famille après l'autre | [L'essai](#essai) |
-| `Content/Meshes/SM_*` | Les modèles générés : `SM_Bush`, `SM_Bush_1`, `SM_GrassTuft`... | `DA_Flora` |
+| `Content/Meshes/Decor/SM_*` | Les petites plantes, les pierres et les fonds marins, [faits dans Blender](PASSAGE.md#decors) : `SM_Bush`, `SM_Bush_2`... | `DA_Flora` |
+| `Content/Meshes/SM_*` | Les modèles encore générés dans Unreal : plantes à manger, plantes du joueur, nuages, embruns. `SM_Fruit`, `SM_Fruit_1`... | `DA_Flora`, `BP_Planet` |
+| `Content/Art/DA_FloraRecipes` | Les recettes de ces modèles générés : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
 | `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
 
 ## 1. Modèles 3D générés dans Unreal
 
-**Les arbres du jeu viennent de Blender** depuis le 31/12/2026 ([le passage](PASSAGE.md#arbres), [comment ils sont semés](UNIVERS.md#semer)).
+**Les arbres, les petites plantes, les pierres et les fonds marins du jeu viennent de Blender** ([le passage](PASSAGE.md#decors), [comment les arbres sont semés](UNIVERS.md#semer)). Un nouveau modèle aussi : c'est bien plus simple.
 
-Les petites plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, avec le
+Ce qui se mange et ce que le joueur plante attendent leurs modèles de Blender (lot V5 de la [refonte](UNIVERS.md)). D'ici là, ils sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, comme les nuages et les embruns, avec le
 code Geometry Processing d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
 assemble :
 
-- des tubes : branches, tiges, souches, colonnes de cactus ;
-- des brins arqués pour l'herbe et les fougères, des feuilles larges sur nervure courbe (tubercules, varech), des
-  grains en losange pour les épis ;
+- des tubes : branches, tiges, colonnes de cactus ;
+- des brins arqués, des feuilles larges sur nervure courbe (tubercules, varech), des grains en losange pour les épis ;
 - des « blobs » doux pour les buissons et les nuages : une union de sphères transformée en maillage par
-  marching cubes, puis simplifiée ;
-- des rochers à cassures planes.
+  marching cubes, puis simplifiée.
 
 L'occlusion ambiante est cuite par lancer de rayons dans les couleurs des sommets.
 
@@ -34,9 +32,8 @@ L'occlusion ambiante est cuite par lancer de rayons dans les couleurs des sommet
 1. Ouvrir `Content/Art/DA_FloraRecipes`.
 2. Modifier une recette :
    - **Variants** : ajouter une ligne (une graine et un style) donne une nouvelle variante ;
-   - **Detail** : budget de triangles des buissons et des rochers ;
-   - **Scale** : taille globale du modèle ;
-   - réglages des touffes d'herbe : nombre de brins, rayon, hauteurs, largeurs, épis.
+   - **Detail** : budget de triangles des buissons ;
+   - **Scale** : taille globale du modèle.
 3. Cliquer sur **Generate Meshes** dans le panneau de détails. Les maillages existants sont réécrits sur place, donc
    `DA_Flora` garde ses références.
 4. Une nouvelle variante doit être ajoutée dans `DA_Flora` : liste **Variants** du type concerné.
@@ -48,14 +45,10 @@ Les maillages réécrits restent à enregistrer, comme toute modification dans l
 | Générateur | Styles | Modèles par défaut |
 |---|---|---|
 | Bush | Default, Wide, Tall, Flowering | Bush ×4 |
-| Fern, Shrub | — | Fern ×2, Shrub ×2 |
+| Shrub | — | Shrub ×2 |
 | Cactus | Saguaro, Barrel, PricklyPear | Cactus ×3 |
-| GrassTuft | réglages de touffe | GrassTuft ×3, GrassClump ×3, DryClump ×2 |
 | Flowers | Daisy, Cup, Spike | Flower ×3 |
 | Mushrooms | Default, Cluster | Mushroom ×2 |
-| Reeds, Clover, TinyFlowers, Litter | — | Reed, Clover, TinyFlowers, Litter |
-| Deadwood | Default (tronc couché moussu), Stump (souche) | Deadwood ×2 |
-| Rock | Default, Slab, Cluster, Spire | Rock ×4 |
 | Pebbles | — | Pebbles ×2 |
 | Cloud | — | CloudPuff |
 | Fruit | Default (fruits ronds), Berries (grappe), Pod (gousses) | Fruit ×3 |
@@ -63,11 +56,9 @@ Les maillages réécrits restent à enregistrer, comme toute modification dans l
 | GrainEar | Default (blé barbu), Plume (panache penché), Panicle (épillets pendants) | GrainEar ×3 |
 | TuberPlant | Default (rosette), Broad (grandes feuilles en cœur), Spiky (feuilles raides) | TuberPlant ×3 |
 | AlgaeMat | — (tapis lobé flottant, flotteurs) | AlgaeMat ×2 |
-| Sapling | Default (pousse feuillue), Needles (petit pin) | Sapling ×2 |
 | Kelp | — (tiges ondulées, lanières, flotteurs) | Kelp ×3 |
 | Coral | Default (corne de cerf), Brain (dôme à sillons), Wide (table) | Coral ×3 |
 | Spray | — (bouffées d'écume, animées par `M_Spray`) | SprayPuff ×3 |
-| MeadowPatch, FlowerPatch | Plaques d'herbe ; nappes de fleurs ouvertes (Default) ou en épis (Spike) | Seulement dans l'essai de la [prairie dense](#essai) |
 
 Les plantes à nourriture montrent un stock de la simulation : la partie mangée (R = 1) prend la couleur du type,
 pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles environ, car elles sont nombreuses.
@@ -77,7 +68,7 @@ pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles envi
 Elle relie un modèle aux matériaux ; un modèle fait à la main doit suivre la même convention :
 
 - **R** : masque de couleur de l'instance. 1 = la couleur du type dans `DA_Flora` (feuilles, pétales, chapeaux,
-  mousse, roche).
+  mousse).
 - **G** : occlusion ambiante (1 = à découvert, 0 = caché).
 - **B** : couleur des parties où R = 0 :
   - 0 : écorce (`TrunkColor`) ;
@@ -89,7 +80,7 @@ Elle relie un modèle aux matériaux ; un modèle fait à la main doit suivre la
 
 Une face qui garde [sa matière de Blender](PASSAGE.md#decors) ne lit que G et A. La commande les calcule.
 
-## 2. Archive Blender et modèles faits à la main
+## 2. Archive Blender des modèles générés
 
 Chaque génération écrit aussi un fichier OBJ par modèle dans `Saved/FloraModels`. Le script optionnel
 `Tools/Art/Blender/archive_flora.py` les rassemble dans `Tools/Art/Blender/flora.blend`, une ligne par espèce :
@@ -98,17 +89,8 @@ Chaque génération écrit aussi un fichier OBJ par modèle dans `Saved/FloraMod
 blender -b -P Tools/Art/Blender/archive_flora.py
 ```
 
-Ce fichier sert d'archive et de base de retouche ; il ne fait pas partie de la chaîne de production. Il montre encore les 22 anciens arbres, retirés du jeu depuis. Les arbres de la
-refonte, eux, passent de Blender au jeu [en une seule commande](PASSAGE.md). Pour remplacer un modèle d'aujourd'hui par une
-version faite à la main :
-
-1. Retoucher le modèle dans `flora.blend` en gardant les couleurs de sommets (l'OBJ perd le canal A du vent : le
-   repeindre si besoin).
-2. L'exporter en FBX, puis l'importer dans Unreal, par exemple dans `Content/Art/Meshes`. Ne pas le mettre dans
-   `Content/Meshes`, qui est régénéré.
-3. Le choisir dans `DA_Flora`, dans le champ **Mesh** ou **Variants** du type.
-
-Un nouveau modèle vient bien plus simplement [de Blender, par la commande](PASSAGE.md#decors), avec ses textures, le vent et les teintes du jeu.
+Ce fichier n'est qu'une archive ; il ne fait pas partie de la chaîne de production. Il montre encore les 44 anciens modèles retirés du jeu depuis, arbres, petites plantes et pierres. Pour remplacer un modèle généré par une version faite à la
+main, la modeler dans Blender, la passer [par la commande](PASSAGE.md#decors), avec ses textures, le vent et les teintes du jeu, puis la choisir dans `DA_Flora`, dans le champ **Mesh** ou **Variants** du type.
 
 ## 3. Ce que le jeu affiche : `DA_Flora`
 
@@ -125,7 +107,9 @@ nourritures. Par type :
 - **SizeFromGrowth** : arbres plus petits là où le couvert est faible, grands dans les vieilles forêts.
 - **Density**, **BiomeWeights**, **TemperatureRange**, **CullDistance** : présence et distance d'affichage. Les poids sont des parts d'emplacements : sous un total de 1, le reste demeure vide. Une forêt doit avoir des arbres pour un total de 1 à
   chaque température de 0 à 40 °C, saules non compris : l'éditeur refuse la flore sinon. [Le climat de chaque arbre](UNIVERS.md#semer).
-- **Lakeside** : seulement au bord d'un lac, une eau fermée de **Largest Lake** cases au plus.
+- **Own Slots** : des emplacements à elle seule dans chaque case, en plus de ceux de son étage. Ainsi les récifs sont denses sans prendre la place des rochers marins.
+- **Lakeside** : seulement sur un lac ou à son bord, une eau fermée de **Largest Lake** cases au plus. **Depth Range** : la profondeur du fond où pousse une plante marine.
+- **Reef**, pour un corail : jamais dans un lac, et toujours sous la surface. Là où la mer est basse, il reste petit.
 - **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide. Sur une bosse, il s'y enfonce : ce qui est large, une nappe de fleurs par exemple, y flotterait.
 - **Wind Distance** : immobile au-delà. **Shadow Cache** : avec `Rigid`, l'ombre ne suit pas le vent.
 
@@ -142,6 +126,9 @@ Deux réglages valent pour toute la flore : **Wind Map**, la texture où s'écri
 
 Ce qui s'accroche à une couronne (**Anchor** = `TreeCrown`, les fruits) pend aux *sockets* `Fruit_1`, `Fruit_2`... du modèle de l'arbre, et un animal s'y perche sur `Perch`. Un modèle qui n'en a pas garde un cercle autour du sommet de sa
 couronne (**Anchor Spread**).
+
+**La prairie se voit aussi de mi-hauteur**, plus haut que le tapis ci-dessous : des plaques d'herbe de 2,4 m (`MeadowPatch`), qui s'arrêtent à la neige, et des nappes de fleurs de 2 m, d'une ou deux espèces, propres à la plaine et à la côte (`FlowerPatch`), à
+la forêt (`WoodFlowerPatch`), à la toundra et à la montagne (`ColdFlowerPatch`).
 
 ### Tapis de sol près de la caméra (`GroundCover`)
 
@@ -172,6 +159,7 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 - **M_Vegetation / M_Grass** : couleur de l'instance, écorces et tiges selon B, vent selon A. `M_Grass` est à deux
   faces et éclairé par le haut de la planète : brins, frondes et pétales.
 - **MF_PlantWind** : le vent de la case, lu par ces trois matières.
+- **T_FoliagePaint** : des coups de pinceau, que `M_Foliage` pose sur les feuilles et les écorces.
 - **M_Terrain** : plages, roche, neige, nuances d'herbe. De près (`DetailNear` → `DetailFar`), chaque sol reçoit son
   détail et un léger relief (bump calculé sans texture) :
   - herbe : touffes et terre entre elles, cailloux sur le sol sec ;
@@ -197,34 +185,22 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 
 Un seul modèle suffit, Unreal se charge du reste :
 
-- **Modèles pleins** (buissons, rochers, souches) : le générateur leur ajoute deux LOD réduits
-  automatiquement (case `bLODs` de la recette).
-- **Modèles fins** (herbe, fougères, fleurs) : la réduction les ferait disparaître. Ils restent en pleine
-  définition, mais ils sont légers et masqués au-delà de leur `CullDistance`.
-- **Nanite** : il remplacerait les LOD pour les modèles pleins. Unreal 5.9 propose aussi un mode « Voxelize » qui
-  garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
-  gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
 - **Modèles de Blender** : Nanite, avec un seul modèle par plante ([décidé pour les arbres le 31/12/2026, après mesure](UNIVERS.md#mesure-v1), et [mesuré pour le reste](UNIVERS.md#mesure-v4)).
+- **Modèles générés et pleins** (buissons, cactus, coraux) : le générateur leur ajoute deux LOD réduits
+  automatiquement (case `bLODs` de la recette).
+- **Modèles générés et fins** (épis, fruits, varech) : la réduction les ferait disparaître. Ils restent en pleine
+  définition, mais ils sont légers et masqués au-delà de leur `CullDistance`.
 
 <a id="essai"></a>
 
-## 6. L'essai de la prairie dense
+## 6. Comparer une autre flore à celle du jeu
 
-Les plantes et les pierres du lot V4 de la [refonte de l'univers 3D](UNIVERS.md) y sont semées avant de l'être dans le jeu, avec une prairie visible à mi-hauteur. La flore du jeu n'en dépend pas.
+Pour montrer des plantes avant de les mettre dans le jeu, comme au lot V4 de la [refonte](UNIVERS.md) :
 
-| Où | Rôle |
-|---|---|
-| `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
-| `Content/Meshes/Decor/SM_*` | Les modèles finis, à la place de ceux du générateur : [lesquels](UNIVERS.md#aucune-plante-du-jeu-ne-disparaît) |
-| `Content/Foliage/SM_*` | Formes provisoires du générateur. Seul `DwarfWillow` en garde, des buissons |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces modèles et cette prairie : des plaques d'herbe de 2,4 m (`MeadowPatch`), vues de plus haut que le tapis, et qui s'arrêtent à la neige ; et des nappes de fleurs de 2 m, d'une ou deux espèces, propres à la plaine et à la côte (`FlowerPatch`), à la forêt (`WoodFlowerPatch`), à la toundra et à la montagne (`ColdFlowerPatch`) |
-| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | La matière des feuilles, celle des [modèles de Blender](#4-matériaux), et sa texture, peinte par le code |
-
-Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**.
-
-- `evo.FloraSet Leafy` montre l'essai dans la partie en cours, `evo.FloraSet` seul rend la flore du jeu.
-- `Evolution.Performances.Arbres` mesure dans la même partie la flore du jeu et toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)). Pour en comparer une de plus, dupliquer `DA_FloraLeafy` dans ce dossier et
-  changer ses réglages : la mesure la prend d'elle-même.
+1. Dans l'éditeur, dupliquer `DA_Flora` dans `Content/Foliage`, sous un nom qui commence par `DA_Flora`, par exemple `DA_FloraEssai`, et y changer ce que l'on veut. La flore du jeu n'en dépend pas.
+2. `evo.FloraSet Essai` la montre dans la partie en cours, `evo.FloraSet` seul rend celle du jeu. Seul l'affichage change.
+3. `Evolution.Performances.Arbres` mesure la flore du jeu et, dans la même partie, toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)).
+4. Une fois l'essai validé, recopier ses lignes dans `DA_Flora`, puis le supprimer.
 
 ## 7. Vérifier
 

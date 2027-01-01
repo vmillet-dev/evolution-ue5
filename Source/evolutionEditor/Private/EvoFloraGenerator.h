@@ -1,4 +1,4 @@
-// Evolution — procedural flora models (plants, rocks, clouds), generated from the recipes of DA_FloraRecipes.
+// Evolution — procedural flora models (food plants, clouds, spray), generated from the recipes of DA_FloraRecipes.
 
 #pragma once
 
@@ -16,7 +16,7 @@ struct FEvoFloraVariant;
  *
  * Conventions: Z up, origin at the foot; plants keep their natural size beside a tree of 100 units
  * (MeshHeight 100 in DA_Flora). Vertex colour (linear):
- *   R = instance colour mask (1: the flora type's colour: leaves, petals, caps, moss, rock),
+ *   R = instance colour mask (1: the flora type's colour: leaves, petals, caps),
  *   G = ambient occlusion (1 open, 0 hidden),
  *   B = colour of the parts with R = 0: 0 bark (TrunkColor), 0.5 pale bark (mushroom stems, blossoms),
  *       0.3 dark marks, 1 green stems (StemColor),
@@ -24,15 +24,7 @@ struct FEvoFloraVariant;
  */
 namespace EvoFloraGenerator
 {
-	/** bLeafy: made for M_Foliage (Docs/Art/UNIVERS.md, section 8), with solid leaves (Recipe.Leaves) over a light volume that closes the crown, on which the material
-	 *  paints dabs. On leaves, vertex B holds the tone of each leaf. */
-	FEvoMeshData Build(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant, bool bLeafy = false);
-
-	/**
-	 * The one texture of M_Foliage, painted by code: it wraps around and covers 40 units of a model. R tone of each dab, G inside of the dabs (0 on
-	 * their outline), B grain of the bark (upright), A strokes of the brush.
-	 */
-	void PaintTexture(int32 Size, TArray<FColor>& OutPixels);
+	FEvoMeshData Build(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant);
 
 	/** Writes a model as an OBJ file with vertex colours (opens in Blender: the archive of the generated models). */
 	bool WriteObj(const FEvoMeshData& Mesh, const FString& Name, const FString& FilePath);

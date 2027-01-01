@@ -35,6 +35,8 @@ public:
 	 *  model stay. bIndirectLighting: takes part in Lumen and the distance fields. */
 	static UEvoInstancedMeshComponent* Make(AEvoPlanet& Planet, EEvoInstanceFamily Family, UStaticMesh* Model, UMaterialInterface* Material, int32 NumCustomFloats, bool bCastShadow, bool bIndirectLighting);
 
+	EEvoInstanceFamily GetFamily() const { return Family; }
+
 	/** Applies evo.IndirectLighting (comparisons), or the setting the mesh was made with. */
 	void ApplyIndirectLighting();
 

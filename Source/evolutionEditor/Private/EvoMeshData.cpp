@@ -38,7 +38,7 @@ void FEvoMeshData::AddTriangle(const FVector3f& A, const FVector3f& B, const FVe
 	Colors.Append({ Color, Color, Color });
 }
 
-UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs, UMaterialInterface* NaniteMaterial) const
+UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) const
 {
 	const FString Name = FPackageName::GetShortName(PackagePath);
 	UStaticMesh* Mesh = FPackageName::DoesPackageExist(PackagePath) ? LoadObject<UStaticMesh>(nullptr, *(PackagePath + TEXT(".") + Name)) : nullptr;
@@ -104,7 +104,7 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs, UM
 		Description.CreateTriangle(Group, MakeArrayView(Triangle, 3));
 	}
 
-	Mesh->GetStaticMaterials().Add(FStaticMaterial(NaniteMaterial, TEXT("Default"), TEXT("Default")));
+	Mesh->GetStaticMaterials().Add(FStaticMaterial(nullptr, TEXT("Default"), TEXT("Default")));
 	FStaticMeshSourceModel& SourceModel = Mesh->AddSourceModel();
 	SourceModel.BuildSettings.bRecomputeNormals = false;
 	SourceModel.BuildSettings.bRecomputeTangents = true;
@@ -118,7 +118,7 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs, UM
 	*ModelDescription = MoveTemp(Description);
 	Mesh->CommitMeshDescription(0);
 
-	// Detailed models (trees, rocks...) get two lighter LODs, reduced automatically, for the many small instances far away.
+	// Detailed models (bushes, corals...) get two lighter LODs, reduced automatically, for the many small instances far away.
 	if (bLODs && VertexCount / 3 >= 240)
 	{
 		const float Percent[] = { 0.45f, 0.2f };
@@ -133,12 +133,6 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs, UM
 		}
 		Mesh->SetAutoComputeLODScreenSize(false);
 		Mesh->GetSourceModel(0).ScreenSize.Default = 1.f;
-	}
-	if (NaniteMaterial)
-	{
-		// Leaves keep covering as much of the crown when Nanite removes some of them.
-		Mesh->GetNaniteSettings().bEnabled = true;
-		Mesh->GetNaniteSettings().ShapePreservation = ENaniteShapePreservation::PreserveArea;
 	}
 	Mesh->SetLightMapCoordinateIndex(0);
 	Mesh->Build(false);

@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 
-class UMaterialInterface;
 class UStaticMesh;
 
 /** Triangles one after the other: three corners each, with their normals and their colours. */
@@ -21,8 +20,7 @@ struct FEvoMeshData
 
 	/**
 	 * Makes the asset, or rewrites the one that is there: what refers to it stays valid. bLODs: two lighter levels, reduced automatically (solid models only,
-	 * thin leaves would vanish). NaniteMaterial: Nanite thins the model out from afar, and this is what it wears (none: neither). Like any other change in the
-	 * editor, it is left to be saved.
+	 * thin leaves would vanish). Like any other change in the editor, it is left to be saved.
 	 */
-	UStaticMesh* WriteAsset(const FString& PackagePath, bool bLODs, UMaterialInterface* NaniteMaterial = nullptr) const;
+	UStaticMesh* WriteAsset(const FString& PackagePath, bool bLODs) const;
 };

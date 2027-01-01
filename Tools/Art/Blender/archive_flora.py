@@ -1,14 +1,12 @@
-# Evolution — optional: gathers the generated flora models into a Blender file (archive, retouching by hand).
+# Evolution — optional: gathers the generated flora models into a Blender file (archive).
 #
 # The models are generated inside Unreal from DA_FloraRecipes (Content/Art) by EvoFloraGenerator.cpp: Blender is not part
 # of the pipeline. Every generation writes one OBJ per model to Saved/FloraModels; this script imports them into
 # Tools/Art/Blender/flora.blend, one object per model, laid out on a grid (one row per species).
 #   blender -b -P Tools/Art/Blender/archive_flora.py      (or run it from Blender's Scripting tab)
 #
-# To replace a model by a hand-made one: edit it in flora.blend, export it as FBX (Z up, forward -Y... or import the
-# OBJ back), import the FBX into Unreal next to the generated meshes and pick it in DA_Flora (Mesh / Variants of the
-# flora type). Keep the vertex colour channels of the convention (EvoFloraGenerator.h): R instance colour mask,
-# G occlusion, B colour of the other parts, A wind weight (the OBJ archive drops A: paint it again if needed).
+# To replace a model by a hand-made one: model it in Blender, pass it to Unreal with Tools/Models.ps1 (Docs/Art/PASSAGE.md) and pick it in
+# DA_Flora (Mesh / Variants of the flora type).
 
 import bpy, glob, os
 

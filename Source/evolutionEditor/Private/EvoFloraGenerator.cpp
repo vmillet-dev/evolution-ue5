@@ -6,8 +6,6 @@
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
 #include "MeshSimplification.h"
-#include "Algo/BinarySearch.h"
-#include "Algo/MinElement.h"
 #include "Math/RandomStream.h"
 #include "Async/ParallelFor.h"
 #include "Misc/FileHelper.h"
@@ -19,25 +17,9 @@ namespace EvoFloraPrivate
 	using FV = FVector3f;
 	static constexpr float Tau = 2.f * PI;
 
-	/** Triangle budget of blobs and rocks relative to their default (the recipe's Detail, set by Build). */
+	/** Triangle budget of blobs relative to their default (the recipe's Detail, set by Build). */
 	static float DetailScale = 1.f;
 	static int32 Budget(int32 Triangles) { return FMath::Max(24, FMath::RoundToInt(Triangles * DetailScale)); }
-
-	/** How the leafy parts of the model being built are dressed (set by Build). By default: not at all, the bare volume. */
-	struct FDress
-	{
-		/** Solid folded leaves laid on the crown. */
-		int32 Leaves = 0;
-		/** Length of a leaf, in units of the model, and width relative to it. */
-		float LeafSize = 7.f;
-		float LeafWidth = 0.74f;
-		/** Texture coordinates for the painted dabs and the bark (M_Foliage). */
-		bool bPaint = false;
-	};
-	/** Triangles of the volume that closes the crown under its leaves, and how far under them it lies, so that its edges do not show. */
-	static constexpr int32 VolumeTriangles = 130;
-	static constexpr float VolumeSink = 2.5f;
-	static FDress Dress;
 
 	/** Parts of a model: they decide the vertex colour (see EvoFloraGenerator.h). */
 	enum EPart : uint8 { Leaf, Bark, Pale, Stem, Mark };
@@ -76,8 +58,6 @@ namespace EvoFloraPrivate
 			}
 		}
 		void End(int32 Start, uint8 InPart, float W = 0.f) { End(Start, InPart, [W](const FV&) { return W; }); }
-
-		void SetPart(int32 Vertex, uint8 InPart) { Part.SetNumZeroed(P.Num()); Part[Vertex] = InPart; }
 	};
 
 	static FV Up = FV(0.f, 0.f, 1.f);
@@ -242,20 +222,6 @@ namespace EvoFloraPrivate
 		}
 	}
 
-	/** A flat leaf: an ellipse fan in the plane (U, V); Curl lifts its sides. */
-	static void Disc(FPlant& M, const FV& Center, const FV& U, const FV& V, float RU, float RV, int32 Segs = 8, float Curl = 0.f)
-	{
-		const FV N = FV::CrossProduct(U, V).GetSafeNormal();
-		const int32 C = M.Add(Center);
-		const int32 First = M.P.Num();
-		for (int32 I = 0; I < Segs; ++I)
-		{
-			const float A = Tau * I / Segs;
-			M.Add(Center + U * (FMath::Cos(A) * RU) + V * (FMath::Sin(A) * RV) + N * (Curl * FMath::Abs(FMath::Sin(A)) * RV));
-		}
-		for (int32 I = 0; I < Segs; ++I) { M.Tri(C, First + I, First + (I + 1) % Segs, N); }
-	}
-
 	/** A flower head: petals around a centre, flat (Cup = 0) or rising into a cup. */
 	static void Petals(FPlant& M, const FV& Center, float Radius, int32 Count, float Width, float Cup = 0.f, float Twist = 0.f)
 	{
@@ -395,48 +361,6 @@ namespace EvoFloraPrivate
 		}
 	}
 
-	// ------------------------------------------------------------------------------------------- rocks
-
-	/** A lumpy boulder with flat fractures (vertices beyond a cut plane are pressed onto it), simplified so the facets read. */
-	static void AddBoulder(FPlant& M, const FV& Center, const FV& Radii, int32 Cuts, int32 Seed, int32 TargetTris)
-	{
-		FRandomStream R(Seed);
-		TArray<FV> U;
-		TArray<FIntVector> T;
-		UnitIcosphere(3, U, T);
-		TArray<FV> V;
-		for (const FV& N : U)
-		{
-			const float Lump = 1.f + 0.12f * FMath::Sin(N.X * 4.3f + N.Y * 2.1f + Seed) * FMath::Cos(N.Z * 3.7f - N.X * 1.3f) + R.FRandRange(-0.03f, 0.03f);
-			V.Add(Center + N * Radii * Lump);
-		}
-		for (int32 C = 0; C < Cuts; ++C)
-		{
-			const FV N = FV(R.FRandRange(-1.f, 1.f), R.FRandRange(-1.f, 1.f), R.FRandRange(-0.2f, 1.f)).GetSafeNormal();
-			const FV Co = Center + N * Radii * R.FRandRange(0.72f, 0.86f);
-			for (FV& X : V)
-			{
-				const float D = (X - Co) | N;
-				if (D > 0.f) { X -= N * D; }
-			}
-		}
-		for (FV& X : V) { X.Z = FMath::Max(X.Z, 0.f); }	// flat bottom
-
-		FDynamicMesh3 Mesh;
-		for (const FV& X : V) { Mesh.AppendVertex(FVector3d(X)); }
-		for (const FIntVector& Tri : T) { Mesh.AppendTriangle(Tri.X, Tri.Y, Tri.Z); }
-		FQEMSimplification Simplifier(&Mesh);
-		Simplifier.SimplifyToTriangleCount(Budget(TargetTris));
-		Mesh.CompactInPlace();
-		const int32 First = M.P.Num();
-		for (int32 I = 0; I < Mesh.VertexCount(); ++I) { M.Add(FV(Mesh.GetVertex(I))); }
-		for (int32 I = 0; I < Mesh.TriangleCount(); ++I)
-		{
-			const FIndex3i Tri = Mesh.GetTriangle(I);
-			M.Tri(First + Tri.A, First + Tri.B, First + Tri.C, (M.P[First + Tri.A] + M.P[First + Tri.B] + M.P[First + Tri.C]) / 3.f - Center);
-		}
-	}
-
 	// ------------------------------------------------------------------------------------------- finishing
 
 	struct FFinish
@@ -500,168 +424,6 @@ namespace EvoFloraPrivate
 		return Ao;
 	}
 
-	/** Units of the model covered once by the painted texture. */
-	static constexpr float PaintTile = 40.f;
-
-	/** Place on the painted texture: seen along the main axis of the face, so that dabs keep their size and the grain of the bark stands upright. */
-	static FVector2f PaintUV(const FV& X, const FV& Face)
-	{
-		const FV A(FMath::Abs(Face.X), FMath::Abs(Face.Y), FMath::Abs(Face.Z));
-		if (A.Z > FMath::Max(A.X, A.Y)) { return FVector2f(X.X, X.Y) / PaintTile; }
-		return FVector2f(A.X > A.Y ? X.Y : X.X, -X.Z) / PaintTile;
-	}
-
-	/** One corner of a finished triangle. */
-	struct FCorner
-	{
-		FV P = FV::ZeroVector;
-		FV N = FV::ZeroVector;
-		FLinearColor Color = FLinearColor::White;
-		FVector2f UV = FVector2f::ZeroVector;
-	};
-
-	static void AddCorners(FEvoMeshData& Out, const FCorner& A, const FCorner& B, const FCorner& C, const FV& Outward)
-	{
-		// Unreal front faces: the cross product points away from the viewer (see FEvoMeshData::AddTriangle).
-		const bool bSwap = (FV::CrossProduct(B.P - A.P, C.P - A.P) | Outward) > 0.f;
-		for (const FCorner* Corner : { &A, bSwap ? &C : &B, bSwap ? &B : &C })
-		{
-			Out.Positions.Add(Corner->P);
-			Out.Normals.Add(Corner->N);
-			Out.UVs.Add(Corner->UV);
-			Out.Colors.Add(Corner->Color);
-		}
-	}
-
-	/**
-	 * Solid folded leaves over the leafy triangles of a finished crown, shingled outwards and down: no transparency, one piece of geometry each. They
-	 * are laid from sparse to dense, always at the same places for a given model, so a level with fewer leaves keeps the first ones.
-	 * Vertex colour as elsewhere, but B (unused where R is 1) holds the tone of the leaf; texture coordinates: across and along the leaf.
-	 */
-	static void AddLeaves(const FPlant& M, const TArray<FV>& Normals, const TArray<float>& Ao, TFunctionRef<float(float)> Rise, FEvoMeshData& Out)
-	{
-		TArray<int32> Tris;
-		TArray<float> Sum;
-		float Area = 0.f;
-		FV Middle = FV::ZeroVector;
-		for (int32 T = 0; T < M.Tris.Num(); ++T)
-		{
-			const FIntVector& Tri = M.Tris[T];
-			if (M.Part[Tri.X] != Leaf || M.Part[Tri.Y] != Leaf || M.Part[Tri.Z] != Leaf) { continue; }
-			const float A = FV::CrossProduct(M.P[Tri.Y] - M.P[Tri.X], M.P[Tri.Z] - M.P[Tri.X]).Size() * 0.5f;
-			Area += A;
-			Middle += (M.P[Tri.X] + M.P[Tri.Y] + M.P[Tri.Z]) * (A / 3.f);
-			Tris.Add(T);
-			Sum.Add(Area);
-		}
-		if (Tris.IsEmpty() || Area <= 0.f) { return; }
-		Middle /= Area;
-
-		struct FSpot { FV P, N; float Ao, Wind; };
-		FRandomStream R(977);
-		auto Draw = [&](FSpot& Spot)
-		{
-			const float Target = R.FRand() * Area;
-			const FIntVector& Tri = M.Tris[Tris[FMath::Min(Algo::LowerBound(Sum, Target), Tris.Num() - 1)]];
-			float U = R.FRand(), V = R.FRand();
-			if (U + V > 1.f) { U = 1.f - U; V = 1.f - V; }
-			const float W = 1.f - U - V;
-			Spot.P = M.P[Tri.X] * W + M.P[Tri.Y] * U + M.P[Tri.Z] * V;
-			Spot.N = (Normals[Tri.X] * W + Normals[Tri.Y] * U + Normals[Tri.Z] * V).GetSafeNormal();
-			Spot.Ao = Ao[Tri.X] * W + Ao[Tri.Y] * U + Ao[Tri.Z] * V;
-			Spot.Wind = M.Wind[Tri.X] * W + M.Wind[Tri.Y] * U + M.Wind[Tri.Z] * V;
-			// Nothing on the underside of the crown, nor deep between two clumps: no one sees them.
-			return Spot.N.Z > -0.88f && Spot.Ao > 0.24f;
-		};
-		// The first leaves far apart, then between them, then between those: they cover the crown evenly.
-		TArray<FSpot> Spots;
-		const float Even = FMath::Sqrt(Area / Dress.Leaves);
-		for (float Gap = Even * 2.2f; Spots.Num() < Dress.Leaves && Gap > Even * 0.2f; Gap *= 0.82f)
-		{
-			for (int32 Try = 0; Try < Dress.Leaves * 2 && Spots.Num() < Dress.Leaves; ++Try)
-			{
-				FSpot Spot;
-				if (!Draw(Spot)) { continue; }
-				const bool bFree = !Spots.ContainsByPredicate([&](const FSpot& Other) { return FV::DistSquared(Other.P, Spot.P) < Gap * Gap; });
-				if (bFree) { Spots.Add(Spot); }
-			}
-		}
-
-		for (int32 Index = 0; Index < Spots.Num(); ++Index)
-		{
-			const FSpot& Spot = Spots[Index];
-			FRandomStream L(Index * 7919 + 13);
-			auto Jitter = [&L](float Amount) { return FV(L.FRandRange(-1.f, 1.f), L.FRandRange(-1.f, 1.f), L.FRandRange(-1.f, 1.f)) * Amount; };
-			const float Size = Dress.LeafSize * L.FRandRange(0.75f, 1.25f), Width = Size * Dress.LeafWidth, Tone = L.FRandRange(0.02f, 1.f);
-			const FV Axis = (Spot.N * 0.44f - Up * 0.42f + Jitter(0.42f)).GetSafeNormal();
-			FV Face = Spot.N + Jitter(0.28f);
-			Face = (Face - Axis * (Face | Axis)).GetSafeNormal();
-			const FV Side = FV::CrossProduct(Axis, Face);
-			const FV Base = Spot.P - Axis * (Size * 0.35f) + Spot.N * (Size * 0.06f);
-			const FV Lift = Face * (0.2f * Width);
-			// Most of the light comes from the shape of the crown, a little from the leaf itself.
-			const FV Round = (Spot.N * 0.7f + (Spot.P - Middle).GetSafeNormal() * 0.45f).GetSafeNormal();
-			auto Corner = [&](float Along, float Across, float Raise, float Drop)
-			{
-				FCorner C;
-				C.P = Base + Axis * (Size * Along) + Side * (Width * Across) + Lift * Raise - Face * (Size * 0.18f * Drop);
-				C.N = ((Face + Side * FMath::Sign(Across) * 0.45f).GetSafeNormal() * 0.35f + Round * 0.65f).GetSafeNormal();
-				C.Color = FLinearColor(1.f, FMath::Min(1.f, Spot.Ao * Rise(C.P.Z) * (0.7f + 0.3f * Along)), Tone, FMath::Clamp(Spot.Wind, 0.f, 1.f));
-				C.UV = FVector2f(0.5f + Across, Along);
-				return C;
-			};
-			const FCorner Foot = Corner(0.f, 0.f, 0.f, 0.f), Tip = Corner(1.f, 0.f, 0.f, 1.f), Rib = Corner(0.58f, 0.f, 0.f, 0.12f);
-			const FCorner Low1 = Corner(0.28f, 0.4f, 0.8f, 0.f), Low2 = Corner(0.28f, -0.4f, 0.8f, 0.f);
-			const FCorner High1 = Corner(0.72f, 0.46f, 1.f, 0.35f), High2 = Corner(0.72f, -0.46f, 1.f, 0.35f);
-			AddCorners(Out, Foot, Low1, Rib, Face);
-			AddCorners(Out, Foot, Rib, Low2, Face);
-			AddCorners(Out, Low1, High1, Rib, Face);
-			AddCorners(Out, Rib, High2, Low2, Face);
-			AddCorners(Out, High1, Tip, Rib, Face);
-			AddCorners(Out, Rib, Tip, High2, Face);
-		}
-	}
-
-	/** Adds the leafy triangles of a plant to another one, or all the others, simplified to that many and sunk. Each vertex takes the part, the wind and the light of the nearest one it comes from. */
-	static void Lighten(const FPlant& M, const TArray<float>& Ao, bool bLeafy, int32 Triangles, float Sink, FPlant& Out, TArray<float>& OutAo)
-	{
-		FDynamicMesh3 Mesh;
-		TMap<int32, int32> Taken;
-		TArray<int32> From;
-		auto Take = [&](int32 V)
-		{
-			if (const int32* Known = Taken.Find(V)) { return *Known; }
-			From.Add(V);
-			return Taken.Add(V, Mesh.AppendVertex(FVector3d(M.P[V])));
-		};
-		for (const FIntVector& Tri : M.Tris)
-		{
-			if ((M.Part[Tri.X] == Leaf) == bLeafy) { Mesh.AppendTriangle(Take(Tri.X), Take(Tri.Y), Take(Tri.Z)); }
-		}
-		if (Mesh.TriangleCount() > Triangles)
-		{
-			FQEMSimplification Simplifier(&Mesh);
-			Simplifier.SimplifyToTriangleCount(Triangles);
-		}
-		Mesh.CompactInPlace();
-		FPlant Light;
-		for (int32 V = 0; V < Mesh.VertexCount(); ++V) { Light.P.Add(FV(Mesh.GetVertex(V))); }
-		for (int32 T = 0; T < Mesh.TriangleCount(); ++T) { Light.Tris.Add(FIntVector(Mesh.GetTriangle(T).A, Mesh.GetTriangle(T).B, Mesh.GetTriangle(T).C)); }
-		TArray<FV> Normals;
-		ComputeNormals(Light, Normals);
-		const int32 First = Out.P.Num();
-		for (int32 V = 0; V < Light.P.Num(); ++V)
-		{
-			const FV& X = Light.P[V];
-			const int32 Near = *Algo::MinElementBy(From, [&](int32 Old) { return FV::DistSquared(M.P[Old], X); });
-			Out.P.Add(X - Normals[V] * Sink);
-			Out.Part.Add(M.Part[Near]);
-			Out.Wind.Add(M.Wind[Near]);
-			OutAo.Add(Ao[Near]);
-		}
-		for (const FIntVector& Tri : Light.Tris) { Out.Tris.Add(FIntVector(First + Tri.X, First + Tri.Y, First + Tri.Z)); }
-	}
-
 	static FEvoMeshData Finish(FPlant& M, const FFinish& S)
 	{
 		M.Part.SetNumZeroed(M.P.Num());
@@ -683,20 +445,6 @@ namespace EvoFloraPrivate
 		{
 			Ao = BakeOcclusion(M, VertexNormals, S);
 		}
-		// The leaves are laid on the crown as it is built. What shows under them is lighter.
-		const FPlant Built = M;
-		const TArray<FV> BuiltNormals = VertexNormals;
-		const TArray<float> BuiltAo = Ao;
-		if (Dress.Leaves > 0)
-		{
-			FPlant Light;
-			TArray<float> LightAo;
-			Lighten(Built, BuiltAo, true, VolumeTriangles, VolumeSink, Light, LightAo);
-			Lighten(Built, BuiltAo, false, M.Tris.Num(), 0.f, Light, LightAo);
-			M = MoveTemp(Light);
-			Ao = MoveTemp(LightAo);
-			ComputeNormals(M, VertexNormals, &FaceNormals);
-		}
 		const float SharpCos = FMath::Cos(FMath::DegreesToRadians(S.SharpAngle));
 		auto CornerColor = [&](int32 V)
 		{
@@ -704,13 +452,6 @@ namespace EvoFloraPrivate
 			const float G = Ao[V] * ((1.f - S.TopLight) + S.TopLight * FMath::Max(0.f, VertexNormals[V].Z));
 			return FLinearColor(PartR[P], FMath::Min(1.f, G), PartB[P], M.Wind[V]);
 		};
-		// From the foot of the crown to its top (painted models only).
-		float Low = 1e9f, High = -1e9f;
-		for (int32 V = 0; Dress.bPaint && V < M.P.Num(); ++V)
-		{
-			if (M.Part[V] == Leaf) { Low = FMath::Min(Low, M.P[V].Z); High = FMath::Max(High, M.P[V].Z); }
-		}
-		auto Rise = [Low, High](float Z) { return 0.62f + 0.38f * FMath::Clamp((Z - Low) / FMath::Max(High - Low, 1.f), 0.f, 1.f); };
 		FEvoMeshData Out;
 		for (int32 T = 0; T < M.Tris.Num(); ++T)
 		{
@@ -727,15 +468,7 @@ namespace EvoFloraPrivate
 			const bool bSwapped = Out.Positions[First + 1] != M.P[Tri.Y];
 			Out.Colors[First + 1] = CornerColor(bSwapped ? Tri.Z : Tri.Y);
 			Out.Colors[First + 2] = CornerColor(bSwapped ? Tri.Y : Tri.Z);
-			for (int32 K = First; Dress.bPaint && K < First + 3; ++K)
-			{
-				Out.UVs[K] = PaintUV(Out.Positions[K], F);
-				if (Out.Colors[K].R < 0.5f) { continue; }
-				// The top of a crown is open to the sky; under its leaves the crown lies in their shade, so that the gaps look deep.
-				Out.Colors[K].G *= Rise(Out.Positions[K].Z) * (Dress.Leaves > 0 ? 0.55f : 1.f);
-			}
 		}
-		if (Dress.Leaves > 0) { AddLeaves(Built, BuiltNormals, BuiltAo, Rise, Out); }
 		return Out;
 	}
 
@@ -792,15 +525,13 @@ namespace EvoFloraPrivate
 			TArray<FV> Candidates;
 			for (int32 I = 0; I < LeafEnd; ++I)
 			{
-				if (Normals[I].Z > 0.2f && M.P[I].Z > 10.f) { Candidates.Add(M.P[I] + Normals[I] * (Dress.bPaint ? 3.f : 0.8f)); }
+				if (Normals[I].Z > 0.2f && M.P[I].Z > 10.f) { Candidates.Add(M.P[I] + Normals[I] * 0.8f); }
 			}
-			// Among leaves: larger flowers, above them, and simpler.
-			const float Size = Dress.bPaint ? 1.7f : 1.f;
 			S = M.Begin();
 			for (int32 K = 0; K < 18 && Candidates.Num() > 0; ++K)
 			{
 				const int32 Pick = R.RandRange(0, Candidates.Num() - 1);
-				Sphere(M, Candidates[Pick], FV(R.FRandRange(1.2f, 1.8f) * Size), Dress.bPaint ? 0 : 1);
+				Sphere(M, Candidates[Pick], FV(R.FRandRange(1.2f, 1.8f)), 1);
 				Candidates.RemoveAtSwap(Pick);
 			}
 			M.End(S, Pale, 0.7f);
@@ -809,47 +540,6 @@ namespace EvoFloraPrivate
 		F.SharpAngle = 70.f;
 		F.AoDistance = 40.f;
 		F.AoStrength = 1.1f;
-		return Finish(M, F);
-	}
-
-	/** Fern: arching fronds of paired leaflets from a crown (two sided grass material). */
-	static FEvoMeshData Fern(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const int32 Count = R.RandRange(6, 9);
-		for (int32 Fr = 0; Fr < Count; ++Fr)
-		{
-			const FV D = Dir2(Fr * Tau / Count + R.FRandRange(-0.2f, 0.2f));
-			const FV Side(-D.Y, D.X, 0.f);
-			const float Length = R.FRandRange(70.f, 95.f), Lift = R.FRandRange(0.9f, 1.4f), Width = R.FRandRange(13.f, 18.f);
-			constexpr int32 Segs = 9;
-			TArray<FV> Points;
-			for (int32 K = 0; K <= Segs; ++K)
-			{
-				const float T = float(K) / Segs;
-				Points.Add(D * (Length * 0.75f * T) + FV(0.f, 0.f, Length * (Lift * T - 1.05f * Lift * T * T) * 0.8f));
-			}
-			const int32 S = M.Begin();
-			for (int32 K = 0; K < Segs; ++K)
-			{
-				const FV P0 = Points[K], P1 = Points[K + 1];
-				const float T = (K + 0.5f) / Segs;
-				const float W = Width * FMath::Sin(PI * FMath::Min(1.f, 0.12f + T * 0.95f)) * (1.f - 0.25f * T);
-				const FV Fwd = (P1 - P0).GetSafeNormal();
-				for (const float Sign : { -1.f, 1.f })
-				{
-					const FV TipP = FMath::Lerp(P0, P1, 0.8f) + Side * (Sign * W) + Fwd * (W * 0.35f) - FV(0.f, 0.f, W * 0.25f);
-					const int32 V0 = M.Add(P0), V1 = M.Add(P1), Vt = M.Add(TipP), Vb = M.Add(FMath::Lerp(P0, TipP, 0.5f) - Fwd * (W * 0.12f));
-					M.Quad(V0, Vb, Vt, V1, Up);
-				}
-			}
-			M.End(S, Leaf, [Length](const FV& X) { return FV(X.X, X.Y, 0.f).Size() / (Length * 0.75f); });
-		}
-		FFinish F;
-		F.SharpAngle = 80.f;
-		F.TopLight = 0.f;
-		F.Ao = [](const FV& X) { return 0.35f + 0.65f * FMath::Min(1.f, X.Z / 45.f + 0.2f); };
 		return Finish(M, F);
 	}
 
@@ -971,39 +661,6 @@ namespace EvoFloraPrivate
 
 	// ------------------------------------------------------------------------------------------- ground plants
 
-	/** A tuft of arching blades: mid-distance grass of the cells and dense ground cover near the camera. */
-	static FEvoMeshData GrassTuft(int32 Seed, int32 Blades, float Radius, FVector2f Heights, FVector2f Widths, int32 Heads = 0)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		int32 S = M.Begin();
-		for (int32 I = 0; I < Blades; ++I)
-		{
-			const float A = R.FRandRange(0.f, Tau);
-			const FV Base = Dir2(A) * (FMath::Pow(R.FRand(), 0.6f) * Radius) + FV(0, 0, -3);
-			Blade(M, Base, A + R.FRandRange(-0.7f, 0.7f), R.FRandRange(Heights.X, Heights.Y), R.FRandRange(Widths.X, Widths.Y), R.FRandRange(0.15f, 0.6f));
-		}
-		M.End(S, Leaf, HeightWind(Heights.Y));
-		if (Heads > 0)
-		{
-			S = M.Begin();
-			for (int32 I = 0; I < Heads; ++I)
-			{
-				const float A = R.FRandRange(0.f, Tau);
-				const FV Base = Dir2(A) * (Radius * 0.3f) + FV(0, 0, -3);
-				const float H = Heights.Y * R.FRandRange(1.05f, 1.2f);
-				Blade(M, Base, A, H, 2.f, 0.1f, 2);
-				Sphere(M, Base + Dir2(A) * (H * 0.1f) + FV(0, 0, H * 0.94f), FV(2.6f, 2.6f, 9.f), 1);
-			}
-			M.End(S, Pale, HeightWind(Heights.Y));
-		}
-		FFinish F;
-		F.SharpAngle = 89.f;
-		F.TopLight = 0.f;
-		F.Ao = HeightAo(0.3f, Heights.Y * 0.8f);
-		return Finish(M, F);
-	}
-
 	enum class EFlower : uint8 { Daisy, Cup, Spike };
 
 	/** Flowers (petals take the flower colour of the slot): daisies, cups, spikes, with green stems and leaves. */
@@ -1101,123 +758,7 @@ namespace EvoFloraPrivate
 		return Finish(M, F);
 	}
 
-	/** Reeds of the shores: tall blades and stalks topped with brown cattails. */
-	static FEvoMeshData Reeds(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		int32 S = M.Begin();
-		for (int32 I = 0; I < 14; ++I)
-		{
-			const float A = R.FRandRange(0.f, Tau);
-			Blade(M, Dir2(A) * R.FRandRange(0.f, 12.f) + FV(0, 0, -3), A + R.FRandRange(-0.5f, 0.5f), R.FRandRange(55.f, 95.f), R.FRandRange(4.f, 6.f), R.FRandRange(0.1f, 0.35f));
-		}
-		M.End(S, Leaf, HeightWind(95.f));
-		TArray<FV> Tops;
-		S = M.Begin();
-		for (int32 I = 0; I < 3; ++I)
-		{
-			const float A = R.FRandRange(0.f, Tau);
-			const FV Base = Dir2(A) * 5.f + FV(0, 0, -3);
-			const FV Top = Base + Dir2(A) * 3.f + FV(0.f, 0.f, R.FRandRange(88.f, 104.f));
-			Tube(M, { Base, FMath::Lerp(Base, Top, 0.5f), Top }, { 1.3f, 1.1f, 0.8f }, 4, false);
-			Tops.Add(Top);
-		}
-		M.End(S, Stem, HeightWind(100.f));
-		S = M.Begin();
-		for (const FV& Top : Tops) { Tube(M, { Top - FV(0, 0, 22), Top - FV(0, 0, 11), Top - FV(0, 0, 4) }, { 3.6f, 4.f, 3.4f }, 6); }
-		M.End(S, Bark, 0.9f);
-		FFinish F;
-		F.SharpAngle = 80.f;
-		F.TopLight = 0.f;
-		F.Ao = HeightAo(0.4f, 80.f);
-		return Finish(M, F);
-	}
-
-	/** Forest floor wood: a fallen log with moss on top, or a stump with roots (moss takes the leaf colour). */
-	static FEvoMeshData Deadwood(int32 Seed, bool bStump)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const int32 S = M.Begin();
-		float CutZ = -1.f;
-		if (!bStump)
-		{
-			const float Rad = R.FRandRange(10.f, 13.f), Length = R.FRandRange(95.f, 120.f);
-			TArray<FV> Points;
-			for (const float T : { 0.f, 0.33f, 0.66f, 1.f })
-			{
-				Points.Add(FV(-Length * 0.5f + Length * T, (T > 0.f && T < 1.f) ? R.FRandRange(-2.f, 2.f) : 0.f, Rad * 0.85f));
-			}
-			const TArray<int32> Rings = Tube(M, Points, { Rad * 1.05f, Rad, Rad * 0.95f, Rad * 0.9f }, 9, false, false);
-			Dome(M, Rings[0], 9, Points[0] - FV(R.FRandRange(2.f, 6.f), 0.f, 0.f));
-			Dome(M, Rings.Last(), 9, Points.Last() + FV(R.FRandRange(2.f, 6.f), 0.f, 0.f));
-			Branch(M, Points[1] + FV(0.f, 0.f, Rad * 0.6f), FV(R.FRandRange(-0.4f, 0.4f), R.FRand() < 0.5f ? -1.f : 1.f, 0.6f), R.FRandRange(14.f, 22.f), 2.6f, 0.1f);
-		}
-		else
-		{
-			const float Rad = R.FRandRange(13.f, 16.f), H = R.FRandRange(26.f, 36.f);
-			const TArray<int32> Rings = Tube(M, { FV(0, 0, -4), FV(0, 0, H * 0.5f), FV(0, 0, H) }, { Rad * 1.25f, Rad, Rad * 0.95f }, 10, true, false);
-			CutZ = H - 1.5f;
-			Dome(M, Rings.Last(), 10, FV(0, 0, CutZ));
-			for (int32 K = 0; K < 5; ++K)
-			{
-				const FV D = Dir2(Tau * K / 5.f + R.FRandRange(-0.3f, 0.3f));
-				Tube(M, { D * (Rad * 0.6f) + FV(0, 0, 8), D * (Rad * 1.3f) + FV(0, 0, 1), D * (Rad * 2.f) + FV(0, 0, -3) }, { 4.f, 2.8f, 1.4f }, 5, false);
-			}
-		}
-		M.End(S, Bark);
-		// Moss on the upward faces, the pale cut wood of the stump.
-		TArray<FV> Normals;
-		ComputeNormals(M, Normals);
-		for (int32 I = S; I < M.P.Num(); ++I)
-		{
-			if (bStump && FMath::IsNearlyEqual(M.P[I].Z, CutZ, 0.01f)) { M.SetPart(I, Pale); }
-			else if (Normals[I].Z > 0.55f && R.FRand() < 0.85f) { M.SetPart(I, Leaf); }
-		}
-		FFinish F;
-		F.SharpAngle = 55.f;
-		F.AoDistance = 30.f;
-		F.AoStrength = 0.9f;
-		F.AoFloor = 0.35f;
-		return Finish(M, F);
-	}
-
 	// ------------------------------------------------------------------------------------------- minerals
-
-	enum class ERock : uint8 { Boulder, Slab, Cluster, Spire };
-
-	/** Rocks with flat fractures: boulder, slab, cluster of stones, spire (the instance colour comes from the biome ground). */
-	static FEvoMeshData Rock(int32 Seed, ERock Kind)
-	{
-		FPlant M;
-		switch (Kind)
-		{
-		case ERock::Boulder:
-			AddBoulder(M, FV(0, 0, 26), FV(58, 46, 40), 7, Seed, 280);
-			AddBoulder(M, FV(50, 26, 8), FV(22, 17, 13), 3, Seed + 10, 60);
-			break;
-		case ERock::Slab:
-			AddBoulder(M, FV(0, 0, 8), FV(64, 50, 22), 6, Seed, 260);
-			break;
-		case ERock::Cluster:
-			AddBoulder(M, FV(0, 0, 18), FV(36, 30, 30), 5, Seed, 170);
-			AddBoulder(M, FV(40, -12, 12), FV(24, 20, 20), 4, Seed + 1, 110);
-			AddBoulder(M, FV(-30, 26, 8), FV(15, 13, 12), 4, Seed + 2, 70);
-			break;
-		default:
-			AddBoulder(M, FV(0, 0, 40), FV(26, 22, 62), 8, Seed, 300);
-			break;
-		}
-		M.End(0, Leaf);
-		FFinish F;
-		F.SharpAngle = 32.f;
-		F.AoDistance = 40.f;
-		F.AoStrength = 0.8f;
-		F.AoFloor = 0.4f;
-		F.TopLight = 0.15f;
-		return Finish(M, F);
-	}
 
 	/** A scatter of small flat stones (ground tint). */
 	static FEvoMeshData Pebbles(int32 Seed)
@@ -1239,102 +780,6 @@ namespace EvoFloraPrivate
 		F.AoStrength = 0.7f;
 		F.AoFloor = 0.45f;
 		F.TopLight = 0.15f;
-		return Finish(M, F);
-	}
-
-	// ------------------------------------------------------------------------------------------- ground cover (near the camera)
-
-	/** Clover: trefoil leaves on short stems, flat over the ground. */
-	static FEvoMeshData Clover(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		TArray<FV> Leaves;
-		int32 S = M.Begin();
-		const int32 Count = R.RandRange(7, 10);
-		for (int32 K = 0; K < Count; ++K)
-		{
-			const FV D = Dir2(R.FRandRange(0.f, Tau));
-			const float Rad = R.FRandRange(0.f, 30.f);
-			const FV Top = D * Rad + FV(0.f, 0.f, R.FRandRange(8.f, 22.f));
-			Tube(M, { D * (Rad * 0.6f) + FV(0, 0, -2), Top }, { 0.9f, 0.7f }, 3, false, false);
-			Leaves.Add(Top);
-		}
-		M.End(S, Stem, HeightWind(25.f));
-		S = M.Begin();
-		for (const FV& Top : Leaves)
-		{
-			const float Base = R.FRandRange(0.f, Tau);
-			for (int32 J = 0; J < 3; ++J)
-			{
-				const FV D = FV(FMath::Cos(Base + Tau * J / 3.f), FMath::Sin(Base + Tau * J / 3.f), 0.12f).GetSafeNormal();
-				Disc(M, Top + D * 5.5f, D, FV(-D.Y, D.X, 0.f).GetSafeNormal(), 5.8f, 4.8f, 7, 0.25f);
-			}
-		}
-		M.End(S, Leaf, HeightWind(25.f));
-		FFinish F;
-		F.SharpAngle = 89.f;
-		F.TopLight = 0.f;
-		F.Ao = HeightAo(0.45f, 20.f);
-		return Finish(M, F);
-	}
-
-	/** Small wild flowers among the grass (petals take the flower colour). */
-	static FEvoMeshData TinyFlowers(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		int32 S = M.Begin();
-		for (int32 K = 0; K < 5; ++K)
-		{
-			const float A = R.FRandRange(0.f, Tau);
-			Blade(M, Dir2(A) * 4.f + FV(0, 0, -2), A, R.FRandRange(18.f, 32.f), R.FRandRange(4.f, 6.f), R.FRandRange(0.4f, 0.8f));
-		}
-		TArray<FV> Heads;
-		const int32 Count = R.RandRange(3, 4);
-		for (int32 K = 0; K < Count; ++K)
-		{
-			const FV D = Dir2(R.FRandRange(0.f, Tau));
-			const float Rad = R.FRandRange(3.f, 18.f);
-			const FV Top = D * Rad + FV(0.f, 0.f, R.FRandRange(35.f, 60.f));
-			Tube(M, { D * (Rad * 0.3f) + FV(0, 0, -2), Top }, { 0.9f, 0.7f }, 3, false, false);
-			Heads.Add(Top);
-		}
-		M.End(S, Stem, HeightWind(60.f));
-		S = M.Begin();
-		for (const FV& Top : Heads) { Petals(M, Top, R.FRandRange(5.5f, 7.f), R.RandRange(5, 7), 3.6f, 0.25f, R.FRand()); }
-		M.End(S, Leaf, HeightWind(60.f));
-		FFinish F;
-		F.SharpAngle = 89.f;
-		F.TopLight = 0.f;
-		F.Ao = HeightAo(0.4f, 45.f);
-		return Finish(M, F);
-	}
-
-	/** Fallen leaves and a twig on the forest floor (fixed autumn colour). */
-	static FEvoMeshData Litter(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		int32 S = M.Begin();
-		const int32 Count = R.RandRange(6, 9);
-		for (int32 K = 0; K < Count; ++K)
-		{
-			const FV C = Dir2(R.FRandRange(0.f, Tau)) * R.FRandRange(0.f, 32.f) + FV(0.f, 0.f, 1.5f + K * 0.3f);
-			const float Yaw = R.FRandRange(0.f, Tau);
-			const FV U = FV(FMath::Cos(Yaw), FMath::Sin(Yaw), R.FRandRange(-0.15f, 0.15f)).GetSafeNormal();
-			const FV V = FV(-FMath::Sin(Yaw), FMath::Cos(Yaw), R.FRandRange(-0.15f, 0.15f)).GetSafeNormal();
-			Disc(M, C, U, V, R.FRandRange(7.f, 10.f), R.FRandRange(3.5f, 5.f), 8, 0.4f);
-		}
-		M.End(S, Leaf, 0.15f);
-		S = M.Begin();
-		const FV D = Dir2(R.FRandRange(0.f, Tau));
-		Tube(M, { D * -26.f + FV(0, 0, 2), D * 2.f + FV(0, 0, 3), D * 28.f + FV(0, 4, 2) }, { 1.4f, 1.2f, 0.8f }, 4);
-		M.End(S, Bark);
-		FFinish F;
-		F.SharpAngle = 89.f;
-		F.TopLight = 0.2f;
-		F.Ao = [](const FV&) { return 0.7f; };
 		return Finish(M, F);
 	}
 
@@ -1700,64 +1145,6 @@ namespace EvoFloraPrivate
 		return Finish(M, F);
 	}
 
-	/** Seedling where animals carried seeds: a broadleaf sprout (seed leaves, then alternate leaves) or a tiny pine. */
-	static FEvoMeshData Sapling(int32 Seed, bool bNeedles)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const float H = R.FRandRange(70.f, 95.f);
-		const FV Lean(R.FRandRange(-5.f, 5.f), R.FRandRange(-5.f, 5.f), 0.f);
-		const TArray<FV> Axis = { FV(0.f, 0.f, -4.f), Lean * 0.3f + FV(0.f, 0.f, H * 0.5f), Lean + FV(0.f, 0.f, H) };
-		int32 S = M.Begin();
-		Tube(M, Axis, { 2.6f, 2.f, 1.2f }, 5, false, true);
-		M.End(S, bNeedles ? Bark : Stem, HeightWind(H));
-		S = M.Begin();
-		if (bNeedles)
-		{
-			for (int32 W = 0; W < 5; ++W)
-			{
-				const FV C = AlongPolyline(Axis, 0.25f + W * 0.17f);
-				const float Len = FMath::Lerp(46.f, 16.f, W / 4.f);
-				constexpr int32 Needles = 11;
-				for (int32 K = 0; K < Needles; ++K)
-				{
-					Blade(M, C, K * Tau / Needles + W * 0.4f, Len * 0.55f, 3.2f, 1.1f, 2, 0.45f);
-				}
-			}
-			Sphere(M, Axis.Last() + FV(0.f, 0.f, 3.f), FV(2.2f, 2.2f, 4.5f), 0);
-		}
-		else
-		{
-			// Two seed leaves low on the stem.
-			const float Yaw = R.FRandRange(0.f, Tau);
-			const FV Low = AlongPolyline(Axis, 0.28f);
-			for (const float Sign : { -1.f, 1.f })
-			{
-				const FV U = (Dir2(Yaw) * Sign + FV(0.f, 0.f, 0.35f)).GetSafeNormal();
-				const FV V = FV::CrossProduct(Up, U).GetSafeNormal();
-				Disc(M, Low + U * 9.f, U, V, 9.f, 5.f, 8, 0.25f);
-			}
-			// Alternate true leaves, the youngest at the top.
-			const int32 Count = R.RandRange(4, 5);
-			for (int32 I = 0; I < Count; ++I)
-			{
-				const float T = 0.45f + 0.5f * I / (Count - 1);
-				const FV C = AlongPolyline(Axis, T);
-				const float Size = FMath::Lerp(19.f, 12.f, float(I) / (Count - 1)) * R.FRandRange(0.9f, 1.1f);
-				const FV U = (Dir2(Yaw + PI * 0.5f + I * 2.4f) + FV(0.f, 0.f, 0.3f + 0.25f * I / Count)).GetSafeNormal();
-				const FV V = FV::CrossProduct(Up, U).GetSafeNormal();
-				Disc(M, C + U * Size, U, V, Size, Size * 0.5f, 8, 0.3f);
-			}
-			Sphere(M, Axis.Last() + FV(0.f, 0.f, 2.5f), FV(2.4f, 2.4f, 4.f), 0);
-		}
-		M.End(S, Leaf, HeightWind(H));
-		FFinish F;
-		F.SharpAngle = 80.f;
-		F.TopLight = 0.f;
-		F.Ao = HeightAo(0.4f, H);
-		return Finish(M, F);
-	}
-
 	/** Kelp: wavy stalks rising from a holdfast, ribbon blades along them, each with a gas bladder at its base. */
 	static FEvoMeshData Kelp(int32 Seed)
 	{
@@ -1901,102 +1288,6 @@ namespace EvoFloraPrivate
 		return Finish(M, F);
 	}
 
-	// ------------------------------------------------------------------------------------------- mid altitude
-	//
-	// Wide and light: seen from above, a few of them turn a cell into a meadow where single tufts read as specks. Worn with the material
-	// of the grass (M_Grass): lit like the ground they cover.
-
-	/** One blade of a patch: a strip that tapers and bends, dark at its foot. */
-	static void PatchBlade(FEvoMeshData& Out, const FV& Base, float Yaw, float Height, float Width, float Bend, float Tone, bool bStrip)
-	{
-		const FV Lean = Dir2(Yaw), Side(-Lean.Y, Lean.X, 0.f);
-		auto Corner = [&](float T, float Across)
-		{
-			FCorner C;
-			C.P = Base + Lean * (Bend * Height * T * T) + FV(0.f, 0.f, Height * (T - 0.35f * Bend * T * T)) + Side * (Across * Width);
-			C.N = (Up * 0.9f + Lean * 0.25f + Side * (Across * 0.4f)).GetSafeNormal();
-			C.Color = FLinearColor(1.f, (0.15f + 0.85f * T) * (0.7f + 0.3f * Tone), 0.f, FMath::Pow(T, 1.3f));
-			C.UV = FVector2f(0.5f + Across, T);
-			return C;
-		};
-		const FCorner A = Corner(0.f, -0.5f), B = Corner(0.f, 0.5f), Tip = Corner(1.f, 0.f);
-		if (!bStrip)
-		{
-			AddCorners(Out, A, B, Tip, Up);
-			return;
-		}
-		const FCorner C = Corner(0.55f, 0.36f), D = Corner(0.55f, -0.36f);
-		AddCorners(Out, A, B, C, Up);
-		AddCorners(Out, A, C, D, Up);
-		AddCorners(Out, D, C, Tip, Up);
-	}
-
-	/** A patch of meadow over a disc of radius 100: clumps of fine blades, close together in the middle, loose and low at the edge. */
-	static FEvoMeshData MeadowPatch(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FEvoMeshData Out;
-		constexpr int32 Clumps = 52, Blades = 8;
-		for (int32 I = 0; I < Clumps; ++I)
-		{
-			const float Share = (I + 0.5f) / Clumps, Rad = 100.f * FMath::Pow(Share, 0.62f);
-			const FV Base = Dir2(I * 2.39996f + R.FRandRange(-0.4f, 0.4f)) * Rad + FV(0.f, 0.f, -3.f);
-			const float Height = R.FRandRange(19.f, 31.f) * (1.f - 0.3f * Share), Turn = R.FRandRange(0.f, Tau), Tone = R.FRandRange(0.f, 1.f);
-			for (int32 K = 0; K < Blades; ++K)
-			{
-				// Each blade a little beside the others, all of them arching their own way: a mat, not a star.
-				const FV Foot = Base + Dir2(R.FRandRange(0.f, Tau)) * R.FRandRange(0.f, 7.f);
-				const float Wide = R.FRandRange(2.2f, 3.2f);
-				PatchBlade(Out, Foot, Turn + Tau * K / Blades + R.FRandRange(-0.9f, 0.9f), Height * R.FRandRange(0.65f, 1.15f), Wide, R.FRandRange(0.25f, 0.8f), Tone, true);
-			}
-		}
-		return Out;
-	}
-
-	/** A drift of flowers of one kind over a disc of radius 100, all of the flower colour of the slot, with a few leaves: open heads, or spikes (bSpikes). */
-	static FEvoMeshData FlowerPatch(int32 Seed, bool bSpikes)
-	{
-		FRandomStream R(Seed);
-		FEvoMeshData Out;
-		const int32 Count = 60, NumPetals = bSpikes ? 3 : 5, Rings = bSpikes ? 5 : 1;
-		for (int32 I = 0; I < Count; ++I)
-		{
-			const float Share = (I + 0.5f) / Count, Turn = R.FRandRange(0.f, Tau), Height = R.FRandRange(27.f, 40.f) * (bSpikes ? 1.25f : 1.f) * (1.f - 0.3f * Share);
-			const FV Base = Dir2(I * 2.39996f + R.FRandRange(-0.6f, 0.6f)) * (95.f * FMath::Pow(Share, 0.6f)) + FV(0.f, 0.f, -3.f);
-			const float Tone = R.FRandRange(0.f, 1.f), Size = R.FRandRange(3.6f, 5.4f) * (bSpikes ? 0.75f : 1.f);
-			const FV Tilt = (Up + Dir2(R.FRandRange(0.f, Tau)) * 0.3f).GetSafeNormal();
-			const FV U = FV::CrossProduct(Tilt, Dir2(Turn)).GetSafeNormal(), V = FV::CrossProduct(Tilt, U);
-			// Green leaves at its foot: vertex colours of a stem.
-			for (int32 K = 0; K < 2; ++K)
-			{
-				const int32 First = Out.Colors.Num();
-				PatchBlade(Out, Base, Turn + K * 2.4f, Height * (K == 0 ? 0.95f : 0.6f), K == 0 ? 3.f : 7.f, K == 0 ? 0.05f : 0.6f, 0.5f, false);
-				for (int32 C = First; C < Out.Colors.Num(); ++C) { Out.Colors[C].R = 0.f; Out.Colors[C].B = 1.f; }
-			}
-			for (int32 K = 0; K < NumPetals * Rings; ++K)
-			{
-				// Petals: kites around the heart, a little raised; around the stem of a spike, smaller towards its tip.
-				const float Up01 = float(K / NumPetals) / FMath::Max(Rings, 1);
-				const FV Heart = Base + FV(0.f, 0.f, Height * (Rings > 1 ? 0.45f + 0.6f * Up01 : 1.f));
-				auto Corner = [&](float Around, float Out01, float Shade)
-				{
-					const FV D = U * FMath::Cos(Around) + V * FMath::Sin(Around);
-					FCorner C;
-					C.P = Heart + (D + Tilt * (Rings > 1 ? 1.1f : 0.25f)) * (Size * Out01 * (1.f - 0.45f * Up01));
-					C.N = (Tilt * 0.9f + D * 0.3f).GetSafeNormal();
-					C.Color = FLinearColor(1.f, Shade * (0.8f + 0.2f * Tone), 0.f, 1.f);
-					C.UV = FVector2f(0.f, Out01);
-					return C;
-				};
-				const float At = Tau * K / NumPetals + 0.7f * (K / NumPetals), Half = 0.42f * Tau / NumPetals;
-				const FCorner Middle = Corner(At, 0.f, 0.45f), Left = Corner(At - Half, 0.72f, 0.95f), Right = Corner(At + Half, 0.72f, 0.95f), Tip = Corner(At, 1.f, 1.f);
-				AddCorners(Out, Middle, Left, Tip, Tilt);
-				AddCorners(Out, Middle, Tip, Right, Tilt);
-			}
-		}
-		return Out;
-	}
-
 	// ------------------------------------------------------------------------------------------- sky
 
 	static FEvoMeshData Cloud()
@@ -2023,12 +1314,11 @@ namespace EvoFloraPrivate
 	}
 }
 
-FEvoMeshData EvoFloraGenerator::Build(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant, bool bLeafy)
+FEvoMeshData EvoFloraGenerator::Build(const FEvoFloraRecipe& Recipe, const FEvoFloraVariant& Variant)
 {
 	using namespace EvoFloraPrivate;
 	using S = EEvoFloraStyle;
 	DetailScale = FMath::Clamp(Recipe.Detail, 0.25f, 4.f);
-	if (bLeafy) { Dress = { .Leaves = Recipe.Leaves, .LeafSize = Recipe.LeafSize, .LeafWidth = Recipe.LeafWidth, .bPaint = true }; }
 	const int32 Seed = Variant.Seed;
 	FEvoMeshData Mesh;
 	switch (Recipe.Generator)
@@ -2036,27 +1326,15 @@ FEvoMeshData EvoFloraGenerator::Build(const FEvoFloraRecipe& Recipe, const FEvoF
 	case EEvoFloraGenerator::Bush:
 		Mesh = Bush(Seed, Variant.Style == S::Wide ? EBush::Wide : Variant.Style == S::Tall ? EBush::Tall : Variant.Style == S::Flowering ? EBush::Flowering : EBush::Round);
 		break;
-	case EEvoFloraGenerator::Fern:			Mesh = Fern(Seed); break;
 	case EEvoFloraGenerator::Shrub:			Mesh = Shrub(Seed); break;
 	case EEvoFloraGenerator::Cactus:
 		Mesh = Cactus(Seed, Variant.Style == S::Barrel ? ECactus::Barrel : Variant.Style == S::PricklyPear ? ECactus::Pear : ECactus::Saguaro);
-		break;
-	case EEvoFloraGenerator::GrassTuft:
-		Mesh = GrassTuft(Seed, Recipe.Blades, Recipe.TuftRadius, FVector2f(Recipe.BladeHeight), FVector2f(Recipe.BladeWidth), Recipe.SeedHeads);
 		break;
 	case EEvoFloraGenerator::Flowers:
 		Mesh = Flowers(Seed, Variant.Style == S::Cup ? EFlower::Cup : Variant.Style == S::Spike ? EFlower::Spike : EFlower::Daisy);
 		break;
 	case EEvoFloraGenerator::Mushrooms:		Mesh = Mushrooms(Seed, Variant.Style == S::Cluster); break;
-	case EEvoFloraGenerator::Reeds:			Mesh = Reeds(Seed); break;
-	case EEvoFloraGenerator::Deadwood:		Mesh = Deadwood(Seed, Variant.Style == S::Stump); break;
-	case EEvoFloraGenerator::Rock:
-		Mesh = Rock(Seed, Variant.Style == S::Slab ? ERock::Slab : Variant.Style == S::Cluster ? ERock::Cluster : Variant.Style == S::Spire ? ERock::Spire : ERock::Boulder);
-		break;
 	case EEvoFloraGenerator::Pebbles:		Mesh = Pebbles(Seed); break;
-	case EEvoFloraGenerator::Clover:		Mesh = Clover(Seed); break;
-	case EEvoFloraGenerator::TinyFlowers:	Mesh = TinyFlowers(Seed); break;
-	case EEvoFloraGenerator::Litter:		Mesh = Litter(Seed); break;
 	case EEvoFloraGenerator::Fruit:
 		Mesh = Fruit(Seed, Variant.Style == S::Berries ? EFruit::Berries : Variant.Style == S::Pod ? EFruit::Pod : EFruit::Round);
 		break;
@@ -2068,94 +1346,20 @@ FEvoMeshData EvoFloraGenerator::Build(const FEvoFloraRecipe& Recipe, const FEvoF
 		Mesh = TuberPlant(Seed, Variant.Style == S::Broad ? ETuber::Broad : Variant.Style == S::Spiky ? ETuber::Spiky : ETuber::Rosette);
 		break;
 	case EEvoFloraGenerator::AlgaeMat:		Mesh = AlgaeMat(Seed); break;
-	case EEvoFloraGenerator::Sapling:		Mesh = Sapling(Seed, Variant.Style == S::Needles); break;
 	case EEvoFloraGenerator::Kelp:			Mesh = Kelp(Seed); break;
 	case EEvoFloraGenerator::Coral:
 		Mesh = Coral(Seed, Variant.Style == S::Brain ? ECoral::Brain : Variant.Style == S::Wide ? ECoral::Table : ECoral::Branching);
 		break;
 	case EEvoFloraGenerator::Spray:			Mesh = Spray(Seed); break;
-	case EEvoFloraGenerator::MeadowPatch:	Mesh = MeadowPatch(Seed); break;
-	case EEvoFloraGenerator::FlowerPatch:	Mesh = FlowerPatch(Seed, Variant.Style == S::Spike); break;
 	case EEvoFloraGenerator::Cloud:
 	default:								Mesh = Cloud(); break;
 	}
 	DetailScale = 1.f;
-	Dress = FDress();
 	if (!FMath::IsNearlyEqual(Recipe.Scale, 1.f))
 	{
 		for (FVector3f& P : Mesh.Positions) { P *= Recipe.Scale; }
 	}
 	return Mesh;
-}
-
-void EvoFloraGenerator::PaintTexture(int32 Size, TArray<FColor>& OutPixels)
-{
-	using namespace EvoFloraPrivate;
-	// Dabs in the shape of leaves hanging down, laid like shingles: each one covers the foot of those below.
-	constexpr int32 Columns = 9, Rows = 10;
-	struct FDab { FVector2f At, Along; float Length, Width, Tone, Order; };
-	FRandomStream R(31);
-	TArray<FDab> Dabs;
-	for (int32 I = 0; I < Columns * Rows; ++I)
-	{
-		const float X = R.FRandRange(-0.3f, 0.3f), Y = R.FRandRange(-0.3f, 0.3f), Turn = R.FRandRange(-0.75f, 0.75f);
-		FDab Dab;
-		Dab.At = FVector2f(X, Y);
-		Dab.Along = FVector2f(FMath::Sin(Turn), FMath::Cos(Turn));
-		Dab.Length = R.FRandRange(1.9f, 2.5f);
-		Dab.Width = R.FRandRange(0.62f, 0.85f);
-		Dab.Tone = R.FRand();
-		Dab.Order = R.FRandRange(0.f, 0.9f);
-		Dabs.Add(Dab);
-	}
-	TArray<float> Lattice;
-	for (int32 I = 0; I < 4096; ++I) { Lattice.Add(R.FRand()); }
-	// Value noise of Nx by Ny cells over the texture, the last cell joining the first.
-	auto Noise = [&Lattice](float U, float V, int32 Nx, int32 Ny, int32 Salt)
-	{
-		const float X = U * Nx, Y = V * Ny;
-		const int32 Ix = FMath::FloorToInt(X), Iy = FMath::FloorToInt(Y);
-		const float Fx = FMath::SmoothStep(0.f, 1.f, X - Ix), Fy = FMath::SmoothStep(0.f, 1.f, Y - Iy);
-		auto At = [&](int32 A, int32 B) { return Lattice[(((A % Nx) + Nx) % Nx * 61 + ((B % Ny) + Ny) % Ny * 577 + Salt * 1013) % 4096]; };
-		return FMath::Lerp(FMath::Lerp(At(Ix, Iy), At(Ix + 1, Iy), Fx), FMath::Lerp(At(Ix, Iy + 1), At(Ix + 1, Iy + 1), Fx), Fy);
-	};
-	auto Byte = [](float X) { return static_cast<uint8>(FMath::RoundToInt(FMath::Clamp(X, 0.f, 1.f) * 255.f)); };
-	OutPixels.Reset();
-	OutPixels.Reserve(Size * Size);
-	for (int32 Py = 0; Py < Size; ++Py)
-	{
-		for (int32 Px = 0; Px < Size; ++Px)
-		{
-			const float U = (Px + 0.5f) / Size, V = (Py + 0.5f) / Size;
-			// Outlines drawn by hand: never straight.
-			const float X = (U + (Noise(U, V, 18, 18, 1) - 0.5f) * 0.03f) * Columns, Y = (V + (Noise(U, V, 18, 18, 2) - 0.5f) * 0.03f) * Rows;
-			const int32 Cx = FMath::FloorToInt(X), Cy = FMath::FloorToInt(Y);
-			float Top = -1e9f, Tone = 0.25f, Light = 0.f;
-			for (int32 Iy = Cy - 3; Iy <= Cy + 1; ++Iy)
-			{
-				for (int32 Ix = Cx - 2; Ix <= Cx + 2; ++Ix)
-				{
-					const FDab& Dab = Dabs[((Iy % Rows) + Rows) % Rows * Columns + ((Ix % Columns) + Columns) % Columns];
-					// Rows above cover those below.
-					const float Order = Dab.Order - Iy;
-					const float Dx = X - (Ix + 0.5f + Dab.At.X), Dy = Y - (Iy + 0.5f + Dab.At.Y);
-					const float Along = (Dx * Dab.Along.X + Dy * Dab.Along.Y) / Dab.Length, Across = Dx * Dab.Along.Y - Dy * Dab.Along.X;
-					if (Order <= Top || Along <= 0.f || Along >= 1.f) { continue; }
-					const float Half = Dab.Width * FMath::Sin(PI * FMath::Pow(Along, 0.72f));
-					const float Edge = 1.f - FMath::Abs(Across) / FMath::Max(Half, 0.001f);
-					if (Edge <= 0.f) { continue; }
-					Top = Order;
-					Tone = Dab.Tone;
-					// In the shade of the leaf above at its foot, bright towards its tip, a thin dark outline, a light rib.
-					Light = (0.45f + 0.55f * FMath::SmoothStep(0.1f, 0.75f, Along)) * (0.55f + 0.45f * FMath::SmoothStep(0.f, 0.3f, Edge))
-						+ 0.12f * (1.f - FMath::SmoothStep(0.03f, 0.1f, FMath::Abs(Across)));
-				}
-			}
-			const float Fibres = 0.6f * Noise(U, V, 26, 3, 3) + 0.4f * Noise(U, V, 58, 7, 4);
-			const float Strokes = 0.6f * Noise(U, V, 40, 10, 5) + 0.4f * Noise(U, V, 63, 40, 6);
-			OutPixels.Add(FColor(Byte(Tone), Byte(Light), Byte(Fibres), Byte(Strokes)));
-		}
-	}
 }
 
 bool EvoFloraGenerator::WriteObj(const FEvoMeshData& Mesh, const FString& Name, const FString& FilePath)

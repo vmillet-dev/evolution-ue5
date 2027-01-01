@@ -49,7 +49,7 @@ Les autres ne font que lire ou montrer.
 | `evo.Sun [latitude longitude]` | Tourner le soleil vers un point, ou derrière la caméra. À faire temps arrêté. |
 | `evo.Podium <corps> [altitude] [forest\|shore]` | Donner un corps de référence à un adulte vivant et le suivre. Sans numéro : la liste des corps. |
 | `evo.PodiumMove <couche>` | Envoyer cet animal dans une autre couche, pour voir ses gestes. |
-| `evo.FloraSet [Leafy]` | Montrer une autre flore sur cette planète, pour la comparer à celle du jeu : l’[essai](Art/FLORE.md#essai) de la prairie dense. Sans nom, la flore du jeu. |
+| `evo.FloraSet [nom]` | Montrer une autre flore sur cette planète, `DA_Flora<nom>` de `Content/Foliage`, pour [la comparer à celle du jeu](Art/FLORE.md#essai). Sans nom, la flore du jeu. |
 | `evo.Visuals` | Plantes, couverture du sol, particules, animaux et portraits dessinés, avec leur coût. |
 | `evo.ClearPortraits` | Refaire tous les portraits après un changement de style ou de corps. |
 

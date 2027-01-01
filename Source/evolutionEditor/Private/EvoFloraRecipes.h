@@ -6,46 +6,33 @@
 #include "Engine/DataAsset.h"
 #include "EvoFloraRecipes.generated.h"
 
-class UMaterialInterface;
-
 /** Shape families of the flora generator (EvoFloraGenerator.cpp). */
 UENUM()
 enum class EEvoFloraGenerator : uint8
 {
 	Bush			UMETA(ToolTip = "Leafy bush (Styles Wide, Tall, Flowering)."),
-	Fern			UMETA(ToolTip = "Arching fronds of paired leaflets (two sided grass material)."),
 	Shrub			UMETA(ToolTip = "Dry scrub: twiggy branches with small leaf clusters."),
 	Cactus			UMETA(ToolTip = "Styles Saguaro, Barrel, PricklyPear."),
-	GrassTuft		UMETA(ToolTip = "Tuft of arching blades (Blades, TuftRadius, BladeHeight, BladeWidth, SeedHeads)."),
 	Flowers			UMETA(ToolTip = "Flowers whose petals take the slot's flower colour (Styles Daisy, Cup, Spike)."),
 	Mushrooms		UMETA(ToolTip = "A big toadstool and a small one (Style Cluster: several small caps)."),
-	Reeds			UMETA(ToolTip = "Shore reeds with cattails."),
-	Deadwood		UMETA(ToolTip = "Fallen mossy log (Style Stump: a stump with roots)."),
-	Rock			UMETA(ToolTip = "Rock with flat fractures (Styles Default boulder, Slab, Cluster, Spire)."),
 	Pebbles			UMETA(ToolTip = "Scatter of small flat stones."),
-	Clover			UMETA(ToolTip = "Trefoil leaves on short stems."),
-	TinyFlowers		UMETA(ToolTip = "Small wild flowers among the grass."),
-	Litter			UMETA(ToolTip = "Fallen leaves and a twig."),
 	Cloud			UMETA(ToolTip = "Soft cloud puff (100 units across)."),
 	Fruit			UMETA(ToolTip = "Fruit hanging under a twig, taking the type colour (Style Default round fruits, Berries, Pod)."),
 	Browse			UMETA(ToolTip = "Young leafy shoots arching from the ground (Style Tall: upright shoots)."),
 	GrainEar		UMETA(ToolTip = "Ears of grain over a tuft of leaves (Style Default wheat with awns, Plume, Panicle)."),
 	TuberPlant		UMETA(ToolTip = "Swollen root showing above the soil under leaves (Style Default rosette, Broad heart leaves, Spiky)."),
 	AlgaeMat		UMETA(ToolTip = "Flat lobed mat floating on the sea with gas bladders (10 units thick)."),
-	Sapling			UMETA(ToolTip = "Seedling: broadleaf sprout (Style Needles: a tiny pine)."),
 	Kelp			UMETA(ToolTip = "Wavy kelp stalks with ribbon blades and bladders."),
 	Coral			UMETA(ToolTip = "Coral taking the flower colour (Style Default staghorn, Brain, Wide table)."),
-	Spray			UMETA(ToolTip = "Spray of a breaker: puffs fanning up from the water line (animated by M_Spray)."),
-	MeadowPatch		UMETA(ToolTip = "Patch of meadow: clumps of fine blades over a disc (radius 100 units)."),
-	FlowerPatch		UMETA(ToolTip = "Drift of flowers taking the flower colour, radius 100 units (Style Default open heads, Spike).")
+	Spray			UMETA(ToolTip = "Spray of a breaker: puffs fanning up from the water line (animated by M_Spray).")
 };
 
 /** Variation of a generator; each generator reads the styles that concern it (see the generator tooltips). */
 UENUM()
 enum class EEvoFloraStyle : uint8
 {
-	Default, Wide, Tall, Flowering, Saguaro, Barrel, PricklyPear, Daisy, Cup, Spike, Cluster, Stump, Slab, Spire,
-	Berries, Pod, Plume, Panicle, Broad, Spiky, Needles, Brain
+	Default, Wide, Tall, Flowering, Saguaro, Barrel, PricklyPear, Daisy, Cup, Spike, Cluster,
+	Berries, Pod, Plume, Panicle, Broad, Spiky, Brain
 };
 
 /** One variant of a species: the seed draws its proportions (tiers, lobes, lean, forks...). */
@@ -84,41 +71,13 @@ struct FEvoFloraRecipe
 	UPROPERTY(EditAnywhere, Category = "Recipe", meta = (ClampMin = "0.1", ClampMax = "4"))
 	float Scale = 1.f;
 
-	/** Triangle budget of bushes and rocks relative to the generator's default. */
+	/** Triangle budget of bushes relative to the generator's default. */
 	UPROPERTY(EditAnywhere, Category = "Recipe", meta = (ClampMin = "0.25", ClampMax = "4"))
 	float Detail = 1.f;
 
 	/** Two reduced LODs for solid models (leave off for thin blades and fronds: reduction would make them vanish). */
 	UPROPERTY(EditAnywhere, Category = "Recipe")
 	bool bLODs = false;
-
-	/** Solid folded leaves laid on the leafy parts, in recipes that have a Material (0: no leaves). */
-	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0", ClampMax = "3000"))
-	int32 Leaves = 0;
-
-	/** Length of a leaf in units of the model. */
-	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "1", ClampMax = "30", EditCondition = "Leaves > 0"))
-	float LeafSize = 7.5f;
-
-	/** Width of a leaf relative to its length. */
-	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0.1", ClampMax = "1.5", EditCondition = "Leaves > 0"))
-	float LeafWidth = 0.74f;
-
-	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides, ClampMin = "1", ClampMax = "80"))
-	int32 Blades = 20;
-
-	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides))
-	float TuftRadius = 16.f;
-
-	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides))
-	FVector2D BladeHeight = FVector2D(50.0, 100.0);
-
-	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides))
-	FVector2D BladeWidth = FVector2D(5.0, 8.0);
-
-	/** Stalks topped with a pale seed head. */
-	UPROPERTY(EditAnywhere, Category = "Grass tuft", meta = (EditCondition = "Generator == EEvoFloraGenerator::GrassTuft", EditConditionHides, ClampMin = "0", ClampMax = "12"))
-	int32 SeedHeads = 0;
 };
 
 /**
@@ -127,7 +86,6 @@ struct FEvoFloraRecipe
  * Existing meshes are updated in place, so DA_Flora keeps its references; add new variants to DA_Flora. The assets changed are left to be saved.
  * Every generated model is also written as an OBJ with vertex colours to Saved/FloraModels (Blender archive: flora.blend).
  * Editor only: nothing here is cooked into the game, which only reads the meshes through DA_Flora.
- * DA_FoliageRecipes is a second set, for the bushes, the meadow and the flowers of the 3D overhaul to come (Docs/Art/UNIVERS.md): it has a Material.
  */
 UCLASS()
 class UEvoFloraRecipes : public UDataAsset
@@ -141,11 +99,6 @@ public:
 	/** Where the meshes are written. */
 	UPROPERTY(EditAnywhere, Category = "Flora")
 	FString Folder = TEXT("/Game/Meshes");
-
-	/** Worn by models made for it (M_Foliage): solid leaves (Leaves, in a recipe) over a light volume, thinned out from afar by Nanite. None: the models of the game,
-	 *  dressed by its flora set. */
-	UPROPERTY(EditAnywhere, Category = "Flora")
-	TObjectPtr<UMaterialInterface> Material;
 
 	/** Regenerates every mesh of the recipes (updates the existing assets) and writes the OBJ archive. */
 	UFUNCTION(CallInEditor, Category = "Flora")

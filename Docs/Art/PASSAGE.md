@@ -4,8 +4,8 @@ Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux,
 Unreal**, sans rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
 **État au 1/1/2027 : la commande est en service, et [un arbre, une fleur ou une pierre y passent de la même façon](#decors).** Les 35 pièces d'animaux et les trois exemples sont des formes provisoires. Les arbres sont des
-modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer). Les petites plantes et les pierres arrivent à leur tour, famille par
-famille, dans [l'essai](FLORE.md#essai).
+modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer). Les petites plantes, les pierres et les fonds marins du jeu
+en viennent aussi, depuis le 1/1/2027.
 
 [Retoucher](#retoucher) · [Le voir comme dans le jeu](#scene) · [Une plante, une pierre, un objet](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)

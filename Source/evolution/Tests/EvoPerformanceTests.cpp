@@ -485,8 +485,8 @@ bool FEvoFrameTest::RunTest(const FString&)
 	return Shoot(*this, MoveTemp(Shots), true);
 }
 
-/** The plants of the 3D overhaul beside those of the game, on the same planet at its greenest (Docs/Art/UNIVERS.md, section 8): every flora set of /Game/Foliage, one
- *  after the other. Those of the game come first and last: the gap between the two is the noise of the measure. */
+/** The plants of the game on a planet at its greenest (Docs/Art/UNIVERS.md, section 8), and beside them those on trial: every flora set of /Game/Foliage, if there is
+ *  one. Those of the game come first and last: the gap between the two is the noise of the measure. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEvoFoliageCostTest, "Evolution.Performances.Arbres", MeasureFlags | EAutomationTestFlags::NonNullRHI)
 
 bool FEvoFoliageCostTest::RunTest(const FString&)
@@ -494,7 +494,6 @@ bool FEvoFoliageCostTest::RunTest(const FString&)
 	TArray<FAssetData> Sets;
 	IAssetRegistry::GetChecked().GetAssetsByPath(TEXT("/Game/Foliage"), Sets);
 	Sets.RemoveAll([](const FAssetData& One) { return One.AssetClassPath != UEvoFloraSet::StaticClass()->GetClassPathName(); });
-	if (!TestGreaterThan(TEXT("Flores à comparer dans /Game/Foliage"), Sets.Num(), 0)) { return false; }
 	Sets.Sort([](const FAssetData& A, const FAssetData& B) { return A.AssetName.LexicalLess(B.AssetName); });
 	// The planet, a forest from mid altitude then among its crowns, a meadow from as high as its carpet of grass is sown, then close to the ground; and a camera
 	// that travels over both.
@@ -541,8 +540,6 @@ bool FEvoAnimalCostTest::RunTest(const FString&)
 		{ { TEXT("Troupeau de pres x1"), 0.06f, 0.f, 0.f, EEvoTimeSpeed::Normal }, EEvoSubject::Herd } };
 	struct FMode { const TCHAR* Name; bool bDrawn, bWhole; };
 	const FMode Modes[] = { { TEXT("Aucun animal"), false, false }, { TEXT("Jeu"), true, false }, { TEXT("Peau entiere"), true, true } };
-	const TStrongObjectPtr<UEvoFloraSet> Trees(LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Foliage/DA_FloraLeafy.DA_FloraLeafy")));
-	if (!TestNotNull(TEXT("Les arbres de l'essai"), Trees.Get())) { return false; }
 	// Without its pieces, the whole skin would be the animals of the game under another name.
 	if (!TestTrue(TEXT("Les pièces d'animaux sont là (.\\Tools\\Models.ps1 les fait)"), FPackageName::DoesPackageExist(TEXT("/Game/Meshes/Animals/SK_Trunk_Plain")))) { return false; }
 	constexpr int32 Num = UE_ARRAY_COUNT(Modes);
@@ -552,9 +549,8 @@ bool FEvoAnimalCostTest::RunTest(const FString&)
 		for (int32 I = 0; I < 2 * Num; ++I)
 		{
 			const FMode& Mode = Modes[I < Num ? I : 2 * Num - 1 - I];
-			Shots.Add({ FString::Printf(TEXT("%s%s - %s"), Mode.Name, I < Num ? TEXT("") : TEXT(" encore"), Place.View.Name), Place.View, [Mode, Trees](const AEvoPlanet& Planet)
+			Shots.Add({ FString::Printf(TEXT("%s%s - %s"), Mode.Name, I < Num ? TEXT("") : TEXT(" encore"), Place.View.Name), Place.View, [Mode](const AEvoPlanet& Planet)
 			{
-				Planet.GetVegetation()->SetFlora(Trees.Get());
 				IConsoleManager::Get().FindConsoleVariable(TEXT("evo.WholeSkin"))->Set(int32(Mode.bWhole), ECVF_SetByCode);
 				UEvoCreatureRendererComponent& Animals = *Planet.GetCreatureRenderer();
 				if (Animals.IsRegistered() != Mode.bDrawn) { Mode.bDrawn ? Animals.RegisterComponent() : Animals.UnregisterComponent(); }

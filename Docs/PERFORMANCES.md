@@ -54,7 +54,7 @@ La vue de mi-hauteur regarde la mer de cette planète : au-dessus d’une forêt
    minuteurs sur `Evo_`. Chaque système y a son nom, le pas (`Evo_StepTotal`, `Evo_StepCreatures`), l’affichage (`Evo_DrawCreatures`,
    `Evo_ColourTerrain`, `Evo_HUD`) et les sauvegardes (`Evo_WriteMoment`). Le canal `stacksampling` dit quelle fonction coûte dans un système.
 4. Regarder la moyenne, la valeur sous laquelle passent 95 % des images et les pires. Une moyenne juste cache un à-coup.
-5. Pour deux rendus d’une même version, préférer une mesure qui les alterne dans la même partie : `Arbres` compare la flore du jeu à celles de l’[essai](Art/FLORE.md#essai),
+5. Pour deux rendus d’une même version, préférer une mesure qui les alterne dans la même partie : `Arbres` compare la flore du jeu à celles [à l’essai](Art/FLORE.md#essai), s’il y en a,
    `Animaux` ceux du jeu à la [peau entière](Art/UNIVERS.md#mesure-a1), et à un monde sans animal, `Mouvement` les animaux avec et sans leurs ressorts. Chaque cas des deux premiers, et le premier de `Mouvement`, passe deux
    fois : l’écart entre ses passages est le bruit. `Arbres` et `Animaux` verdissent la planète avant chaque vue : dans le monde habituel de la mesure, les 2 000 animaux ont tout brouté et les plantes semblent gratuites.
    **Comparer dans une même vue, à quelques secondes d’écart, à l’aller puis au retour**, comme `Arbres` : plus tard, le troupeau est ailleurs, et la première flore d’une vue paie

@@ -115,9 +115,10 @@ private:
 		/** Sockets of a tree: where an animal that climbs it stands (Perch), and where its fruit hangs (Fruit_1, Fruit_2...). Tools/Art/Blender/passage/evo_model.py. */
 		TOptional<FVector> Perch;
 		TArray<FVector> Fruit;
-		/** Middle of its crown, more or less, and how wide it is around it. */
+		/** Middle of its crown, more or less, how wide it is around it, and how high the model is. */
 		FVector Heart = FVector::ZeroVector;
 		double Reach = 0.;
+		float Top = 1.f;
 	};
 
 	/** A tree drawn in a cell, in planet space. */
@@ -161,7 +162,7 @@ private:
 	TArray<FSlot> Slots;
 	/** Trees of each cell. */
 	TArray<TArray<FTree, TInlineAllocator<4>>> Woods;
-	/** Cells beside a lake, for the relief of that version. */
+	/** Cells of a lake and beside it, for the relief of that version. */
 	TBitArray<> Lakesides;
 	int32 LakesVersion = INDEX_NONE;
 	FEvoPlantWind Wind;

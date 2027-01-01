@@ -229,6 +229,7 @@ void UEvoVegetationComponent::BuildSlots()
 			const FBox Box = Model->GetBoundingBox();
 			Made.Heart = FVector(Box.GetCenter().X, Box.GetCenter().Y, 0.6 * Box.Max.Z);
 			Made.Reach = 0.5 * FMath::Max(Box.GetSize().X, Box.GetSize().Y);
+			Made.Top = FMath::Max(1.f, static_cast<float>(Box.Max.Z));
 			for (const UStaticMeshSocket* Socket : Model->Sockets)
 			{
 				const FString Use = Socket ? Socket->SocketName.GetPlainNameString() : FString();
@@ -315,11 +316,13 @@ void UEvoVegetationComponent::FindLakesides()
 	const UEvoSimulation& Simulation = *GetPlanet()->GetSimulation();
 	const FEvoHexGrid& Grid = Simulation.GetGrid();
 	const FEvoRegions Waters = FEvoRegions::Find(Grid, [&Simulation](int32 Cell) { return Simulation.GetAltitudes()[Cell] < 0.f; });
+	// The sea is a region of water too, far larger.
+	auto IsLake = [&](int32 Cell) { const int32 Size = Waters.GetSizeAround(Cell); return Size > 0 && Size <= Flora->LargestLake; };
 	Lakesides.Init(false, Grid.Num());
 	for (int32 Cell = 0; Cell < Grid.Num(); ++Cell)
 	{
-		// The sea is a region of water too, far larger.
-		for (const int32 Near : Grid.GetNeighbors(Cell)) { if (const int32 Size = Waters.GetSizeAround(Near); Size > 0 && Size <= Flora->LargestLake) { Lakesides[Cell] = true; } }
+		Lakesides[Cell] = IsLake(Cell);
+		for (const int32 Near : Grid.GetNeighbors(Cell)) { Lakesides[Cell] |= IsLake(Near); }
 	}
 }
 
@@ -327,7 +330,7 @@ bool UEvoVegetationComponent::IsEligible(const FEvoFloraType& Type, int32 Cell, 
 {
 	const bool bWater = Altitude < 0.f;
 	const bool bAquatic = Type.Layer == EEvoFloraLayer::Aquatic || Type.Anchor == EEvoFloraAnchor::WaterSurface;
-	return bAquatic == bWater && Biome < EvoBiomeCount && Type.BiomeWeights[Biome] > 0.f && (!Type.bLakeside || Lakesides[Cell])
+	return bAquatic == bWater && Biome < EvoBiomeCount && Type.BiomeWeights[Biome] > 0.f && (!Type.bLakeside || Lakesides[Cell]) && (!Type.bReef || !Lakesides[Cell])
 		&& Temperature >= Type.TemperatureRange.X && Temperature <= Type.TemperatureRange.Y
 		&& (Type.Layer != EEvoFloraLayer::Aquatic || (Altitude >= Type.DepthRange.X && Altitude <= Type.DepthRange.Y));
 }
@@ -344,7 +347,7 @@ int32 UEvoVegetationComponent::ChooseType(const FSlot& Slot, uint8 Biome, float 
 		const FEvoFloraType& Type = Flora->Types[Candidates[K]];
 		float W = 0.f;
 		const bool bAquatic = Type.Layer == EEvoFloraLayer::Aquatic;
-		if (bAquatic == bWater && Biome < EvoBiomeCount && (!Type.bLakeside || Lakesides[Slot.Cell])
+		if (bAquatic == bWater && Biome < EvoBiomeCount && (!Type.bLakeside || Lakesides[Slot.Cell]) && (!Type.bReef || !Lakesides[Slot.Cell])
 			&& Temperature >= Type.TemperatureRange.X && Temperature <= Type.TemperatureRange.Y
 			&& (!bAquatic || (Altitude >= Type.DepthRange.X && Altitude <= Type.DepthRange.Y)))
 		{
@@ -692,16 +695,17 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		const float RipeScale = bRipeness ? FMath::Lerp(Type.DepletedScale, 1.f, Ripeness) : 1.f;
 		// Young plants where they barely grow (thin woods, forest edges), tall ones where they thrive.
 		const float GrowthScale = Slot.Type == Desired ? FMath::Lerp(1.f - Type.SizeFromGrowth, 1.f, DesiredGrowth) : 1.f;
-		const float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale * GrowthScale;
-		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
-		const float Width = FMath::Lerp(Type.WidthJitter.X, Type.WidthJitter.Y, Slot.WidthPick);
 		const FTypeRuntime& Runtime = Types[Slot.Type];
 		const int32 MeshIndex = Runtime.FirstMesh + FMath::Min(FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), Runtime.NumMeshes - 1);
+		const FMeshRuntime& Model = Meshes[MeshIndex];
+		float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale * GrowthScale;
+		if (Type.bReef) { Height = FMath::Min(Height, 0.9f * (WaterRadius - Slot.GroundRadius) * Type.MeshHeight / Model.Top); }
+		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
+		const float Width = FMath::Lerp(Type.WidthJitter.X, Type.WidthJitter.Y, Slot.WidthPick);
 
 		// What hangs is held by its top, from the end of a leaf, however it leans.
 		const FVector Base = bHangs ? Position - Rotation.GetUpVector() * Height : Position - Up * (Height * Sink + 1.f);
 		const FTransform Place(Rotation, Base, FVector(Scale * Width, Scale * Width, Scale));
-		const FMeshRuntime& Model = Meshes[MeshIndex];
 		const bool bAside = (bClearView || bThrough) && (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) || Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Understory) || Type.Anchor == EEvoFloraAnchor::TreeCrown)
 			&& BlocksView(Place.TransformPosition(Model.Heart), Model.Reach * Scale * Width);
 		if (Slot.Layer == static_cast<uint8>(EEvoFloraLayer::Canopy) && Slot.Scale >= 0.75f)
