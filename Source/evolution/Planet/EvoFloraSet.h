@@ -26,7 +26,7 @@ enum class EEvoFloraLayer : uint8
 	Count		UMETA(Hidden)
 };
 
-/** Colour sent to the material (per-instance custom data 0..2). */
+/** Colour sent to the material (per-instance custom data 0..2). A model with its own colours takes it on what is green in it: the rest stays as in Blender. */
 UENUM(BlueprintType)
 enum class EEvoFloraTint : uint8
 {
@@ -36,7 +36,7 @@ enum class EEvoFloraTint : uint8
 	Flowers,
 	/** The biome's bare ground colour (rocks blend with the terrain). */
 	Ground,
-	/** FixedColor, slightly varied per slot. */
+	/** FixedColor, slightly varied per slot. With LushLeafColor, a model with its own colours keeps its own green in a drought and in the cold (a cactus). */
 	Fixed
 };
 
@@ -204,7 +204,7 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
 	float CullDistance = 0.f;
 
-	/** Still beyond this camera distance (0 = the wind moves it at any distance). A plant that stands still keeps the shadows already drawn for it. */
+	/** Still beyond this camera distance (0 = the wind moves it at any distance, 1 = never: a cactus). A plant that stands still keeps the shadows already drawn for it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering", meta = (ClampMin = "0"))
 	float WindDistance = 0.f;
 

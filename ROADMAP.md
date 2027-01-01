@@ -6,7 +6,7 @@ utilisent pas encore tous pour décider.
 
 **En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
 choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. Ils sont [dans le jeu](Docs/Art/UNIVERS.md#semer), avec leur vent, et la
-[scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour (V3). Ensuite V4 : [un seul chemin pour tous les modèles](Docs/Art/PASSAGE.md#un-seul-chemin), décor ou non, puis les petites plantes, les pierres et les fonds marins. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+[scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour (V3). V4 est en cours : [tous les modèles suivent un seul chemin](Docs/Art/PASSAGE.md#decors), et un buisson, une fleur et une pierre finis attendent son accord, avec leur [budget](Docs/Art/UNIVERS.md#6-budget-et-ordre). Ensuite les autres petites plantes, les pierres et les fonds marins. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
 une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
@@ -63,12 +63,12 @@ une première tête finie, à lui montrer avant de continuer.
 Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
 luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
 [UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement) et les [vrais arbres](Docs/Art/UNIVERS.md#semer) sont dans le jeu et validés, le reste n’y est pas encore. Les modèles passent
-de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’importe quel décor avec ses textures.
+de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), tous de la même façon, avec leurs textures.
 
 - [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
   feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
   plantes du joueur (V5). *V1 à V3 faits et validés le 31/12/2026 : [quatre arbres par essence](Docs/Art/UNIVERS.md#variantes) sont [semés dans le jeu](Docs/Art/UNIVERS.md#semer), chacun dans son climat, avec le vent
-  de la simulation. La [scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour. La prairie dense attend le lot V4 dans l’essai, `evo.FloraSet Leafy`.*
+  de la simulation. La [scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour. V4 commencé le 1/1/2027 : ses trois premiers modèles sont dans l’essai, `evo.FloraSet Leafy`, avec la prairie dense.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
   au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une

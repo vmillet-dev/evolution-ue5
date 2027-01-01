@@ -2,9 +2,9 @@
 
     blender --background --factory-startup FILE.blend --python passage.py -- request.json
 
-It reads the file and never writes it. request.json: `kind` (pieces, trees, guide, or decor for all the rest), `guide` (gabarit.blend) and `closed` for the pieces,
-`material`, `detail` and `largest` (pictures of the decor), `prefix`, `settings` (a mark of those that only Unreal reads) and `out`, the folder where it leaves one
-file a model or a picture, and what it says: report.json, with what was made, what was refused and why.
+It reads the file and never writes it. request.json: `kind` (pieces or guide for the animals, models for all the rest), `guide` (gabarit.blend) and `closed` for the
+pieces, `detail` and `largest` (pictures of the models), `material`, `prefix`, `settings` (a mark of those that only Unreal reads) and `out`, the folder where it leaves
+one file a model or a picture, and what it says: report.json, with what was made, what was refused and why.
 """
 
 import hashlib
@@ -18,15 +18,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import addon_utils
 
 addon_utils.enable("io_scene_fbx")
-addon_utils.enable("io_scene_gltf2")
 import bpy
 
 import animal
-import evo_decor
 import evo_fbx
 import evo_guide
+import evo_model
 import evo_piece
-import evo_tree
+import evo_wear
 
 
 def md5(path):
@@ -45,30 +44,39 @@ def closing(request, report):
     return cap
 
 
-def models(request, report):
-    """name, what Unreal draws and bones of every piece of animal or tree of the open file."""
-    kind = request["kind"]
-    if kind == "guide":
+def pieces(request, report):
+    """name, what Unreal draws and bones of every piece of animal of the open file."""
+    if request["kind"] == "guide":
         yield evo_piece.mannequin()
         return
-    where = bpy.data.collections.get({"pieces": evo_piece.PIECES, "trees": evo_tree.TREES}[kind])
+    where = bpy.data.collections.get(evo_piece.PIECES)
     if not where:
-        raise ValueError(f"le fichier n'a pas de collection « {evo_piece.PIECES if kind == 'pieces' else evo_tree.TREES} »")
-    guide, cap, ordinary = evo_guide.Guide(request["guide"]) if kind == "pieces" else None, None, None
-    # What hangs from a tree is its leaves.
-    for o in sorted((o for o in where.all_objects if o.type == "MESH" and (guide or not o.parent)), key=lambda o: o.name):
-        made = evo_piece.Piece(o, guide) if guide else evo_tree.Tree(o)
+        raise ValueError(f"le fichier n'a pas de collection « {evo_piece.PIECES} »")
+    guide, cap, ordinary = evo_guide.Guide(request["guide"]), None, None
+    for o in sorted((o for o in where.all_objects if o.type == "MESH"), key=lambda o: o.name):
+        made = evo_piece.Piece(o, guide)
         if made.wrong:
             report["refused"].append(dict(name=o.name, reasons=made.wrong))
-        elif guide:
-            ordinary = ordinary or animal.ordinary()
-            if made.family == "Trunk" and request["closed"]:
-                cap = cap or closing(request, report)
-            yield from made.models(ordinary, request["closed"], cap)
-        else:
-            if any(n.type == "TEX_IMAGE" for m in made.worn for n in evo_decor.upstream(evo_decor.end(m))):
-                report["remarks"].append(f"{o.name} : ce dossier donne aux arbres les couleurs du jeu, pas leurs images. Pour les garder, ranger l'arbre dans « decors » (guide, « Un arbre »)")
-            yield made.name, [made.model()], None
+            continue
+        ordinary = ordinary or animal.ordinary()
+        if made.family == "Trunk" and request["closed"]:
+            cap = cap or closing(request, report)
+        yield from made.models(ordinary, request["closed"], cap)
+
+
+def models(request, report):
+    """The same for everything else: the objects as they are, their materials and their pictures."""
+    made = evo_model.Models(request["out"], request["detail"], request["largest"])
+    worn = made.wardrobe
+    report["refused"], report["remarks"] = made.refused, worn.remarks
+    report["folder"] = evo_wear.plain(os.path.splitext(os.path.basename(bpy.data.filepath))[0])
+    report["pictures"] = [dict(x, md5=md5(x["file"])) for x in worn.pictures.made.values()]
+    report["materials"] = [dict(x, md5=hashlib.md5(json.dumps(x, sort_keys=True).encode()).hexdigest()) for x in worn.looks.values()]
+    # Files that are not in this one: they may change on their own.
+    others = worn.files | {os.path.normpath(bpy.path.abspath(x.filepath)) for x in bpy.data.libraries}
+    report["files"] = [dict(file=x, md5=md5(x)) for x in sorted(others) if os.path.isfile(x)]
+    for name, model in made.made.items():
+        yield evo_wear.plain(name), [model], None
 
 
 def settle():
@@ -84,36 +92,17 @@ def settle():
     bpy.context.view_layer.update()
 
 
-def built(request, report):
-    """Pieces of animals and trees."""
-    material = bpy.data.materials.get(request["material"]) or bpy.data.materials.new(request["material"])
-    for name, levels, bones in models(request, report):
-        name = request["prefix"] + name.replace(".", "_")
-        path = os.path.join(request["out"], name + ".fbx")
-        evo_fbx.write(path, name, levels, bones, material, request["settings"])
-        yield name, path, [dict(triangles=len(x["t"]), vertices=len(x["v"]), locks=x.get("locks", 0), leaves=x.get("leaves", [0, 0])) for x in levels], {}
-
-
-def decor(request, report):
-    """Everything else: the objects as they are, their materials and their pictures."""
-    made = evo_decor.Decor(request["out"], request["detail"], request["largest"])
-    for name, path, triangles, worn in made.write(request["out"], request["prefix"], request["settings"]):
-        yield name, path, [dict(triangles=triangles)], dict(materials=worn)
-    report["refused"], report["remarks"] = made.refused, made.remarks
-    report["folder"] = evo_decor.plain(os.path.splitext(os.path.basename(bpy.data.filepath))[0])
-    report["pictures"] = [dict(x, md5=md5(x["file"])) for x in made.pictures.made.values()]
-    report["materials"] = [dict(x, md5=hashlib.md5(json.dumps(x, sort_keys=True).encode()).hexdigest()) for x in made.looks.values()]
-    # Files that are not in this one: they may change on their own.
-    others = made.files | {os.path.normpath(bpy.path.abspath(x.filepath)) for x in bpy.data.libraries}
-    report["files"] = [dict(file=x, md5=md5(x)) for x in sorted(others) if os.path.isfile(x)]
-
-
 def run(request):
     report = dict(models=[], pictures=[], materials=[], files=[], folder="", refused=[], remarks=[], error="")
     settle()
+    material = bpy.data.materials.get(request["material"]) or bpy.data.materials.new(request["material"])
     try:
-        for name, path, levels, more in (decor if request["kind"] == "decor" else built)(request, report):
-            report["models"].append(dict(name=name, file=path, md5=md5(path), levels=levels, **more))
+        for name, levels, bones in (models if request["kind"] == "models" else pieces)(request, report):
+            name = request["prefix"] + name.replace(".", "_")
+            path = os.path.join(request["out"], name + ".fbx")
+            evo_fbx.write(path, name, levels, bones, material, request["settings"])
+            said = [dict(triangles=len(x["t"]), vertices=len(x["v"]), locks=x.get("locks", 0), leaves=x.get("leaves", [0, 0])) for x in levels]
+            report["models"].append(dict(name=name, file=path, md5=md5(path), levels=said, materials=sorted(m.name for m in levels[0].get("worn", ()) if m)))
     except Exception as wrong:
         traceback.print_exc()
         report["error"] = str(wrong) or type(wrong).__name__

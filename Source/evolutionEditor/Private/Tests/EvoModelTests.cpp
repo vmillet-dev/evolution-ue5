@@ -88,6 +88,12 @@ namespace EvoModelTests
 		return FImageUtils::SaveImageByExtension(*Path, Image);
 	}
 
+	/** The folder of the trees, among those of the settings. */
+	static FEvoModelSource* FindTrees(UEvoBlenderModels& Models)
+	{
+		return Models.Sources.FindByPredicate([](const FEvoModelSource& Source) { return Source.Files.EndsWith(TEXT("arbres")); });
+	}
+
 	/** Four objects of families that nothing in the command knows, all of them away from the origin. The colour of each point of the first two is known from its place. */
 	static const TCHAR* DecorScript = TEXT(R"(import bpy, math, sys
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -128,8 +134,8 @@ for way in ('INPUT', 'OUTPUT'): g.interface.new_socket('Geometry', in_out=way, s
 i, u, k, q = (g.nodes.new(x) for x in ('NodeGroupInput', 'NodeGroupOutput', 'GeometryNodeInstanceOnPoints', 'GeometryNodeMeshCube')); q.inputs['Size'].default_value = 0.1, 0.1, 0.1
 g.links.new(i.outputs[0], k.inputs['Points']); g.links.new(q.outputs[0], k.inputs['Instance']); g.links.new(k.outputs[0], u.inputs[0]); s.modifiers.new('semis', 'NODES').node_group = g
 
-# An open sheet, seen from both sides, with a picture that has holes on its left half.
-bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = 'Feuille'
+# An open sheet that stands upright, seen from both sides, with a picture that has holes on its left half.
+bpy.ops.mesh.primitive_plane_add(size=1, rotation=(math.radians(90), 0, 0)); o = bpy.context.object; o.name = 'Feuille'
 for c in o.users_collection: c.objects.unlink(o)
 family.objects.link(o); m, t, p = material('Ajour'); o.data.materials.append(m); i = D.images.new('trous', 8, 8, alpha=True)
 i.pixels.foreach_set([x for k in range(64) for x in (0.2, 0.6, 0.4, float(k % 8 > 3))]); i.pack(); n = t.nodes.new('ShaderNodeTexImage'); n.image = i
@@ -230,7 +236,7 @@ bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-2], compress=True)
 			UEvoBlenderModels* Copy = DuplicateObject<UEvoBlenderModels>(Real, GetTransientPackage());
 			for (FEvoModelSource& Source : Copy->Sources)
 			{
-				const bool bTrees = Source.Kind == EEvoModelKind::Trees, bDecor = Source.Kind == EEvoModelKind::Decor;
+				const bool bPieces = Source.Kind == EEvoModelKind::Pieces, bTrees = &Source == FindTrees(*Copy), bDecor = !bPieces && !bTrees;
 				Source.Files = FPaths::GetPath(bTrees ? Tree() : bDecor ? Decor() : File(TEXT("x")));
 				Source.Content = Mount + (bTrees ? TEXT("Trees") : bDecor ? TEXT("Decor") : TEXT("Animals"));
 			}
@@ -951,7 +957,7 @@ void FEvoModelSpec::Define()
 		if (!Workshop) { return; }
 		const FString Kept = FPaths::ChangeExtension(Workshop->Tree(), TEXT("kept"));
 		IFileManager::Get().Copy(*Kept, *Workshop->Tree());
-		// Corners of the hidden volume and of leaves, from there on along X. Only the volume takes the colour of the plant without a tone of its own (evo_tree.py).
+		// Corners of the hidden volume and of leaves, from there on along X. Only the volume takes the colour of the plant without a tone of its own (evo_model.py).
 		auto Look = [this](float From, int32& Volume, int32& Leaves)
 		{
 			const FMeshDescription& Shape = *Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetMeshDescription(0);
@@ -997,7 +1003,7 @@ void FEvoModelSpec::Define()
 		if (!Workshop) { return; }
 		const FString Kept = FPaths::ChangeExtension(Workshop->Tree(), TEXT("kept"));
 		IFileManager::Get().Copy(*Kept, *Workshop->Tree());
-		// All the leaves against the trunk, closer to it than the volume is pushed in under them (SINK, evo_tree.py).
+		// All the leaves against the trunk, closer to it than the volume is pushed in under them (SINK, evo_model.py).
 		if (!Edit(*this, Workshop->Tree(), TEXT("for v in bpy.data.objects['Oak (feuilles)'].data.vertices: v.co.x = v.co.y = 0"))) { return; }
 		TestTrue(TEXT("L'arbre étroit passe"), Workshop->Models().Update().Succeeded());
 		const FMeshDescription& Shape = *Workshop->Find<UStaticMesh>(TEXT("SM_Oak"))->GetMeshDescription(0);
@@ -1061,7 +1067,7 @@ void FEvoModelSpec::Define()
 		if (!Workshop) { return; }
 		// A setting that Blender has no use for: Nanite, in the import settings of the trees.
 		UEvoBlenderModels* Other = DuplicateObject<UEvoBlenderModels>(&Workshop->Models(), GetTransientPackage());
-		FEvoModelSource* Trees = Other->Sources.FindByPredicate([](const FEvoModelSource& Source) { return Source.Kind == EEvoModelKind::Trees; });
+		FEvoModelSource* Trees = FindTrees(*Other);
 		const FString Path = Workshop->Mount + TEXT("IP_Tree");
 		UPackage* Package = CreatePackage(*Path);
 		UInterchangePipelineBase* Pipeline = DuplicateObject<UInterchangePipelineBase>(Trees->Pipeline.LoadSynchronous(), Package, TEXT("IP_Tree"));
@@ -1088,7 +1094,7 @@ void FEvoModelSpec::Define()
 		struct FCase { const TCHAR* Name; FVector Size; int32 Triangles; TArray<const TCHAR*> Slots; };
 		// In centimetres, Y to the right: turned, stretched or doubled as they are seen in Blender, but on their own origin.
 		const FCase Cases[] = { { TEXT("SM_Borne_peinte_001"), FVector(100., 200., 100.), 12, { TEXT("M_Email") } }, { TEXT("SM_Galet"), FVector(500., 100., 50.), 24, { TEXT("M_Galet") } },
-			{ TEXT("SM_Lampe"), FVector(210., 110., 155.), 12 + 12 + 8 * 12, { TEXT("M_Bois"), TEXT("M_Vitre"), TEXT("M_Semis") } }, { TEXT("SM_Feuille"), FVector(100., 100., 0.), 2, { TEXT("M_Ajour") } } };
+			{ TEXT("SM_Lampe"), FVector(210., 110., 155.), 12 + 12 + 8 * 12, { TEXT("M_Bois"), TEXT("M_Vitre"), TEXT("M_Semis") } }, { TEXT("SM_Feuille"), FVector(100., 0., 100.), 2, { TEXT("M_Ajour") } } };
 		for (const FCase& Case : Cases)
 		{
 			UStaticMesh* Mesh = Workshop->FindDecor<UStaticMesh>(Case.Name);
@@ -1182,6 +1188,135 @@ void FEvoModelSpec::Define()
 		TestTrue(TEXT("Le galet, lui, est plein"), Pebble->GetBlendMode() == BLEND_Opaque);
 	});
 
+	It(TEXT("Une forme fermée ne bouge pas au vent ; une feuille cède, du sol vers le haut"), [this]()
+	{
+		if (!Workshop) { return; }
+		// The most that the wind moves the corners of a model below the ground, and high above it (evo_model.py).
+		auto Look = [this](const TCHAR* Name)
+		{
+			FVector2f Out(0.f);
+			const UStaticMesh* Mesh = Workshop->FindDecor<UStaticMesh>(Name);
+			if (!TestNotNull(Name, Mesh)) { return Out; }
+			const FMeshDescription& Shape = *Mesh->GetMeshDescription(0);
+			const FStaticMeshConstAttributes Attributes(Shape);
+			for (const FVertexInstanceID Corner : Shape.VertexInstances().GetElementIDs())
+			{
+				const float Height = Attributes.GetVertexPositions()[Shape.GetVertexInstanceVertex(Corner)].Z, Sway = Attributes.GetVertexInstanceColors()[Corner].W;
+				if (Height < 0.1f) { Out.X = FMath::Max(Out.X, Sway); }
+				if (Height > 40.f) { Out.Y = FMath::Max(Out.Y, Sway); }
+			}
+			return Out;
+		};
+		const FVector2f Post = Look(TEXT("SM_Borne_peinte_001")), Sheet = Look(TEXT("SM_Feuille"));
+		TestTrue(FString::Printf(TEXT("La borne, pleine, reste droite (%s)"), *Post.ToString()), Post.IsZero());
+		TestTrue(FString::Printf(TEXT("La feuille tient par le pied et cède en haut (%s)"), *Sheet.ToString()), Sheet.X == 0.f && Sheet.Y > 0.99f);
+	});
+
+	It(TEXT("Ce qui est vert prend la couleur du lieu ; le reste garde celle de Blender"), [this]()
+	{
+		if (!Workshop || !FApp::CanEverRender()) { return; }
+		// A green sheet on the left, a lamp of wood and blue glass on the right: above on a lush land, below in a drought.
+		const UEvoFloraSet* Flora = GetDefault<UEvoFloraSet>();
+		FPreviewScene Scene(FPreviewScene::ConstructionValues().SetCreatePhysicsScene(false));
+		for (const TCHAR* Name : { TEXT("SM_Feuille"), TEXT("SM_Lampe") })
+		{
+			UStaticMesh* Mesh = Workshop->FindDecor<UStaticMesh>(Name);
+			if (!TestNotNull(Name, Mesh)) { return; }
+			UInstancedStaticMeshComponent* Shown = NewObject<UInstancedStaticMeshComponent>(GetTransientPackage());
+			Shown->SetStaticMesh(Mesh);
+			Shown->SetNumCustomDataFloats(4);
+			for (const FLinearColor& Land : { Flora->LushLeafColor, Flora->DryLeafColor })
+			{
+				const FVector Place(FCString::Strcmp(Name, TEXT("SM_Feuille")) ? 150. : -150., 0., Shown->GetInstanceCount() ? -150. : 150.);
+				Shown->SetCustomData(Shown->AddInstance(FTransform(Place - Mesh->GetBoundingBox().GetCenter())), { Land.R, Land.G, Land.B, -0.001f });
+			}
+			Scene.AddComponent(Shown, FTransform::Identity);
+		}
+		constexpr int32 Side = 512;
+		UTextureRenderTarget2D* Target = NewObject<UTextureRenderTarget2D>(GetTransientPackage());
+		Target->InitCustomFormat(Side, Side, PF_FloatRGBA, true);
+		USceneCaptureComponent2D* Camera = NewObject<USceneCaptureComponent2D>(GetTransientPackage());
+		Camera->TextureTarget = Target;
+		// What the material says, before any light falls on it.
+		Camera->CaptureSource = ESceneCaptureSource::SCS_BaseColor;
+		Camera->ProjectionType = ECameraProjectionMode::Orthographic;
+		Camera->OrthoWidth = 600.f;
+		Camera->bCaptureEveryFrame = Camera->bCaptureOnMovement = false;
+		Camera->bAlwaysPersistRenderingState = true;
+		Scene.AddComponent(Camera, FTransform(FRotator(0., -90., 0.), FVector(0., 1000., 0.)));
+		// Nanite brings its triangles in over a few frames.
+		for (int32 Frame = 0; Frame < 24; ++Frame)
+		{
+			Scene.GetWorld()->SendAllEndOfFrameUpdates();
+			Camera->CaptureScene();
+			FlushRenderingCommands();
+			if (GShaderCompilingManager && Frame < 8) { GShaderCompilingManager->FinishAllCompilation(); }
+		}
+		FImage Drawn;
+		if (!TestTrue(TEXT("L'image se lit"), FImageUtils::GetRenderTargetImage(Target, Drawn))) { return; }
+		// The mean colour of what stands in a quarter of the picture.
+		auto Look = [this, &Drawn](int32 Right, int32 Below)
+		{
+			FLinearColor Sum(ForceInit);
+			int32 Count = 0;
+			for (int32 Pixel = 0; Pixel < Side * Side / 4; ++Pixel)
+			{
+				const FLinearColor Color = Drawn.GetOnePixelLinear(Pixel % (Side / 2) + Right * Side / 2, Pixel / (Side / 2) + Below * Side / 2);
+				if (Color.R + Color.G + Color.B > 0.01f) { Sum += Color; ++Count; }
+			}
+			TestTrue(FString::Printf(TEXT("Quart %d, %d : on y voit quelque chose (%d points)"), Right, Below, Count), Count > 2000);
+			return Sum / FMath::Max(Count, 1);
+		};
+		const FLinearColor Lush = Look(0, 0), Dry = Look(0, 1), Lamp = Look(1, 0), DryLamp = Look(1, 1);
+		TestTrue(FString::Printf(TEXT("Sur une terre fertile, la feuille a son vert de Blender (%s)"), *Lush.ToString()), FMath::IsNearlyEqual(Lush.R / Lush.G, 0.033f / 0.319f, 0.03f) && FMath::IsNearlyEqual(Lush.B / Lush.G, 0.133f / 0.319f, 0.03f));
+		TestTrue(FString::Printf(TEXT("Au sec, elle jaunit comme la flore (%s)"), *Dry.ToString()), FMath::IsNearlyEqual(Dry.R / Dry.G, Flora->DryLeafColor.R / Flora->DryLeafColor.G, 0.05f));
+		TestTrue(FString::Printf(TEXT("La lampe ne change pas (%s, puis %s)"), *Lamp.ToString(), *DryLamp.ToString()), Lamp.Equals(DryLamp, 0.003f));
+	});
+
+	It(TEXT("Un arbre garde les images de ses feuilles, avec le vent et la couronne des autres"), [this]()
+	{
+		if (!Workshop) { return; }
+		const FString Kept = FPaths::ChangeExtension(Workshop->Tree(), TEXT("kept"));
+		IFileManager::Get().Copy(*Kept, *Workshop->Tree());
+		// A picture laid along the leaf, from its foot to its tip, as anybody would do.
+		if (!Edit(*this, Workshop->Tree(), TEXT("o = bpy.data.objects['Feuille de chêne'].data; u = o.uv_layers.new(name='UVMap'); far = max(v.co.x for v in o.vertices)\n"
+				"for l in o.loops: p = o.vertices[l.vertex_index].co; u.data[l.index].uv = p.y + 0.5, p.x / far\n"
+				"i = bpy.data.images.new('nervures', 16, 16); i.pixels.foreach_set([0.8, 0.5, 0.1, 1] * 256); i.pack()\n"
+				"t = o.materials[0].node_tree; n = t.nodes.new('ShaderNodeTexImage'); n.image = i; t.links.new(n.outputs['Color'], next(x for x in t.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'])"))) { return; }
+		const FEvoModelReport Report = Workshop->Models().Update();
+		TestEqual(TEXT("L'arbre, son image et sa matière"), FString::Join(Report.Lines(), TEXT(" / ")).Contains(TEXT("1 modèle mis à jour (et 2 images ou matières)")), true);
+		const UStaticMesh* Oak = Workshop->Find<UStaticMesh>(TEXT("SM_Oak"));
+		const UMaterialInterface* Game = Workshop->Models().Sources.Last().Material.LoadSynchronous();
+		FName Leaves;
+		for (const FStaticMaterial& Slot : Oak->GetStaticMaterials())
+		{
+			const UMaterialInstanceConstant* Own = Cast<UMaterialInstanceConstant>(Slot.MaterialInterface);
+			UTexture* Picture = nullptr;
+			if (Own && Own->Parent == Game && Own->GetTextureParameterValue(FName(TEXT("BaseColorTexture")), Picture) && GetNameSafe(Picture) == TEXT("T_nervures")) { Leaves = Slot.ImportedMaterialSlotName; }
+			else { TestTrue(TEXT("Le bois et le volume caché gardent les couleurs du jeu : ") + GetNameSafe(Slot.MaterialInterface), Slot.MaterialInterface == Game); }
+		}
+		TestFalse(TEXT("Les feuilles portent leur image, dans la matière du jeu"), Leaves.IsNone());
+		const FMeshDescription& Shape = *Oak->GetMeshDescription(0);
+		const FStaticMeshConstAttributes Attributes(Shape);
+		int32 Seen = 0, Wrong = 0;
+		for (const FTriangleID Triangle : Shape.Triangles().GetElementIDs())
+		{
+			if (Attributes.GetPolygonGroupMaterialSlotNames()[Shape.GetTrianglePolygonGroup(Triangle)] != Leaves) { continue; }
+			for (const FVertexInstanceID Corner : Shape.GetTriangleVertexInstances(Triangle))
+			{
+				// The picture is laid as in Blender, V upside down; how far along its leaf a corner is, which the wind reads, is beside it.
+				const FVector2f Picture = Attributes.GetVertexInstanceUVs().Get(Corner, 0), Along = Attributes.GetVertexInstanceUVs().Get(Corner, 1);
+				const FVector4f Color = Attributes.GetVertexInstanceColors()[Corner];
+				++Seen;
+				Wrong += !FMath::IsNearlyEqual(Picture.Y, 1.f - Along.Y, 0.001f) || Color.X < 0.99f || Color.Z < 0.001f || Color.W < 0.5f;
+			}
+		}
+		TestTrue(TEXT("Des feuilles sont regardées"), Seen > 1000);
+		TestEqual(TEXT("Coins de feuille sans leur place dans l'image, leur ton ou leur souplesse"), Wrong, 0);
+		IFileManager::Get().Move(*Workshop->Tree(), *Kept);
+		TestTrue(TEXT("L'arbre de l'atelier est remis comme il était"), Workshop->Models().Update().Succeeded());
+	});
+
 	It(TEXT("Une texture retouchée suit toute seule ; ce que l'on a choisi dans Unreal reste"), [this]()
 	{
 		if (!Workshop) { return; }
@@ -1201,13 +1336,13 @@ void FEvoModelSpec::Define()
 			if (Path != Workshop->Picture() && FPaths::GetBaseFilename(Path) != TEXT("T_couleurs")) { TestEqual(FPaths::GetCleanFilename(Path) + TEXT(" n'a pas bougé"), State, Before.FindRef(Path)); }
 		}
 
-		// In Unreal: another material on one model, and Nanite. In Blender: the shape of this model, and a colour of another.
+		// In Unreal: another material on one model, and fewer triangles. In Blender: the shape of this model, and a colour of another.
 		UStaticMesh* Post = Workshop->FindDecor<UStaticMesh>(TEXT("SM_Borne_peinte_001"));
 		UMaterialInterface* Chosen = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 		if (!TestNotNull(TEXT("SM_Borne_peinte_001"), Post) || !TestNotNull(TEXT("Une matière d'Unreal"), Chosen)) { return; }
 		Post->SetMaterial(0, Chosen);
 		FMeshNaniteSettings Nanite = Post->GetNaniteSettings();
-		Nanite.bEnabled = true;
+		Nanite.KeepPercentTriangles = 0.5f;
 		Post->SetNaniteSettings(Nanite);
 		Before = Workshop->State();
 		if (!Edit(*this, Workshop->Decor(), TEXT("for v in bpy.data.objects['Borne peinte.001'].data.vertices: v.co.x *= 1.5\nm = bpy.data.materials['Bois'].node_tree\nnext(n for n in m.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'].default_value = (0.1, 0.2, 0.9, 1)"))) { return; }
@@ -1215,7 +1350,7 @@ void FEvoModelSpec::Define()
 		TestEqual(TEXT("Ce modèle et cette matière, eux seuls"), FString::Join(Report.Changed, TEXT(" / ")) + TEXT(" / ") + FString::Join(Report.Dressed, TEXT(" / ")), FString(TEXT("SM_Borne_peinte_001 : 12 triangles / M_Bois : matière")));
 		TestTrue(TEXT("La borne s'est allongée"), FMath::IsNearlyEqual(Post->GetBoundingBox().GetSize().Y, 300., 0.1));
 		TestTrue(TEXT("Elle garde la matière choisie dans Unreal"), Post->GetMaterial(0) == Chosen);
-		TestTrue(TEXT("Et ses autres réglages"), static_cast<bool>(Post->GetNaniteSettings().bEnabled));
+		TestEqual(TEXT("Et l'allègement choisi"), Post->GetNaniteSettings().KeepPercentTriangles, 0.5f);
 		FLinearColor Color;
 		const UMaterialInstanceConstant* Wood = Workshop->FindDecor<UMaterialInstanceConstant>(TEXT("M_Bois"));
 		TestTrue(TEXT("Le bois a sa nouvelle couleur"), Wood && Wood->GetVectorParameterValue(FName(TEXT("BaseColor")), Color) && Color.Equals(FLinearColor(0.1f, 0.2f, 0.9f), 0.001f));
@@ -1359,16 +1494,21 @@ void FEvoModelStageSpec::Define()
 {
 	AfterEach([]() { GEditor->CreateNewMapForEditing(false); });
 
-	It(TEXT("Un arbre y a la taille, la couleur et la matière que lui donne la flore"), [this]()
+	It(TEXT("Une plante ou une pierre y a la taille, la couleur et la matière que lui donne la flore"), [this]()
 	{
 		const AActor* Stage = Open(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/Trees/SM_Oak.SM_Oak")));
 		const UEvoFloraSet* Flora = Stage ? Read<UEvoFloraSet>(*Stage, TEXT("Flora")) : nullptr;
 		if (!TestNotNull(TEXT("La flore que suit la scène"), Flora)) { return; }
 		int32 Trees = 0;
+		TSet<const UStaticMesh*> Met;
 		for (const FEvoFloraType& Type : Flora->Types)
 		{
 			UStaticMesh* Tree = Type.Variants.IsEmpty() ? Type.Mesh : Type.Variants.Last();
-			if (Type.Layer != EEvoFloraLayer::Canopy || !Tree) { continue; }
+			// Several types may share a model: the stage shows it as the first of them does.
+			bool bMet = !Tree || Met.Contains(Tree);
+			Met.Add(Type.Mesh);
+			Met.Append(Type.Variants);
+			if (bMet) { continue; }
 			Stage = Open(Tree);
 			const UInstancedStaticMeshComponent* Shown = Stage ? Stage->FindComponentByClass<UInstancedStaticMeshComponent>() : nullptr;
 			const AEvoPlanet* Planet = AEvoPlanet::Find(Stage);
@@ -1380,7 +1520,37 @@ void FEvoModelStageSpec::Define()
 			TestTrue(Tree->GetName() + TEXT(" : sa matière"), Shown->GetMaterial(0) == (Type.Material ? Type.Material.Get() : Tree->GetMaterial(0)));
 			++Trees;
 		}
-		TestTrue(TEXT("Il y a des arbres dans cette flore"), Trees > 0);
+		TestTrue(TEXT("Il y a des plantes dans cette flore"), Trees > 20);
+	});
+
+	It(TEXT("Une plante que la flore dit immobile au vent l'est aussi dans la scène"), [this]()
+	{
+		UStaticMesh* Tree = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/Trees/SM_Oak.SM_Oak"));
+		AActor* Stage = Open(Tree);
+		const UEvoFloraSet* Flora = Stage ? Read<UEvoFloraSet>(*Stage, TEXT("Flora")) : nullptr;
+		if (!TestNotNull(TEXT("La flore que suit la scène"), Flora)) { return; }
+		UEvoFloraSet* Other = DuplicateObject<UEvoFloraSet>(Flora, GetTransientPackage());
+		FEvoFloraType* Type = Other->Types.FindByPredicate([Tree](const FEvoFloraType& One) { return One.Mesh == Tree; });
+		if (!TestNotNull(TEXT("Le chêne de cette flore"), Type)) { return; }
+		Type->WindDistance = 1.f;
+		CastFieldChecked<FObjectProperty>(Stage->GetClass()->FindPropertyByName(TEXT("Flora")))->SetObjectPropertyValue_InContainer(Stage, Other);
+		Stage->RerunConstructionScripts();
+		const UInstancedStaticMeshComponent* Shown = Stage->FindComponentByClass<UInstancedStaticMeshComponent>();
+		if (!TestNotNull(TEXT("Le chêne est dans la scène"), Shown)) { return; }
+		TestEqual(TEXT("Distance où le vent ne le bouge plus"), Shown->GetWorldPositionOffsetDisableDistance(), 1);
+	});
+
+	It(TEXT("Un modèle y a les couleurs de Blender : le vert que la matière tient pour celui d'une terre fertile est celui de la flore"), [this]()
+	{
+		const AActor* Stage = Open(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/Trees/SM_Oak.SM_Oak")));
+		const UEvoFloraSet* Flora = Stage ? Read<UEvoFloraSet>(*Stage, TEXT("Flora")) : nullptr;
+		FLinearColor Lush;
+		if (!TestNotNull(TEXT("La flore que suit la scène"), Flora)) { return; }
+		for (const FEvoModelSource& Source : UEvoBlenderModels::OfProject()->Sources)
+		{
+			if (Source.Kind != EEvoModelKind::Models) { continue; }
+			TestTrue(Source.Files + TEXT(" : LushColor est LushLeafColor"), Source.Material.LoadSynchronous()->GetVectorParameterValue(FName(TEXT("LushColor")), Lush) && Lush.Equals(Flora->LushLeafColor, 0.0001f));
+		}
 	});
 
 	It(TEXT("Un modèle y est cadré à sa vraie taille"), [this]()

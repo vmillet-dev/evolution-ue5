@@ -54,19 +54,19 @@ namespace EvoBlenderModelsPrivate
 	{
 		FString Name, File, Md5;
 		TArray<int32> Triangles;
-		/** Leaves of a tree, and those of them that hang free (evo_tree.py). */
+		/** Leaves of a plant, and those of them that hang free (evo_model.py). */
 		int32 Leaves = 0, Free = 0;
-		/** Names of the materials that a model of the decor wears. */
+		/** Names of the materials of Blender that it wears. */
 		TArray<FString> Materials;
 	};
 
-	/** A picture of the decor, plugged into a material or painted by Blender. */
+	/** A picture, plugged into a material or painted by Blender. */
 	struct FPicture
 	{
 		FString Name, File, Md5, Kind;
 	};
 
-	/** What Blender says of a material of the decor (evo_decor.py, look). */
+	/** What Blender says of a material (evo_wear.py, look). */
 	struct FLook
 	{
 		FString Name, Md5;
@@ -108,10 +108,10 @@ namespace EvoBlenderModelsPrivate
 	/** What passage.py reads. */
 	static FString MakeRequest(const UEvoBlenderModels& Settings, const FJob& Job)
 	{
-		const bool bPieces = Job.Source->Kind == EEvoModelKind::Pieces, bDecor = Job.Source->Kind == EEvoModelKind::Decor;
+		const bool bPieces = Job.Source->Kind == EEvoModelKind::Pieces;
 		const bool bGuide = bPieces && FPaths::GetCleanFilename(Job.File) == Guide;
 		const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
-		Root->SetStringField(TEXT("kind"), bGuide ? TEXT("guide") : bPieces ? TEXT("pieces") : bDecor ? TEXT("decor") : TEXT("trees"));
+		Root->SetStringField(TEXT("kind"), bGuide ? TEXT("guide") : bPieces ? TEXT("pieces") : TEXT("models"));
 		if (bPieces)
 		{
 			Root->SetStringField(TEXT("guide"), FPaths::GetPath(Job.File) / Guide);
@@ -119,7 +119,7 @@ namespace EvoBlenderModelsPrivate
 			for (const FString& Places : Settings.ClosedTrunks) { Closed.Add(MakeShared<FJsonValueString>(Places)); }
 			Root->SetArrayField(TEXT("closed"), Closed);
 		}
-		if (bDecor)
+		else
 		{
 			Root->SetNumberField(TEXT("detail"), Settings.PictureDetail);
 			Root->SetNumberField(TEXT("largest"), Settings.LargestPicture);
@@ -308,14 +308,14 @@ namespace EvoBlenderModelsPrivate
 		return false;
 	}
 
-	/** Reads a file with the importer of Unreal, over the asset of that name if there is one. */
+	/** Reads a file with the importer of Unreal, over the asset of that name if there is one. Pipeline: its settings; none, those that Unreal has for such a file. */
 	template <typename... TKinds>
-	static UObject* Bring(const FJob& Job, const FString& File, const FString& Package)
+	static UObject* Bring(const FString& File, const FString& Package, const FSoftObjectPath& Pipeline = FSoftObjectPath())
 	{
 		FImportAssetParameters Parameters;
 		Parameters.bIsAutomated = true;
 		Parameters.bReplaceExisting = true;
-		Parameters.OverridePipelines.Add(Job.Source->Pipeline.ToSoftObjectPath());
+		if (Pipeline.IsValid()) { Parameters.OverridePipelines.Add(Pipeline); }
 		TArray<UObject*> Made;
 		UInterchangeManager::GetInterchangeManager().ImportAsset(FPaths::GetPath(Package), UInterchangeManager::CreateSourceData(File), Parameters, Made);
 		const FString Name = FPackageName::GetShortName(Package);
@@ -326,7 +326,7 @@ namespace EvoBlenderModelsPrivate
 	/** Brings a picture in, with the settings of what it shows. */
 	static bool ImportPicture(const FJob& Job, const FPicture& Picture, FString& OutError)
 	{
-		UTexture2D* Texture = Cast<UTexture2D>(Bring<UTexture2D>(Job, Picture.File, Job.Wardrobe / Picture.Name));
+		UTexture2D* Texture = Cast<UTexture2D>(Bring<UTexture2D>(Picture.File, Job.Wardrobe / Picture.Name));
 		if (!Texture)
 		{
 			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé cette image"), *Picture.Name);
@@ -338,7 +338,7 @@ namespace EvoBlenderModelsPrivate
 		return Save({ Texture->GetPackage() }, Picture.Name, OutError);
 	}
 
-	/** Makes or updates a material of the decor: an instance of the one of the settings, with the values and the pictures that Blender gives. False: it already was so.
+	/** Makes or updates a material of Blender: an instance of the one of the settings, with the values and the pictures that it gives. False: it already was so.
 	 *  bAnew: somebody deleted one of its pictures, and it lost it. */
 	static bool Wear(const FJob& Job, const FLook& Look, UMaterialInterface& Parent, bool bAnew, FString& OutError)
 	{
@@ -359,6 +359,8 @@ namespace EvoBlenderModelsPrivate
 			return FLinearColor(V[0]->AsNumber(), V[1]->AsNumber(), V[2]->AsNumber());
 		};
 		const FLinearColor Light = Numbers(TEXT("light")), Surface = Numbers(TEXT("surface"));
+		const bool bSheet = Look.Said->GetBoolField(TEXT("sides"));
+		Instance->SetStaticSwitchParameterValueEditorOnly(FName(TEXT("FromBlender")), true);
 		Instance->SetVectorParameterValueEditorOnly(FName(TEXT("BaseColor")), Numbers(TEXT("color")));
 		Instance->SetScalarParameterValueEditorOnly(FName(TEXT("Specular")), Surface.R);
 		Instance->SetScalarParameterValueEditorOnly(FName(TEXT("Roughness")), Surface.G);
@@ -371,9 +373,12 @@ namespace EvoBlenderModelsPrivate
 		for (const auto& [Slot, Picture] : Look.Said->GetObjectField(TEXT("pictures"))->Values)
 		{
 			Instance->SetTextureParameterValueEditorOnly(FName(*Slot), Cast<UTexture>(LoadAsset(Job.Wardrobe / Picture->AsString())));
+			if (Slot == TEXT("SurfaceTexture")) { Instance->SetStaticSwitchParameterValueEditorOnly(FName(TEXT("SurfacePicture")), true); }
 		}
+		// The sun only comes through what is thin.
+		if (!bSheet) { for (const TCHAR* Through : { TEXT("LeafTranslucency"), TEXT("LeafAgainstTheSun") }) { Instance->SetScalarParameterValueEditorOnly(FName(Through), 0.f); } }
 		Instance->BasePropertyOverrides.bOverride_TwoSided = true;
-		Instance->BasePropertyOverrides.TwoSided = Look.Said->GetBoolField(TEXT("sides"));
+		Instance->BasePropertyOverrides.TwoSided = bSheet;
 		Instance->BasePropertyOverrides.bOverride_BlendMode = Look.Said->GetBoolField(TEXT("cut"));
 		Instance->BasePropertyOverrides.BlendMode = Instance->BasePropertyOverrides.bOverride_BlendMode ? BLEND_Masked : BLEND_Opaque;
 		Instance->PostEditChange();
@@ -407,7 +412,7 @@ namespace EvoBlenderModelsPrivate
 	{
 		const FString Package = PackageOf(Job, Model);
 		const int32 BonesBefore = CountBones(LoadAsset(Package));
-		UObject* Mesh = Bring<USkeletalMesh, UStaticMesh>(Job, Model.File, Package);
+		UObject* Mesh = Bring<USkeletalMesh, UStaticMesh>(Model.File, Package, Job.Source->Pipeline.ToSoftObjectPath());
 		if (!Mesh)
 		{
 			OutError = FString::Printf(TEXT("%s : Unreal n'a pas importé ce modèle"), *Model.Name);
@@ -430,12 +435,9 @@ namespace EvoBlenderModelsPrivate
 		if (UStaticMesh* Still = Cast<UStaticMesh>(Mesh))
 		{
 			Dress(Still->GetStaticMaterials());
-			if (Job.Source->Kind == EEvoModelKind::Trees)
-			{
-				// The leaves of a tree keep covering as much of its crown when Nanite removes some of them. Another choice made in the asset stays.
-				ENaniteShapePreservation& Kept = Still->GetNaniteSettings().ShapePreservation;
-				if (Kept == ENaniteShapePreservation::None) { Kept = ENaniteShapePreservation::PreserveArea; }
-			}
+			// Leaves and petals keep covering as much when Nanite removes some of them. Another choice made in the asset stays.
+			ENaniteShapePreservation& Kept = Still->GetNaniteSettings().ShapePreservation;
+			if (Kept == ENaniteShapePreservation::None) { Kept = ENaniteShapePreservation::PreserveArea; }
 			Still->PostEditChange();
 		}
 		if (USkeletalMesh* Skinned = Cast<USkeletalMesh>(Mesh))
@@ -454,7 +456,8 @@ namespace EvoBlenderModelsPrivate
 
 UEvoBlenderModels::UEvoBlenderModels()
 {
-	auto Add = [this](EEvoModelKind Kind, const TCHAR* Files, const TCHAR* Content, const TCHAR* Pipeline, const TCHAR* Material)
+	auto Add = [this](const TCHAR* Files, const TCHAR* Content, EEvoModelKind Kind = EEvoModelKind::Models, const TCHAR* Pipeline = TEXT("/Game/Art/IP_Tree.IP_Tree"),
+		const TCHAR* Material = TEXT("/Game/Foliage/M_Foliage.M_Foliage"))
 	{
 		FEvoModelSource& Source = Sources.AddDefaulted_GetRef();
 		Source.Kind = Kind;
@@ -463,9 +466,10 @@ UEvoBlenderModels::UEvoBlenderModels()
 		Source.Pipeline = TSoftObjectPtr<UInterchangePipelineBase>(FSoftObjectPath(Pipeline));
 		Source.Material = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(Material));
 	};
-	Add(EEvoModelKind::Pieces, TEXT("Tools/Art/Blender/animaux"), TEXT("/Game/Meshes/Animals"), TEXT("/Game/Art/IP_AnimalPiece.IP_AnimalPiece"), TEXT("/Game/Materials/M_CreatureHide.M_CreatureHide"));
-	Add(EEvoModelKind::Trees, TEXT("Tools/Art/Blender/arbres"), TEXT("/Game/Meshes/Trees"), TEXT("/Game/Art/IP_Tree.IP_Tree"), TEXT("/Game/Foliage/M_Foliage.M_Foliage"));
-	Add(EEvoModelKind::Decor, TEXT("Tools/Art/Blender/decors"), TEXT("/Game/Meshes/Decor"), TEXT("/Game/Art/IP_Decor.IP_Decor"), TEXT("/Game/Materials/M_Decor.M_Decor"));
+	Add(TEXT("Tools/Art/Blender/animaux"), TEXT("/Game/Meshes/Animals"), EEvoModelKind::Pieces, TEXT("/Game/Art/IP_AnimalPiece.IP_AnimalPiece"), TEXT("/Game/Materials/M_CreatureHide.M_CreatureHide"));
+	// Two folders only to sort the files: a model is treated in the same way in both.
+	Add(TEXT("Tools/Art/Blender/arbres"), TEXT("/Game/Meshes/Trees"));
+	Add(TEXT("Tools/Art/Blender/decors"), TEXT("/Game/Meshes/Decor"));
 }
 
 FString UEvoBlenderModels::WorkFolder()

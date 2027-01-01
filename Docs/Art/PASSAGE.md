@@ -1,11 +1,13 @@
 # De Blender à Unreal
 
-Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, et n'importe quel décor avec ses textures. **Une seule commande les contrôle et les met à jour dans Unreal**, sans
-rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
+Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, petites plantes, pierres, et n'importe quel objet avec ses textures. **Une seule commande les contrôle et les met à jour dans
+Unreal**, sans rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 31/12/2026 : la commande est en service. Les 35 pièces d'animaux et les trois exemples de décor sont des formes provisoires. Les arbres sont des modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer) depuis le 31/12/2026.**
+**État au 1/1/2027 : la commande est en service, et [un arbre, une fleur ou une pierre y passent de la même façon](#decors).** Les 35 pièces d'animaux et les trois exemples sont des formes provisoires. Les arbres sont des
+modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer). Un buisson, un coquelicot et une pierre moussue, finis eux aussi, attendent son accord dans
+[l'essai](FLORE.md#essai).
 
-[Retoucher](#retoucher) · [Le voir comme dans le jeu](#scene) · [Un décor](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
+[Retoucher](#retoucher) · [Le voir comme dans le jeu](#scene) · [Une plante, une pierre, un objet](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
 
 ![Le même animal et le même chêne, Blender à gauche, Unreal à droite](Univers/passage.jpg)
@@ -33,6 +35,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend`, `chenes.blend`, `chenes_hauts.blend` | Le premier chêne ; trois autres ; un grand, pour la canopée | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` ; `SM_Oak_5` |
 | `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend`, `arbres_morts.blend` | Quatre arbres chacun | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow`, `SM_DeadTree` ; puis `_2`, `_3`, `_4` |
+| `decors/buissons.blend`, `fleurs.blend`, `pierres.blend` | Un modèle chacun pour l'instant : buisson fleuri, coquelicot, pierre moussue | `SM_Bush`, `SM_Poppy`, `SM_MossyRock` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
@@ -57,8 +60,8 @@ La **scène d'essai** s'ouvre toute seule sur le modèle que l'on vient de mettr
 
 La touche G cache le contour orange, Alt + clic gauche tourne autour du modèle, la molette avance. Pour y revenir sans rien mettre à jour, ouvrir `Content/Tests/L_ModelStage`, et cliquer `ModelStage` dans la liste des acteurs.
 
-**C'est le jeu que l'on voit** : son ciel, son soleil, le sol d'une prairie, ses matières. Les autres plantes n'y sont pas (**Show Preview Plants**, décoché sur la planète de cette carte). Une plante que la flore sème y a la taille, la couleur et la matière qu'elle a dans le jeu. Un modèle qui n'y est pas encore garde sa taille, et ses feuilles
-le vert ordinaire.
+**C'est le jeu que l'on voit** : son ciel, son soleil, le sol d'une prairie, ses matières. Les autres plantes n'y sont pas (**Show Preview Plants**, décoché sur la planète de cette carte). Une plante que la flore sème y a la taille, la couleur, la matière et le vent qu'elle a dans le jeu. Un modèle qui n'y est pas encore
+garde sa taille, et ses feuilles le vert ordinaire.
 
 - Si le niveau ouvert n'est pas enregistré, Unreal demande d'abord quoi en faire. En quittant la scène, répondre non : elle n'a rien à garder.
 - **De quoi elle est faite** : la planète et le ciel du jeu, et un seul Blueprint, `BP_ModelStage`, qui tourne le soleil, pose le modèle et lit la flore nommée dans **Flora**. Une lumière ou un vent de plus : une ligne dans `E_StageLight` ou
@@ -68,9 +71,10 @@ le vert ordinaire.
 
 <a id="decors"></a>
 
-## Faire un décor
+## Faire une plante, une pierre, un objet
 
-Une pierre, un corail, une fleur, une lampe : **tout objet passe de la même façon, avec ses matières et ses images**. Une nouvelle famille ne se déclare nulle part, ni dans l'outil ni dans Unreal.
+**Tout passe de la même façon, avec ses matières et ses images** : un arbre, une fleur, une pierre, une lampe. Une nouvelle famille ne se déclare nulle part, ni dans l'outil ni dans Unreal. `arbres` et `decors` ne sont que deux dossiers
+pour ranger les fichiers.
 
 1. Dans Blender, ouvrir `Tools/Art/Blender/decors/exemples.blend`, l'enregistrer sous un autre nom dans le même dossier (*File > Save As*), et y effacer les trois exemples. Un fichier par famille est commode, pas obligatoire.
 2. Modeler dans la collection « Décor ». **Un objet donne un modèle**, avec ce qui lui est attaché (Ctrl+P). Unreal reçoit `SM_` et son nom. On range comme on veut dans des sous-collections.
@@ -78,7 +82,22 @@ Une pierre, un corail, une fleur, une lampe : **tout objet passe de la même fa�
 
 L'objet arrive tel qu'on le voit : modificateurs, rotation et taille compris. Sa place dans la scène ne compte pas. Son origine est le point qui touchera le sol.
 
-![Les 48 modèles des maquettes, sans aucun réglage : Blender en haut, Unreal en bas](Univers/passage_decors.jpg)
+### Ce que le jeu en fait
+
+Rien à régler : la forme et les couleurs suffisent.
+
+| | Dans le jeu |
+|---|---|
+| **Le vent** | Une feuille ou un pétale, une face mince dont on voit le bord, cède au vent : rien au ras du sol, tout à partir de 30 cm. Une forme fermée, comme une pierre, ne bouge pas, même si son dessous est resté ouvert |
+| **Le lieu** | Ce qui est vert jaunit au sec et fonce au froid, comme les autres plantes. Un pétale, une écorce ou une pierre gardent leur couleur |
+| **Les couleurs du jeu** | Une matière nommée **Écorce**, **Écorce claire**, **Bois mort**, **Feuille** ou **Fleur**, au singulier ou au pluriel et sans image, prend celles du jeu au lieu de celles de Blender. Les arbres s'en servent. Tout autre nom garde ce que l'on voit dans Blender |
+| **Au loin** | Nanite allège le modèle, et ses feuilles couvrent toujours autant |
+
+**Une plante touffue**, comme le buisson, sème ses feuilles [comme un arbre](#arbres) : un point par feuille, sous l'objet. Un autre semis, des fleurs par exemple, arrive tel quel.
+
+Une plante qui ne doit pas bouger, ou rester verte en plein désert, se dit [dans la flore](FLORE.md#modeles-de-blender), pas dans Blender.
+
+![Les 48 modèles des maquettes, sans aucun réglage, le 30/12/2026 : Blender en haut, Unreal en bas](Univers/passage_decors.jpg)
 
 ### Lui donner une texture
 
@@ -90,7 +109,7 @@ L'objet arrive tel qu'on le voit : modificateurs, rotation et taille compris. Sa
 Le même point jaune sert pour *Roughness* (mat ou brillant), *Metallic* et *Emission* (l'objet éclaire). Pour le relief : *Normal*, puis *Normal Map*, avec une image réglée sur *Non-Color*.
 
 **Les autres matières passent aussi** : bruit, dégradés, mélanges, projections, couleurs peintes sur les sommets. Unreal ne sait pas les calculer, alors la commande les peint sur l'objet, dans ses propres images. Rien à faire de
-plus : `Exemple_Calcule` en est une. Ces images sont limitées à 2 048 pixels de côté : sur un objet de plus de quatre mètres environ, préférer une image qui se répète, posée comme ci-dessus.
+plus : `Exemple_Calcule` en est une. Ces images ont 256 pixels par mètre et 2 048 de côté au plus : sur un objet de plus de huit mètres environ, préférer une image qui se répète, posée comme ci-dessus.
 
 | Unreal montre | Unreal ne montre pas, et la commande le dit (« À SAVOIR ») |
 |---|---|
@@ -106,7 +125,7 @@ plus : `Exemple_Calcule` en est une. Ces images sont limitées à 2 048 pixels d
 ### Le mettre dans le jeu
 
 Dans `DA_Flora`, le choisir comme **Mesh** ou **Variants** d'un type ([guide de la flore](FLORE.md#3-ce-que-le-jeu-affiche--da_flora)), donner sa hauteur en centimètres dans **MeshHeight** et laisser **Material** vide : le modèle garde les
-siennes. Il ne suit alors ni le vent ni les teintes que le jeu donne aux plantes.
+siennes, avec le vent et la couleur du lieu.
 
 <a id="pieces"></a>
 
@@ -148,7 +167,7 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 
 ## Modeler un arbre
 
-- **Un arbre est un objet de la collection « Arbres »** : son bois. Sous lui, un nuage de points donne la place de ses feuilles, un point par feuille. Déplacer, copier ou supprimer un point
+- **Un arbre est un objet de la collection « Arbres »** (« Décor » va aussi) : son bois. Sous lui, un nuage de points nommé « … (feuilles) » donne la place de ses feuilles, un point par feuille. Déplacer, copier ou supprimer un point
   déplace, ajoute ou retire une feuille. Chaque point garde sa rotation (`tourne`) et sa taille (`taille`).
 - **Le bois est un squelette** : des points reliés, que le modificateur « Peau » (*Skin*) habille. En mode Édition, déplacer un point (G) plie la branche, Ctrl+A change son épaisseur, E en fait pousser une.
 - **La feuille est un seul objet**, dans la collection « Feuilles ». La retoucher change tout l'arbre. Elle part de son origine et pousse vers X, sa face du dessus vers Z. Ce peut être une feuille, un pétale, un rameau entier (saule, sapins) ou
@@ -156,7 +175,8 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **Les feuilles libres.** Sous les feuilles, la commande glisse un volume caché qui ferme la couronne. Il boucherait le rideau d'un saule et l'espace entre deux palmes. Ranger alors ces feuilles dans un second nuage de points, dont le nom
   contient « libres » : `Willow (feuilles libres)`. Rien ne ferme la vue entre elles. **Le nom suffit**, dans un sens comme dans l'autre, et la commande dit combien elle en a trouvé (`320 feuilles dont 150 libres`). Un palmier n'a que des feuilles libres ; un saule, un sapin et un cerisier ont les deux.
 - **Les marques noires du bouleau** viennent du modificateur « Marques » de son bois : « Quantité » en met plus ou moins, « Jusqu'à » dit jusqu'à quelle hauteur. Elles suivent le tronc que l'on plie.
-- **Matières du bois** : Écorce, Écorce claire, Bois mort ou Tige. Elles donnent les [couleurs de sommets de la flore](FLORE.md#couleur-des-sommets).
+- **Matières** : Écorce, Écorce claire ou Bois mort pour le bois, Feuille ou Fleur pour le feuillage : ce sont [les couleurs du jeu](#decors). **Pour lui donner ses propres textures**, y brancher une image [comme sur n'importe quel objet](#decors). L'arbre
+  garde son vent et sa couronne, et le vert de l'image suit la couleur du lieu.
 - **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, rentré de
   3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas. La [scène d'essai](#scene) montre l'arbre avec lui.
 - **La commande dit au jeu où pendent les fruits et où se perche un animal** : huit places au bout des feuilles, sur le pourtour de la couronne, et une près de son sommet. Ce sont des *sockets* du modèle, `Fruit_1` à `Fruit_8` et `Perch`,
@@ -165,40 +185,6 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **Trop lourd un jour ?** Baisser `KeepPercentTriangles` dans les réglages Nanite du modèle, sans retoucher l'arbre. Ce choix reste d'un passage à l'autre.
 - **Un arbre de plus de la même essence** : dans son fichier, copier l'arbre et ses points (Maj+D), le poser à côté, puis renommer l'arbre. Unreal reçoit `SM_` et ce nom. **Sa hauteur compte** : un arbre modelé plus haut que le premier dépasse aussi les autres dans le jeu, qui varie ensuite la taille de chacun.
   Une autre essence : copier le fichier sous un autre nom.
-- **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs et le vent du jeu, et le dit si elle
-  laisse des images de côté. Le relier aux deux est prévu, voir ci-dessous.
-
-<a id="un-seul-chemin"></a>
-
-### Un seul chemin pour tous les modèles (voulu, pas encore écrit)
-
-Demande du propriétaire, le 1/1/2027 : ne plus avoir à savoir si un modèle est un décor ou non. Aujourd'hui, c'est son dossier qui décide, et chacun n'a que la moitié :
-
-| Rangé dans | Ses images | Le vent et les teintes du jeu |
-|---|---|---|
-| `arbres` | Perdues | Oui |
-| `decors` | Gardées | Non |
-
-À la fin, un modèle arrive avec ses images où qu'il soit rangé, et suit le vent et les teintes du jeu quand la flore le sème. Les pièces d'animaux gardent leur chemin : elles doivent se raccorder entre elles. C'est le début du lot V4 ([les lots](UNIVERS.md#9-reprendre-ce-travail)). Ce qui suit en est une moitié, pour un arbre.
-
-<a id="arbre-texture"></a>
-
-### Garder ses textures avec le vent (prévu, pas encore écrit)
-
-Un arbre n'a qu'un modèle, donc aucune version légère à habiller. Il reste dans `arbres`, dont la commande écrit ce que lit le vent, et y reçoit en plus l'habillage des décors.
-Pour qui modèle, rien à faire de plus : une image branchée sur *Base Color* suffira, comme pour un décor.
-
-| Où | Ce qu'il faudra écrire |
-|---|---|
-| `evo_tree.py` | Habiller le bois et la feuille comme deux décors : `evo_decor.py` sait déjà lire une matière et peindre celles qu'Unreal ne calcule pas. Garder les UV de Blender dans un premier jeu, et la place le long de la feuille, que lit le vent, dans un second : `evo_fbx.py` en accepte déjà plusieurs |
-| `M_Foliage` | Une case à cocher : couleur, relief et rugosité viennent des images de l'arbre au lieu des couleurs du jeu. Le vent ne change pas |
-| `EvoBlenderModels.cpp` | `Wear` fait déjà une instance de matière avec les images de Blender : lui donner `M_Foliage` pour un arbre au lieu de `M_Decor` |
-
-Une même petite image habille toutes les feuilles d'un arbre. **Reste à décider** : la teinte que le jeu donne aux
-feuilles (sécheresse, froid, variété) doit-elle encore jouer sur une image ? Proposition : oui, en la multipliant, pour qu'une saison ou une sécheresse se lise toujours.
-
-**Le chemin des décors ne suffit pas, même avec Nanite** : il transmet la forme et les images, mais pas ce que la matière lit pour le vent et les teintes, la souplesse et le ton de chaque feuille, rangés dans les
-couleurs de sommets.
 
 <a id="refus"></a>
 
@@ -231,6 +217,7 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 | « donnent le même modèle » | Sortir la copie du dossier, ou renommer l'objet |
 | « l'image … est introuvable, ou ne se lit pas » | *File > External Data > Find Missing Files*, puis *Pack Resources* |
 | « Blender s'est arrêté sur lui » | Le détail est dans `Saved/Logs/Tools/models.log`. Souvent, un modificateur ou un nœud qui ne calcule rien |
+| « sa feuille ne part pas de son origine vers X » | Dans la feuille que l'on sème : son pied sur l'origine de l'objet, sa pointe vers X |
 | « il n'a aucune face » | L'objet est vide : lui donner une forme, ou l'effacer |
 | « le fichier n'a pas de collection « Décor » » | La créer dans la liste à droite, et y glisser les objets |
 
@@ -238,10 +225,7 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 
 ## Au loin
 
-**Les pièces d'animaux et les arbres n'ont qu'un modèle, que Nanite allège** : on ne modèle que la version complète ([pour les animaux](UNIVERS.md#mesure-a1), [pour les arbres](UNIVERS.md#mesure-v1)).
-
-**Un décor n'a rien au départ.** Dans Unreal, ouvrir le modèle et cocher Nanite, ou choisir un *LOD Group* (`LargeProp` par exemple) : Unreal fait le reste, et le refait après chaque retouche. Ce choix se règle d'avance pour les
-prochains modèles dans `IP_Decor`.
+**Un modèle n'a qu'une version, que Nanite allège** : on ne modèle que la complète. C'est mesuré [pour les animaux](UNIVERS.md#mesure-a1), [pour les arbres](UNIVERS.md#mesure-v1) et [pour les petites plantes et les pierres](UNIVERS.md#mesure-v4).
 
 <a id="unreal"></a>
 
@@ -249,13 +233,13 @@ prochains modèles dans `IP_Decor`.
 
 | Asset | Rôle |
 |---|---|
-| `Content/Art/DA_BlenderModels` | Dossiers, troncs fermés d'avance (`ClosedTrunks`), finesse des images peintes (`PictureDetail`, 512 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender**, carte à ouvrir ensuite (`Stage`) |
+| `Content/Art/DA_BlenderModels` | Dossiers, troncs fermés d'avance (`ClosedTrunks`), finesse des images peintes (`PictureDetail`, 256 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender**, carte à ouvrir ensuite (`Stage`) |
 | `Content/Tests/L_ModelStage`, `BP_ModelStage` | La [scène d'essai](#scene). Ni livrée ni traduite, comme tout ce dossier |
-| `Content/Art/IP_AnimalPiece`, `IP_Tree`, `IP_Decor` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant. Pour une pièce d'animal, c'est la commande qui coche Nanite : l'import ne sait le faire que pour un modèle sans os |
+| `Content/Art/IP_AnimalPiece`, `IP_Tree` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant. `IP_Tree` sert à tout ce qui n'est pas un animal. Pour une pièce d'animal, c'est la commande qui coche Nanite : l'import ne sait le faire que pour un modèle sans os |
 | `Content/Materials/M_CreatureHide` | La matière provisoire des animaux : des couleurs simples, et celle du pelage de chaque animal dans une foule. Couleurs et motifs du jeu : lot A5 |
-| `Content/Materials/M_Decor` | La matière de tous les décors : couleur, éclat, rugosité, métal, relief, lumière propre, et la lumière du ciel comme les autres matières de la planète. L'améliorer les améliore tous |
+| `Content/Foliage/M_Foliage` | La matière de tout le reste : les couleurs du jeu, ou celles de Blender (`FromBlender`) avec leurs images, le vent, et la lumière du ciel comme les autres matières de la planète. L'améliorer les améliore tous |
 | `Content/Meshes/Animals`, `Content/Meshes/Trees` | Les modèles. Ne pas les retoucher dans Unreal : la commande les réécrit. Seuls restent la matière et les réglages Nanite choisis sur un modèle |
-| `Content/Meshes/Decor` | Les décors, et un dossier par fichier de Blender pour ses matières (`M_`, dérivées de `M_Decor`) et ses images (`T_`) |
+| `Content/Meshes/Decor` | Les autres modèles, et un dossier par fichier de Blender pour ses matières (`M_`, dérivées de `M_Foliage`) et ses images (`T_`) |
 
 - **Les pièces d'animaux ne sont pas dans Git** : 220 Mo de formes provisoires, que la commande refait en une bonne minute. Seuls y sont le corps de repos et son squelette, dont dépendent les réglages d'import. Quand les
   vraies pièces arrivent (lot A3), retirer la ligne de `.gitignore`.
@@ -282,38 +266,37 @@ Pour qui écrit une matière ou un composant. **Nanite jette les couleurs de som
 
 - **Le débord.** Chaque raccord se prolonge d'une bande de peau de 6 cm, 3 à la cheville, qui passe sous la pièce voisine, avec les os, la normale et la couleur du raccord (`margin`).
 - **Une normale est déplacée par Unreal comme un point**, ce qui est faux dès que les os étirent la peau. Pour les mèches, la commande en tient compte d'avance. Sur la peau nue, l'écart ne se voit pas ([regardé de près](UNIVERS.md#lessai)).
-- **Un arbre** suit la [convention de la flore](FLORE.md#couleur-des-sommets), avec les UV de `M_Foliage`.
+- **Tout ce qui n'est pas un animal** suit la [convention de la flore](FLORE.md#couleur-des-sommets). UV0 pose l'image de Blender. Sur une feuille semée qui en porte une, UV1 dit la place en travers et le long de la feuille, que lit le vent.
 - **Os** : les noms d'`evo_skin.py`, un membre portant toujours le numéro 0. Tous sont accrochés à `root`, immobile, l'axe X le long de l'os. Blender compte Y vers la gauche en mètres, Unreal vers la droite en centimètres.
 
 <a id="fonctionnement"></a>
 
 ## Comment elle marche
 
-**FBX pour les animaux et les arbres** : d'un FBX, Unreal 5.9 lit les huit os par sommet ; d'un glTF, quatre seulement. **glTF pour les décors** : l'exporteur de Blender donne toujours le même
-fichier pour le même objet, et retourne bien un objet en miroir. Leurs images passent à part : retoucher une texture ne refait pas le modèle.
+**Un FBX par modèle** : d'un FBX, Unreal 5.9 lit les huit os par sommet d'un animal ; d'un glTF, quatre seulement. Les images passent à part : retoucher une texture ne refait pas le modèle.
 
 1. `Tools/Models.ps1` lance Unreal sans fenêtre, ou demande à l'éditeur ouvert de s'en charger.
 2. [`UEvoBlenderModels`](../../Source/evolutionEditor/Private/EvoBlenderModels.h) ouvre chaque fichier changé dans un Blender sans fenêtre, quatre à la fois au plus.
-3. `passage.py` contrôle, prépare les mèches et les bords, ferme des troncs, fait le côté droit, peint les matières des décors, puis écrit un fichier par modèle et par image dans `Intermediate/Models`. Un même modèle donne toujours le même
+3. `passage.py` contrôle, prépare les mèches et les bords, ferme des troncs, fait le côté droit, peint les matières qu'Unreal ne calcule pas, puis écrit un fichier par modèle et par image dans `Intermediate/Models`. Un même modèle donne toujours le même
    fichier, à l'octet près.
 4. L'import d'Unreal (*Interchange*) reprend les fichiers qui ont changé. Un asset garde l'empreinte du fichier dont il vient : c'est ce qui permet de ne rien toucher quand rien n'a changé.
 
 | `Tools/Art/Blender/passage` | Rôle |
 |---|---|
 | `passage.py` | Lancé par la commande : lit un fichier, écrit les modèles et le compte rendu |
-| `evo_decor.py` | Décors : tout objet, ses matières, ses images. Aucune famille n'y est nommée |
 | `evo_piece.py`, `evo_guide.py` | Pièces d'animaux : contrôle, mèches, débord, troncs fermés, miroir ; le gabarit |
-| `evo_tree.py` | Arbres |
+| `evo_model.py` | Tout le reste, d'un arbre à une pierre : formes, feuilles semées, couronne, ce que lit le vent. Aucune famille n'y est nommée |
+| `evo_wear.py` | Leurs matières et leurs images. Ce qu'Unreal sait lire passe tel quel, Blender peint le reste |
 | `evo_fbx.py` | L'export de Blender, puis nos tangentes à la place des siennes |
 | `first.py` | La première version des fichiers `.blend`, faite une fois depuis les essais. Ne réécrit jamais un fichier présent |
 | `animal.py` | Dit ce que les os d'un quadrupède ordinaire font à chaque pièce : ses mèches sont redessinées pour lui. Assemble aussi un animal au repos, pour le comparer à celui d'Unreal |
 
 - **Blender** : le plus récent installé, sauf si la variable d'environnement `BLENDER` en donne un autre.
-- **En cas de panne** : `Saved/Logs/Tools/models.log`. Pour refaire un modèle de force, le supprimer dans Unreal et relancer la commande ; pour les matières et les images d'un décor, supprimer le dossier de son fichier.
+- **En cas de panne** : `Saved/Logs/Tools/models.log`. Pour refaire un modèle de force, le supprimer dans Unreal et relancer la commande ; pour ses matières et ses images, supprimer le dossier de son fichier.
 
 <a id="verifier"></a>
 
 ## Vérifier
 
 `Evolution.Modeles` ([lancer les tests](../TESTS.md#lancer)) joue la commande sur des copies : os, poids, normales et tangentes gardés, mèches à leur forme une fois portées, raccords fermés à chaque place et débord sous la voisine,
-troncs fermés d'avance, couleur de chaque animal dans une foule, côté droit en miroir, retouche, relance sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`. `Evolution.Modeles.Scene` ouvre la [scène d'essai](#scene) : taille, couleur et matière du jeu, lumières, vents, cadrage.
+troncs fermés d'avance, couleur de chaque animal dans une foule, côté droit en miroir, retouche, relance sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender, une feuille cède au vent et une forme fermée n'y bouge pas, et seul ce qui est vert prend la couleur du lieu. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`. `Evolution.Modeles.Scene` ouvre la [scène d'essai](#scene) : taille, couleur, matière et vent du jeu, lumières, cadrage.

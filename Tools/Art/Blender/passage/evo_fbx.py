@@ -38,7 +38,8 @@ def skeleton(bones):
 
 
 def mesh(name, level, material):
-    """A mesh from arrays, one row a vertex: v, n, t, uv (n, sets, 2), and color (n, 4) when it has some."""
+    """A mesh from arrays, one row a vertex: v, n, t, uv (n, sets, 2), and color (n, 4) when it has some. worn, slot: its materials, None for this one, and that of each
+    triangle."""
     v, t = np.asarray(level["v"] * CM, np.float32), np.asarray(level["t"], np.int32)
     m = bpy.data.meshes.new(name)
     m.vertices.add(len(v))
@@ -57,12 +58,15 @@ def mesh(name, level, material):
         # Unreal cuts colours down to bytes: a quarter of a step more, and each one falls on its own.
         color = (np.round(np.clip(level["color"], 0, 1) * 255) + 0.25) / 255
         m.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.minimum(color, 1).astype(np.float32).ravel())
-    m.materials.append(material)
+    for x in level.get("worn", [None]):
+        m.materials.append(x or material)
+    if "slot" in level:
+        m.polygons.foreach_set("material_index", np.asarray(level["slot"], np.int32))
     return m
 
 
 def put_right(path, levels, note):
-    """Rewrites a file: see above. levels: name of a mesh -> (normals, tangents), one row a vertex. note: see `write`."""
+    """Rewrites a file: see above. levels: name of a mesh -> (normals, tangents), one row a vertex; no tangents: Unreal works them out. note: see `write`."""
     (_, _, _, elements), version = reader.parse(path, use_namedtuple=False)
     add = {
         "B": "bool", "C": "char", "Z": "int8", "Y": "int16", "I": "int32", "L": "int64", "F": "float32", "D": "float64", "R": "bytes", "S": "string",
@@ -91,8 +95,7 @@ def put_right(path, levels, note):
         for child in children:
             if child[0] != b"Pose" and child[1][:1] != [b"Original|ApplicationNativeFile"]:
                 put(e, child)
-        if key == b"Geometry":
-            name = props[1].split(b"\0")[0].decode()
+        if key == b"Geometry" and levels[name := props[1].split(b"\0")[0].decode()][1] is not None:
             layer(e, *levels[name])
         return e
 
@@ -171,7 +174,7 @@ def write(path, name, levels, bones=None, material=None, note=""):
         axis_forward="Y", axis_up="Z", primary_bone_axis="X", secondary_bone_axis="-Y", apply_scale_options="FBX_SCALE_NONE", add_leaf_bones=False,
         mesh_smooth_type="FACE", use_tspace=False, colors_type="LINEAR", path_mode="STRIP",
     )  # fmt: skip
-    put_right(path, {key: (level["n"], level["tan"]) for key, level in zip(names, levels)}, note)
+    put_right(path, {key: (level["n"], level.get("tan")) for key, level in zip(names, levels)}, note)
     for o in made:
         data = o.data
         bpy.data.objects.remove(o)

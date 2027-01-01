@@ -7,6 +7,7 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 |---|---|---|
 | `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
 | `Content/Meshes/Trees/SM_*` | Les arbres, [faits dans Blender](PASSAGE.md#arbres) : `SM_Oak`, `SM_Oak_2`... | `DA_Flora` |
+| `Content/Meshes/Decor/SM_*` | Les autres modèles [faits dans Blender](PASSAGE.md#decors) : un buisson, un coquelicot et une pierre pour l'instant | [L'essai](#essai) |
 | `Content/Meshes/SM_*` | Les modèles générés : `SM_Bush`, `SM_Bush_1`, `SM_GrassTuft`... | `DA_Flora` |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
 | `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
@@ -86,6 +87,8 @@ Elle relie un modèle aux matériaux ; un modèle fait à la main doit suivre la
   - 1 : tige verte (`StemColor`).
 - **A** : poids du vent (0 = rigide, 1 = bout de brin ou de feuille qui bouge pleinement).
 
+Une face qui garde [sa matière de Blender](PASSAGE.md#decors) ne lit que G et A. La commande les calcule.
+
 ## 2. Archive Blender et modèles faits à la main
 
 Chaque génération écrit aussi un fichier OBJ par modèle dans `Saved/FloraModels`. Le script optionnel
@@ -105,7 +108,7 @@ version faite à la main :
    `Content/Meshes`, qui est régénéré.
 3. Le choisir dans `DA_Flora`, dans le champ **Mesh** ou **Variants** du type.
 
-Un modèle qui a ses propres textures, et se passe du vent et des teintes du jeu, vient bien plus simplement [par la commande des décors](PASSAGE.md#decors).
+Un nouveau modèle vient bien plus simplement [de Blender, par la commande](PASSAGE.md#decors), avec ses textures, le vent et les teintes du jeu.
 
 ## 3. Ce que le jeu affiche : `DA_Flora`
 
@@ -125,6 +128,15 @@ nourritures. Par type :
 - **Lakeside** : seulement au bord d'un lac, une eau fermée de **Largest Lake** cases au plus.
 - **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide.
 - **Wind Distance** : immobile au-delà. **Shadow Cache** : avec `Rigid`, l'ombre ne suit pas le vent.
+
+<a id="modeles-de-blender"></a>
+
+**Un modèle venu de Blender** a déjà [ses couleurs et son vent](PASSAGE.md#decors). **Material** reste vide, et trois réglages comptent :
+
+- **Mesh Height** : sa hauteur dans Blender, en centimètres. À `Size` × 450, il garde dans le jeu sa taille de Blender.
+- **Tint** : la couleur que prend ce qui est vert en lui. `Leaves` pour presque tout, même une fleur ou une pierre moussue : ses feuilles et sa mousse suivent le lieu. `Fixed`, avec la couleur de **Lush Leaf Color**, pour une plante qui reste
+  verte en plein désert ; une autre couleur la reteint.
+- **Wind Distance** : 1 pour une plante que le vent ne bouge jamais, comme un cactus à épines.
 
 Deux réglages valent pour toute la flore : **Wind Map**, la texture où s'écrit [le vent de la simulation](UNIVERS.md#vent), et **Clear Around Camera**, sous laquelle les arbres que la caméra traverse ne sont pas dessinés.
 
@@ -155,7 +167,8 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 
 ## 4. Matériaux
 
-- **M_Foliage** : les arbres. Vraies feuilles, ombre entre les bouquets, vent dans la branche et dans la feuille. `MI_FoliageCherry` l'accorde au rose du cerisier.
+- **M_Foliage** : tout ce qui vient de Blender. Vraies feuilles, ombre entre les bouquets, vent dans la branche et dans la feuille. Avec `FromBlender`, que coche la commande, couleur, relief et éclat viennent de Blender, et seul ce qui est vert prend
+  la couleur du lieu : le calcul est dans le nœud « Colours of Blender », et `LushColor` y répète **Lush Leaf Color**. `MI_FoliageCherry` l'accorde au rose du cerisier.
 - **M_Vegetation / M_Grass** : couleur de l'instance, écorces et tiges selon B, vent selon A. `M_Grass` est à deux
   faces et éclairé par le haut de la planète : brins, frondes et pétales.
 - **MF_PlantWind** : le vent de la case, lu par ces trois matières.
@@ -191,20 +204,21 @@ Un seul modèle suffit, Unreal se charge du reste :
 - **Nanite** : il remplacerait les LOD pour les modèles pleins. Unreal 5.9 propose aussi un mode « Voxelize » qui
   garde le volume du feuillage au loin. Il n'est pas activé ici : nos modèles comptent 300 à 900 triangles, et le
   gain doit d'abord être mesuré (`evo.Visuals`, `stat unit`).
-- **Arbres** : Nanite, avec un seul modèle par arbre ([décidé le 31/12/2026, après mesure](UNIVERS.md#mesure-v1)).
+- **Modèles de Blender** : Nanite, avec un seul modèle par plante ([décidé pour les arbres le 31/12/2026, après mesure](UNIVERS.md#mesure-v1), et [mesuré pour le reste](UNIVERS.md#mesure-v4)).
 
 <a id="essai"></a>
 
 ## 6. L'essai de la prairie dense
 
-Des buissons à feuilles et une prairie visible à mi-hauteur, qui attendent le lot V4 de la [refonte de l'univers 3D](UNIVERS.md). La flore du jeu n'en dépend pas.
+Les plantes et les pierres du lot V4 de la [refonte de l'univers 3D](UNIVERS.md) y sont semées avant de l'être dans le jeu, avec une prairie visible à mi-hauteur. La flore du jeu n'en dépend pas.
 
 | Où | Rôle |
 |---|---|
 | `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
-| `Content/Foliage/SM_*` | Buissons, plaques d'herbe et de fleurs |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces buissons et cette prairie |
-| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | La matière des feuilles, celle des arbres du jeu, et sa seule texture, peinte par le code |
+| `Content/Meshes/Decor/SM_Bush`, `SM_Poppy`, `SM_MossyRock` | Les trois premiers modèles finis, à la place des types `Bush`, `Flowers` et `Rock` |
+| `Content/Foliage/SM_*` | Formes provisoires du générateur : plaques d'herbe et de fleurs, et les buissons que garde `DwarfWillow` |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces modèles et cette prairie |
+| `Content/Foliage/M_Foliage`, `T_FoliagePaint` | La matière des feuilles, celle des [modèles de Blender](#4-matériaux), et sa texture, peinte par le code |
 
 Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**.
 

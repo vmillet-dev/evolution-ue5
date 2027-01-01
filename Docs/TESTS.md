@@ -39,7 +39,7 @@ qu’un test y a touché.
 | `Evolution.Gameplay` | Outils, prodiges, objectifs, recherche, annonces, défis, fins de partie | 35 s |
 | `Evolution.Regression` | Corps comparés aux [témoins](#format), témoins complets et lisibles, défis laissés sans joueur | 10 s |
 | `Evolution.Interface` | Écrans joués à la souris et au clavier : menus, pages, outils, options, reprise | 7 min |
-| `Evolution.Modeles` | [Passage de Blender à Unreal](Art/PASSAGE.md) : modèles et textures fidèles, raccords fermés, retouche, relance, refus. Blender doit être installé | 1 min 45 |
+| `Evolution.Modeles` | [Passage de Blender à Unreal](Art/PASSAGE.md) : modèles et textures fidèles, vent, raccords fermés, retouche, relance, refus. Blender doit être installé | 2 min 30 |
 | `Project.Functional Tests` | Tests en Blueprint, dans une carte de `Content/Tests` | secondes |
 
 | Après avoir touché à… | Lancer au moins |
@@ -52,7 +52,7 @@ qu’un test y a touché.
 | Un Widget Blueprint, ses rangées, sa classe | `Interface.Gabarits` (secondes), puis `Interface.MiseEnPage` |
 | Le corps, la pose, l’animation | `Genetique`, `Creatures`, `Regression.Corps`, `Interface.Animaux` |
 | La peau entière (`EvoSkinPose`, `EvoSkinCrowd`) | `Creatures.Poses`, `Rapide.Dessin` et `Modeles`, puis `Performances.Animaux` |
-| La commande des modèles, le gabarit, `M_CreatureHide`, `M_Decor` | `Modeles` |
+| La commande des modèles, le gabarit, `M_CreatureHide`, `M_Foliage` | `Modeles` |
 | Une plante, sa matière, le vent des feuilles | `Environnement.VentDesPlantes` et `Interface.Monde`, puis `Performances.Arbres` |
 
 Les tests longs n’apparaissent que si le menu des filtres est sur **All Tests** ou **Stress Tests** : les 30 parties témoins

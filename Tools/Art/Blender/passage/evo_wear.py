@@ -1,11 +1,10 @@
-"""Evolution, from Blender to Unreal: any object, whatever its family, as its author sees it, with its materials and their pictures.
-
-In the collection "Décor", an object and what hangs from it make one model. Nothing here knows what it is: a rock, a lamp and a coral go the same way, through
-Blender's own exporter. The collections inside are only there to sort them.
+"""Evolution, from Blender to Unreal: what the faces of a model wear, as their author sees it, with its pictures. Nothing here knows what the model is.
 
 A material tells Unreal a colour, how much of it shines, how rough and how metallic it is, its relief and its light: each one a value or a picture (CHANNELS). A
 picture plugged as it is goes as it is. Unreal cannot work out anything else (noise, gradients, projections, mixes): Blender paints it on the object, in pictures of
 its own. Whatever Blender knows how to draw arrives, and this file does not have to know how it was made.
+
+A material that has the name of one of the game's (GAME), and no picture, is left to the game: bark, and leaves that take the colour of the land where they grow.
 """
 
 import os
@@ -16,11 +15,14 @@ import unicodedata
 import bpy
 import numpy as np
 
-COLLECTION = "Décor"
+from evo_piece import spell
+
+# Names of the materials of the game, as `spell` writes them: bark, with its blue in M_Foliage, and leaves, or the petals of a tree, that take the colour of the flora.
+BARK = {"ecorce": 0.0, "ecorce claire": 0.5, "bois mort": 0.42}
+GAME = {*BARK, "feuille", "fleur"}
 CHANNELS = ("Base Color", "Alpha", "Specular IOR Level", "Roughness", "Metallic", "Normal", "Emission Color", "Emission Strength")
 SURFACE = CHANNELS[2:5]  # red, green and blue of one picture
 COLORS = ("Base Color", "Emission Color")
-SHAPES = ("MESH", "CURVE", "SURFACE", "FONT", "META")
 # What the material of the game leaves out, in words for whoever chose it.
 LOST = {"Transmission Weight": "le verre", "Coat Weight": "le vernis", "Sheen Weight": "le velours", "Subsurface Weight": "la lumière sous la surface"}
 LOST_SHADERS = {"BSDF_TRANSLUCENT": "la lumière à travers", "BSDF_TRANSPARENT": "la transparence", "BSDF_GLASS": "le verre", "BSDF_REFRACTION": "le verre"}
@@ -29,7 +31,7 @@ LOST_SHADERS = {"BSDF_TRANSLUCENT": "la lumière à travers", "BSDF_TRANSPARENT"
 def plain(name):
     """A name that Unreal keeps as it is."""
     name = re.sub(r"\.(png|jpe?g|tga|tiff?|exr|hdr|webp|bmp)(?=$|\.\d+$)", "", name, flags=re.IGNORECASE)
-    return re.sub(r"\W", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode())
+    return re.sub(r"\W", "_", unicodedata.normalize("NFKD", name.replace("œ", "oe").replace("Œ", "Oe")).encode("ascii", "ignore").decode())
 
 
 def is_picture(x):
@@ -51,6 +53,15 @@ def upstream(node, seen=None):
             seen.append(link.from_node)
             upstream(link.from_node, seen)
     return seen
+
+
+def has_picture(m):
+    return any(n.type == "TEX_IMAGE" for n in upstream(end(m)))
+
+
+def is_game(m):
+    """The game has its own colours for this material."""
+    return m is not None and spell(m.name) in GAME and not has_picture(m)
 
 
 def principled(m):
@@ -293,67 +304,24 @@ def screen(color):
 # ---- objects
 
 
-def realize(o):
-    """Copies that Geometry Nodes scatter become true shapes: an exporter loses them without a word."""
-    for g in (m.node_group for m in o.modifiers if m.type == "NODES" and m.node_group):
-        for s in [s for n in g.nodes if n.type == "GROUP_OUTPUT" and n.is_active_output for s in n.inputs if s.type == "GEOMETRY" and s.is_linked]:
-            was, real = s.links[0].from_socket, g.nodes.new("GeometryNodeRealizeInstances")
-            g.links.new(was, real.inputs[0])
-            g.links.new(real.outputs[0], s)
+def rim(mesh):
+    """Vertices on its open edges, those without a face on each side. None: nobody sees the inside of its faces."""
+    faces, ends = np.empty(len(mesh.loops), np.int32), np.empty(len(mesh.edges) * 2, np.int32)
+    mesh.loops.foreach_get("edge_index", faces)
+    mesh.edges.foreach_get("vertices", ends)
+    return np.unique(ends.reshape(-1, 2)[np.bincount(faces, minlength=len(mesh.edges)) != 2])
 
 
-def closed(mesh):
-    """A shape without any opening: nobody sees the inside of its faces."""
-    edges = np.empty(len(mesh.loops), np.int32)
-    mesh.loops.foreach_get("edge_index", edges)
-    return bool((np.bincount(edges, minlength=len(mesh.edges)) == 2).all())
-
-
-class Decor:
-    """Every object of the open file. detail: pixels a metre of what Blender paints. largest: side of the largest picture."""
+class Wardrobe:
+    """What the models of a file wear. detail: pixels a metre of what Blender paints. largest: side of the largest picture."""
 
     def __init__(self, folder, detail, largest):
-        # A tree that keeps its own pictures comes as it was, in the collection of the trees.
-        named = {plain(c.name).lower(): c for c in bpy.data.collections}
-        where = next((named[name] for name in ("decor", "decors", "arbres") if name in named), None)
-        if not where:
-            raise ValueError(f"le fichier n'a pas de collection « {COLLECTION} »")
-        layer = bpy.context.view_layer
-        if where not in bpy.context.scene.collection.children_recursive:
-            bpy.context.scene.collection.children.link(where)  # it was in another scene
-            layer.update()
-        self.models, self.looks, self.refused, self.remarks, self.files = [], {}, [], [], set()
+        self.detail, self.looks, self.remarks, self.files = detail, {}, [], set()
         self.pictures = Pictures(folder, largest)
-        inside = set(where.all_objects)
-        # An object and what hangs from it. Empties, lights and cameras alone are only there to work.
-        families = {o: [x for x in (o, *o.children_recursive) if x.type in SHAPES] for o in sorted((o for o in inside if o.parent not in inside), key=lambda o: o.name)}
-        families = {o: shapes for o, shapes in families.items() if shapes}
-        for o in layer.objects:
-            o.select_set(False)
-        for x in (x for shapes in families.values() for x in shapes):
-            realize(x)
-            x.select_set(True)
-            layer.objects.active = x
-        if families:
-            # Modifiers applied, curves and texts made into faces.
-            bpy.ops.object.convert(target="MESH")
-        for o, family in families.items():
-            wrong = self.wrong(family)
-            try:
-                for x in family if not wrong else ():
-                    self.dress(o, x, detail)
-            except Exception as why:
-                # One that Blender cannot work out does not hold back the others.
-                traceback.print_exc()
-                wrong = [f"Blender s'est arrêté sur lui : {why}"]
-            if wrong:
-                self.refused.append(dict(name=o.name, reasons=wrong))
-            else:
-                self.models.append(o)
 
     def wrong(self, family):
-        """Why it cannot go, in words for whoever made it."""
-        out = [] if any(x.type == "MESH" and len(x.data.polygons) for x in family) else ["il n'a aucune face"]
+        """Why these shapes cannot go, in words for whoever made them."""
+        out = []
         for m in {s.material for x in family for s in x.material_slots if s.material}:
             for i in {n.image for n in upstream(end(m)) if n.type == "TEX_IMAGE" and n.image and n.image.source == "FILE"}:
                 path = os.path.normpath(bpy.path.abspath(i.filepath, library=i.library))
@@ -363,10 +331,8 @@ class Decor:
                     self.files.add(path)
         return sorted(out)
 
-    def dress(self, o, x, detail):
-        """Leaves a shape with materials that Unreal can take, and writes down what they say."""
-        if x.type != "MESH" or not len(x.data.polygons):
-            return
+    def dress(self, name, x):
+        """Leaves a shape of this model with materials that Unreal can take, and writes down what they say."""
         if x.data.users > 1:
             x.data = x.data.copy()
         for s in x.material_slots:
@@ -376,15 +342,15 @@ class Decor:
         index = np.empty(len(x.data.polygons), np.int32)
         x.data.polygons.foreach_get("material_index", index)
         slots = [x.data.materials[k] if k < len(x.data.materials) else None for k in np.unique(index)]
-        worn = sorted({m for m in slots if m}, key=lambda m: m.name)
+        worn = sorted({m for m in slots if m and not is_game(m)}, key=lambda m: m.name)
         for m in worn:
             if lost(m):
-                self.remarks.append(f"{o.name} : Unreal ne montre pas {' ni '.join(lost(m))} de la matière « {m.name} »")
+                self.remarks.append(f"{name} : Unreal ne montre pas {' ni '.join(lost(m))} de la matière « {m.name} »")
         said = {m: read(m) for m in worn}
-        sides = not closed(x.data)
+        sides = len(rim(x.data)) > 0
         both = {m: sides and not m.use_backface_culling for m in worn}
         if None in slots or None in said.values():
-            painted = paint(x, detail, self.pictures.largest)
+            painted = paint(x, self.detail, self.pictures.largest)
             said, both = {x.data.materials[0]: painted}, {x.data.materials[0]: sides and (any(both.values()) or not both)}
         else:
             # The one Blender draws with.
@@ -395,29 +361,10 @@ class Decor:
                 self.looks[m] = self.pictures.look(m.name, channels, both[m])
             self.looks[m]["sides"] |= both[m]
 
-    def write(self, folder, prefix, note):
-        """One file a model: its shape and the names of its materials. Their pictures go on their own. note: what else the model depends on."""
+    def name(self):
+        """Gives every look the name of its material in Unreal."""
         for m, look in self.looks.items():
             m.name = "M_" + plain(m.name)
-            look["name"] = plain(m.name)
+            m.name = look["name"] = plain(m.name)  # Blender tells two of the same name apart with a dot
             if m.node_tree:
-                m.node_tree.nodes.clear()
-        for o in self.models:
-            place = o.matrix_world.copy()
-            place.translation = 0, 0, 0
-            o.matrix_world = place
-            family = {o, *o.children_recursive}
-            for x in bpy.context.view_layer.objects:
-                x.select_set(x in family)
-            name = prefix + plain(o.name)
-            path = os.path.join(folder, name + ".glb")
-            bpy.ops.export_scene.gltf(
-                filepath=path, export_format="GLB", use_selection=True, export_animations=False, export_skins=False, export_morph=False, export_image_format="NONE",
-                export_vertex_color="NONE", export_copyright=note,
-            )  # fmt: skip
-            count, worn = 0, set()
-            for x in (x for x in family if x.type == "MESH"):
-                x.data.calc_loop_triangles()
-                count += len(x.data.loop_triangles)
-                worn |= {self.looks[m]["name"] for m in x.data.materials if m in self.looks}
-            yield name, path, count, sorted(worn)
+                m.node_tree.nodes.clear()  # their pictures go on their own

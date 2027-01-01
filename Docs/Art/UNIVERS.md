@@ -1,8 +1,8 @@
 # Refonte de l'univers 3D
 
-**Statut au 31/12/2026 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Le jeu a déjà les animations des corps et [les vrais arbres, avec leur vent](#semer), validés.
-Deux essais se montrent à la demande : la prairie dense, et les animaux en une seule peau. Tout est mesuré ([arbres](#mesure-v3), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
-allège les deux, avec 10 000 triangles au plus par arbre et 40 000 par pièce d'animal. Les modèles passent de Blender à Unreal [en une seule commande](PASSAGE.md).
+**Statut au 1/1/2027 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Le jeu a déjà les animations des corps et [les vrais arbres, avec leur vent](#semer), validés.
+Deux essais se montrent à la demande : la prairie dense, avec les trois premières petites plantes et pierres finies, et les animaux en une seule peau. Tout est mesuré ([arbres](#mesure-v3), [petites plantes](#mesure-v4), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
+allège les modèles, avec 10 000 triangles au plus par arbre et 40 000 par pièce d'animal. Ils passent de Blender à Unreal [en une seule commande](PASSAGE.md), tous de la même façon.
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
 - **La direction des animaux est « grandes mèches »** (section 4) : un pelage sculpté, de la même écriture que les feuilles, et des pupilles rondes pour tous.
@@ -604,6 +604,7 @@ D'après la documentation d'Epic, lue le 23/12/2026 :
 Le budget d'un modèle se fixe **après la mesure et avant de modeler** : le découvrir à la fin obligerait à refaire les pièces. L'agent qui mesure le propose, avec ses chiffres.
 
 - **Un arbre** : 10 000 triangles, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-v1). À revoir si les animaux ont besoin de cette place.
+- **Une petite plante, une pierre** : 10 000 triangles au plus pour un buisson, 2 000 pour une pierre, 1 000 pour une fleur, 400 pour une touffe d'herbe. *Proposé au propriétaire le 1/1/2027 après la [mesure](#mesure-v4), pas encore validé.*
 - **Une pièce d'animal** : 40 000 triangles au plus telle qu'on la modèle, mèches comprises, et 100 000 pour un quadrupède entier, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-a1). Les pièces provisoires en ont 500 à 37 000, et le
   quadrupède 84 000 ; quatre fois plus tenait encore. **Garder toutes les mèches de la planche de référence**, environ 4 500 par quadrupède. Le vrai plafond est le nombre de morceaux par animal, donc le calcul de ses os.
 
@@ -632,7 +633,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs. **Posées côte à côte, avec toutes leurs mèches, et allégées au loin par Nanite** (31/12/2026), comme les arbres (section 4) |
 | Variantes des animaux | **La refonte n'en retire aucune** : de zéro à huit paires de membres, pattes, bras, ailes ou nageoires, avec ou sans griffes, doigts et pouce (section 4) |
-| Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main. **Tous traités de la même façon**, sans avoir à savoir si c'est un décor ou non (1/1/2027) : [pas encore le cas](PASSAGE.md#un-seul-chemin) |
+| Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main. **Tous traités de la même façon**, sans avoir à savoir si c'est un décor ou non (1/1/2027) : [fait le même jour](PASSAGE.md#decors) |
 | Arbres | **Des arbres entiers**, plusieurs par essence, avec de **vraies feuilles**. **Nanite les allège au loin** (31/12/2026) : un seul modèle par arbre et aucun niveau de détail fait par nous, car c'est au moteur de s'en charger. À temps égal, le plus simple à maintenir l'emporte (section 8) |
 | Nature | **Aussi riche que les animaux, dans chacun des huit biomes** : arbres, herbes, fleurs, pierres, fonds marins, plantes à manger (section 5) |
 | Arbres modelés | **Tous validés le 31/12/2026**, sur des images du jeu : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée |
@@ -919,11 +920,47 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 **Regarder l'essai** : `evo.FloraSet Leafy` dans une partie, `evo.FloraSet` seul pour revenir. Même planète que la mesure : `evo.PlantGrowthScale 8`, `evo.NewGame 8919 free`, `evo.Skip 5`, puis une forêt, `evo.Podium 10 0.1 forest`.
 [De quoi il est fait](FLORE.md#essai).
 
+<a id="mesure-v4"></a>
+
+### Petites plantes et pierres : ce qu'elles coûtent
+
+Mesuré le 1/1/2027 comme les arbres, dans une même partie : la flore du jeu, puis l'essai avec des buissons, des fleurs, des pierres et de l'herbe de plus en plus détaillés, tous allégés par Nanite.
+
+| Triangles | Buisson | Pierre | Fleur | Touffe d'herbe | Herbe du tapis | Plaque d'herbe | Nappe de fleurs |
+|---|---|---|---|---|---|---|---|
+| Simple | 4 886 | 900 | 291 | 200 | 110 | 1 200 | 2 328 |
+| Double | 9 750 | 1 800 | 567 | 400 | 220 | 2 400 | 4 536 |
+| Quadruple | 18 758 | 3 600 | 984 | 800 | 440 | 4 800 | 7 872 |
+
+Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux passages de la même flore.
+
+| Vue | Flore du jeu | Simple | Double | Quadruple | Hasard |
+|---|---|---|---|---|---|
+| Orbite | 6,19 | 6,05 | 5,96 | 5,99 | 0,11 |
+| Forêt à mi-hauteur | 6,05 | 6,13 | 6,12 | 6,15 | 0,12 |
+| Forêt de près | 5,67 | 5,70 | 5,70 | 5,71 | 0,09 |
+| Prairie à mi-hauteur | 5,70 | 5,35 | 5,36 | 5,59 | 0,22 |
+| Prairie de près | 5,37 | 5,48 | 5,50 | 5,56 | 0,22 |
+| Forêt, la caméra avance | 5,86 | 5,80 | 5,81 | 5,85 | 0,18 |
+| Prairie, la caméra avance | 5,58 | 5,69 | 5,67 | 5,67 | 0,05 |
+
+- **Les triangles ne se sentent pas.** Du simple au double, aucune différence au-delà du hasard. Du simple au quadruple, 0,24 ms au plus, dans une seule vue.
+- **À l'œil**, du simple au quadruple, les formes se ressemblent. Ce qui compte est l'image posée dessus et l'ombre entre les feuilles.
+- **Le [budget proposé](#6-budget-et-ordre) s'arrête donc au double.** Il reste de la place pour les animaux.
+- **Limites** : deux passages par vue, sans fenêtre, avec des formes provisoires, toutes faites dans Blender, herbe comprise. Les familles à venir ajouteront des images et des matières : à mesurer à nouveau quand elles seront semées.
+
+**Les trois modèles finis ne coûtent rien de mesurable.** L'essai fait 6,40 ms au plus avec eux, 6,41 sans eux, et 5,78 contre 5,77 en moyenne des sept vues. Il garde pour l'instant l'herbe du générateur.
+
+**Un défaut plus ancien, à revoir avec l'herbe : des saccades au-dessus d'une prairie, vue de mi-hauteur.** Une image sur cent y dépasse 29 ms avec la flore du jeu, 42 à 44 avec l'essai, avant comme après ces trois modèles ; la moyenne ne le montre pas.
+Elles n'étaient plus là quand l'herbe venait elle aussi de Blender : 7 ms dans la mesure du budget, 10 au plus au quadruple. Le remède essayé [pour les animaux](#mesure-a1), de plus gros blocs d'envoi, n'y change rien. La cause n'est pas cherchée plus loin : la nouvelle herbe
+remplace celle-ci, et la mesure dira si cela suffit.
+
 <a id="reste-arbres"></a>
 
 ### Ce qui reste pour les vrais arbres
 
-- **Les textures de Blender avec le vent** : [prévu, pas écrit](PASSAGE.md#arbre-texture).
+- **Leur vent s'arrête trop près de la caméra.** Filmé le 1/1/2027 sur un chêne du jeu, par grand vent : un tiers de l'image bouge à 6 et à 10 m, un sixième à 14 m, plus rien à 22 m. Il devait faiblir entre 30 et 48 m. `MF_PlantWind` compte la distance
+  en hauteurs d'un modèle de 100 unités, la taille de ceux du générateur, alors qu'un arbre de Blender en fait 300 à 400. Une ligne de cette fonction à changer, aucun arbre à retoucher. *Au propriétaire de décider : leur allure est validée.*
 
 ## 9. Reprendre ce travail
 
@@ -938,7 +975,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
 | [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
-| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. **D'abord [un seul chemin pour tous les modèles](PASSAGE.md#un-seul-chemin)**, essayé sur un buisson, une fleur et une pierre. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
+| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue. À valider par le propriétaire avant de modeler le reste, famille par famille, toujours dans l'essai ; puis, après son accord, dans le jeu* | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |

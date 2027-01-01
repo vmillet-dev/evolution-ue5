@@ -17,10 +17,8 @@ enum class EEvoModelKind : uint8
 {
 	/** Pieces of animals: skeletal meshes, all made around gabarit.blend, that Nanite thins out from afar. */
 	Pieces,
-	/** Whole trees: static meshes with the material of the game, that Nanite thins out from afar. */
-	Trees,
-	/** Everything else, whatever its family: static meshes as they are in Blender, with their own materials and pictures. A new family needs nothing here. */
-	Decor
+	/** Everything else, a tree, a flower or a stone: static meshes as they are in Blender, with their own materials and pictures. A new family needs nothing here. */
+	Models
 };
 
 /** A folder of Blender files, and where its models go. */
@@ -40,11 +38,11 @@ struct FEvoModelSource
 	UPROPERTY(EditAnywhere, Category = "Source")
 	FString Content;
 
-	/** Import settings of Unreal: an Interchange pipeline. */
+	/** Import settings of Unreal for its models: an Interchange pipeline. */
 	UPROPERTY(EditAnywhere, Category = "Source")
 	TSoftObjectPtr<UInterchangePipelineBase> Pipeline;
 
-	/** Given to a new model; the decor gets instances of it, with what its materials say in Blender. A model on which another one was put keeps it. */
+	/** Given to a new model; a material made in Blender becomes an instance of it, with what it says there. A model on which another one was put keeps it. */
 	UPROPERTY(EditAnywhere, Category = "Source")
 	TSoftObjectPtr<UMaterialInterface> Material;
 };
@@ -102,12 +100,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Pieces of animals")
 	TArray<FString> ClosedTrunks = { TEXT("16") };
 
-	/** Pixels a metre of the pictures that Blender paints for the decor. Those that somebody put in a material keep their own size. */
-	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "16", ClampMax = "4096"))
-	int32 PictureDetail = 512;
+	/** Pixels a metre of the pictures that Blender paints for a model. Those that somebody put in a material keep their own size. */
+	UPROPERTY(EditAnywhere, Category = "Pictures", meta = (ClampMin = "16", ClampMax = "4096"))
+	int32 PictureDetail = 256;
 
 	/** Side of the largest picture given to the game, in pixels. */
-	UPROPERTY(EditAnywhere, Category = "Pictures of the decor", meta = (ClampMin = "64", ClampMax = "8192"))
+	UPROPERTY(EditAnywhere, Category = "Pictures", meta = (ClampMin = "64", ClampMax = "8192"))
 	int32 LargestPicture = 2048;
 
 	/** Map where a model that has just changed is looked at, on the planet and under the sky of the game. None: nothing opens. */

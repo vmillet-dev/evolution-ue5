@@ -21,7 +21,6 @@ import evo_look as LK
 import evo_piece as E
 import evo_pieces as P
 import evo_skin as X
-import evo_tree
 from evo_kit import unit
 
 ANIMALS, TREES = (os.path.normpath(os.path.join(HERE, "..", d)) for d in ("animaux", "arbres"))
@@ -346,7 +345,7 @@ def oak():
     used, back = np.unique(t, return_inverse=True)
     bark = bpy.data.materials.new("Écorce")
     next(n for n in bark.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (*LK.col("#6b4c33"), 1)
-    where = collection(evo_tree.TREES)
+    where = collection("Arbres")
     tree = bpy.data.objects.new("Oak", K.make_mesh("Oak", G.coordinates(mesh)[used], back.reshape(-1, 3), material=bark))
     where.objects.link(tree)
     # Its leaf, a metre long, beside it.
