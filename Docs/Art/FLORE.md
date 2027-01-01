@@ -109,8 +109,8 @@ nourritures. Par type :
   chaque température de 0 à 40 °C, saules non compris : l'éditeur refuse la flore sinon. [Le climat de chaque arbre](UNIVERS.md#semer).
 - **Own Slots** : des emplacements à elle seule dans chaque case, en plus de ceux de son étage. Ainsi les récifs sont denses sans prendre la place des rochers marins.
 - **Lakeside** : seulement sur un lac ou à son bord, une eau fermée de **Largest Lake** cases au plus. **Depth Range** : la profondeur du fond où pousse une plante marine.
-- **Reef**, pour un corail : jamais dans un lac, et toujours sous la surface. Là où la mer est basse, il reste petit.
-- **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide. Sur une bosse, il s'y enfonce : ce qui est large, une nappe de fleurs par exemple, y flotterait.
+- **Reef**, pour un corail : jamais dans un lac, et toujours sous la surface. Là où la mer est basse, il reste petit. Ce qui se mange ou se plante au fond de l'eau y reste de même, sans rien cocher, et pousse aussi dans les lacs.
+- **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide. Sur une bosse, il s'y enfonce : ce qui est large, une nappe de fleurs par exemple, y flotterait. À laisser à 0 pour un aliment ou une plantation : on ne les verrait plus sur ces pentes et ces plages.
 - **Wind Distance** : immobile au-delà. **Shadow Cache** : avec `Rigid`, l'ombre ne suit pas le vent.
 
 <a id="modeles-de-blender"></a>

@@ -28,11 +28,14 @@ BEGIN_DEFINE_SPEC(FEvoFoodDisplaySpec, "Evolution.Environnement.Aliments", EvoTe
 	AEvoPlanet* Planet = nullptr;
 	TArray<int32> Every;
 
-	/** What a flora draws of a food over the whole planet: its whole plants, how high they are put end to end (one that shrinks counts for less), and its eaten ones. */
+	/** What a flora draws of a food over the whole planet: its whole plants, its eaten ones, and how high they all are put end to end (one that shrinks counts for less). */
 	struct FShown
 	{
 		int32 Whole = 0, Eaten = 0;
-		double Height = 0.;
+		double Height = 0., Scale = 0.;
+		/** Those that come out of the water, and the cells where there is one. */
+		int32 OutOfWater = 0;
+		TSet<int32> Cells;
 	};
 
 	UEvoSimulation& Sim() const { return Game->Simulation(); }
@@ -75,13 +78,18 @@ BEGIN_DEFINE_SPEC(FEvoFoodDisplaySpec, "Evolution.Environnement.Aliments", EvoTe
 			{
 				continue;
 			}
-			for (const FInstancedStaticMeshInstanceData& Instance : Mesh->PerInstanceSMData)
+			for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
 			{
-				if (const double Scale = Instance.Transform.GetScaleVector().Z; Scale > 0.01)
+				const FMatrix& Place = Mesh->PerInstanceSMData[Index].Transform;
+				if (const double Scale = Place.GetScaleVector().Z; Scale > 0.01)
 				{
+					const double High = Scale * Model->GetBoundingBox().Max.Z;
 					Out.Whole += bWhole;
 					Out.Eaten += bEaten;
-					Out.Height += bWhole ? Scale * Model->GetBoundingBox().Max.Z : 0.;
+					Out.Height += High;
+					Out.Scale += Scale;
+					Out.OutOfWater += Place.GetOrigin().Size() + High > Planet->GetWaterRadius();
+					Out.Cells.Add(int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]));
 				}
 			}
 		}
@@ -125,6 +133,38 @@ void FEvoFoodDisplaySpec::Define()
 				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
 				TestGreaterThan(What + TEXT(", plantes entières"), Seen.Whole, 50);
 				TestEqual(What + TEXT(", plantes mangées"), Seen.Eaten, 0);
+			}
+		}
+	});
+
+	It(TEXT("Une laminaire reste sous l'eau, entière ou mangée, et se voit jusque dans les eaux basses où elle nourrit"), [this]()
+	{
+		const int32 Food = Sim().FindFood(TEXT("Kelp"));
+		for (const UEvoFloraSet* Flora : FindFloras())
+		{
+			const UEvoFloraSet& Only = ShowOnly(*Flora, TEXT("Kelp"));
+			Leave(Food, 1.f);
+			const FShown Seen = Look(Only, TEXT("Kelp"));
+			int32 Shallow = 0, Bare = 0;
+			for (const int32 Cell : Every)
+			{
+				if (Sim().GetAltitudes()[Cell] > -0.1f && Sim().GetFoodPotential(Food, Cell) > 0.4f * Sim().GetFoodDisplayMax(Food))
+				{
+					++Shallow;
+					Bare += !Seen.Cells.Contains(Cell);
+				}
+			}
+			AddInfo(FString::Printf(TEXT("%s : %d laminaires, %d hors de l'eau ; %d cases d'eau basse qui nourrissent, %d sans rien"), *Flora->GetName(), Seen.Whole, Seen.OutOfWater, Shallow, Bare));
+			TestGreaterThan(Flora->GetName() + TEXT(", laminaires dessinées"), Seen.Whole, 100);
+			TestEqual(Flora->GetName() + TEXT(", laminaires qui sortent de l'eau"), Seen.OutOfWater, 0);
+			if (!Only.Types[0].Eaten.IsEmpty())
+			{
+				TestGreaterThan(Flora->GetName() + TEXT(", cases d'eau basse qui nourrissent"), Shallow, 0);
+				TestEqual(Flora->GetName() + TEXT(", dont celles sans une laminaire"), Bare, 0);
+				Leave(Food, 0.f);
+				const FShown Eaten = Look(Only, TEXT("Kelp"));
+				TestEqual(Flora->GetName() + TEXT(", laminaires mangées qui sortent de l'eau"), Eaten.OutOfWater, 0);
+				TestNearlyEqual(Flora->GetName() + TEXT(", échelle des laminaires mangées, contre entières"), Eaten.Scale / Seen.Scale, 1., 0.01);
 			}
 		}
 	});

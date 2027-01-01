@@ -549,7 +549,13 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
   |---|---|
   | Graines | Blé, plumets crème, millet orange |
   | Fruits | Un par essence : pommes du chêne, baies bleues du bouleau, du saule et du cerisier, gousses de l'arbre parasol, dattes du palmier, cônes des sapins |
-  | Cactus juteux | Trois boules couronnées de fleurs |
+  | Feuilles | Trois touffes de jeunes tiges : claires, rondes, cuivrées |
+  | Tubercules | Patates rousses, patates violettes, racines orange |
+  | Algues | Trois nappes de petits lobes, serrées, sans la fleur ni la grande feuille d'un nénuphar |
+  | Laminaires | À lames, en bouquet, à grande feuille. Toujours sous l'eau, et jusque dans les eaux basses |
+  | Champignons, plantés | Entonnoirs orange, dorés ou corail ; ceux du décor ont un chapeau rond |
+  | Lichen, planté | Coussins presque blancs entre des pierres vert clair ; les pierres à lichen du décor sont jaunes, sans coussins |
+  | Cactus juteux, planté | Trois groupes de boules couronnées de fleurs ; ceux du décor sont hauts ou plats |
 
 - **Une carcasse reste sobre** : des os clairs, jamais de sang.
 
@@ -558,7 +564,6 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
 Vu pendant l'étape 1, à régler avec les autres aliments :
 
 - **Un récif planté ne se voit jamais** dans le jeu d'aujourd'hui : sa couche, `Remains`, n'est pas dessinée sous l'eau. Il lui faut `Aquatic`.
-- **Les laminaires** sortent de l'eau deux fois sur trois (401 sur 585 mesurées), et ne se montrent pas dans les eaux très basses, où les animaux en trouvent pourtant.
 - **Les insectes** sont des hexagones beiges vus de près.
 
 ### Aucune plante du jeu ne disparaît
@@ -1054,7 +1059,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
 | [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
 | [x] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés dans le jeu, fait et validé par le propriétaire le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), 129 modèles dans leur [budget](#6-budget-et-ordre), [mesurés](#mesure-v4), [chacun à la place de l'ancien](#aucune-plante-du-jeu-ne-disparaît), et des [récifs](#recifs). Les anciens modèles du générateur, leurs recettes, leur code et l'essai sont retirés | Oui |
-| [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`). *En cours : [comment montrer ce qu'il reste](FLORE.md#reste) est à l'essai sur un blé, des pommes et un cactus juteux, avec leur [mesure](#mesure-v5) ; à valider par le propriétaire avant les autres* | Oui |
+| [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`). *En cours : [comment montrer ce qu'il reste](FLORE.md#reste) est validé, avec sa [mesure](#mesure-v5) ; les autres se font [dans l'essai](#ce-que-les-animaux-mangent), à valider par le propriétaire avant le jeu* | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |

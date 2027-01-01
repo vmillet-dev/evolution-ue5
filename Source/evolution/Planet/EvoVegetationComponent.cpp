@@ -722,8 +722,13 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		const int32 Variant = FMath::Min(Kind != INDEX_NONE ? Kind : FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), (bEaten ? Runtime.NumEaten : Runtime.NumMeshes) - 1);
 		const int32 MeshIndex = Runtime.FirstMesh + (bEaten ? Runtime.NumMeshes : 0) + Variant;
 		const FMeshRuntime& Model = Meshes[MeshIndex];
-		float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale * GrowthScale;
-		if (Type.bReef) { Height = FMath::Min(Height, 0.9f * (WaterRadius - Slot.GroundRadius) * Type.MeshHeight / Model.Top); }
+		float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * GrowthScale;
+		// What lives under the sea stays there: a coral, and all that is eaten or planted. A rock may come out. Eaten, a plant keeps its scale: it is the smaller for it.
+		if (Type.bReef || (Type.Layer == EEvoFloraLayer::Aquatic && !Type.FoodResource.IsNone()))
+		{
+			Height = FMath::Min(Height, 0.9f * (WaterRadius - Slot.GroundRadius) * Type.MeshHeight / Meshes[Runtime.FirstMesh + Variant].Top);
+		}
+		Height *= Eased * RipeScale;
 		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
 		const float Width = FMath::Lerp(Type.WidthJitter.X, Type.WidthJitter.Y, Slot.WidthPick);
 

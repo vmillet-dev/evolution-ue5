@@ -47,6 +47,9 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/graines.blend`, `fruits.blend`, `cactus_juteux.blend` | Un aliment chacun, entier puis mangé : blé, pommes, cactus juteux. À l'essai, comme les suivants (lot V5) | `SM_Wheat`, `SM_Apples`, `SM_JuicyCactus` ; puis les mêmes noms avec `_Eaten` |
 | `decors/graines_sauvages.blend` | Plumets crème et millet orange, entiers puis mangés | `SM_Plume`, `SM_Millet` ; puis `_Eaten` |
 | `decors/fruits_des_arbres.blend` | Baies, gousses, dattes et cônes, [un fruit par essence](FLORE.md#3-ce-que-le-jeu-affiche--da_flora), entiers puis mangés | `SM_Berries`, `SM_Pods`, `SM_Dates`, `SM_Cones` ; puis `_Eaten` |
+| `decors/feuilles_a_brouter.blend`, `tubercules.blend` | Trois touffes de jeunes tiges ; patates rousses, patates violettes et racines orange. Entières puis mangées | `SM_Browse`, `SM_Tuber` ; puis `_Eaten` |
+| `decors/algues.blend` | Trois nappes d'algues et trois laminaires, entières puis mangées | `SM_Algae`, `SM_Kelp` ; puis `_Eaten` |
+| `decors/plantations.blend` | Ce que le joueur plante pour nourrir : trois groupes de champignons en entonnoir, trois de lichen, deux autres cactus juteux. Entiers, puis mangés ou encore jeunes | `SM_Chanterelle`, `SM_Lichen`, `SM_JuicyCactus_2`, `_3` ; puis `_Eaten` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
