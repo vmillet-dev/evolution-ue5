@@ -9,9 +9,7 @@
 #include "UI/EvoTrack.h"
 #include "UI/EvoUIStyle.h"
 #include "Planet/EvoOrbitCameraPawn.h"
-#include "Planet/EvoPlanet.h"
 #include "Save/EvoPlanetSubsystem.h"
-#include "Simulation/EvoSimulation.h"
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
@@ -102,19 +100,6 @@ void UEvoLoadingWidget::Dress()
 	Line->SetValue(Share);
 }
 
-void UEvoLoadingWidget::TurnToFirstHerd() const
-{
-	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
-	const AEvoPlanet* Planet = AEvoPlanet::Find(this);
-	const APlayerController* Player = GetOwningPlayer();
-	AEvoOrbitCameraPawn* Camera = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr;
-	FVector Place;
-	if (Camera && Planet && Simulation && !Simulation->GetCreatures().IsEmpty() && Planet->GetCreatureLocation(Simulation->GetCreatures()[0].Id, Place))
-	{
-		Camera->FocusOnLocation(Place);
-	}
-}
-
 void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 {
 	Super::NativeTick(Geometry, InDeltaTime);
@@ -173,24 +158,28 @@ void UEvoLoadingWidget::NativeTick(const FGeometry& Geometry, float InDeltaTime)
 		Journeys->Go(Journey);
 		return;
 	case EStep::Arriving:
-		if (Frames == 2 && Journey.ViewAltitude > 0.f)
+	{
+		const APlayerController* Player = GetOwningPlayer();
+		AEvoOrbitCameraPawn* Camera = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr;
+		if (Camera && Frames == 2 && Journey.ViewAltitude > 0.f)
 		{
-			const APlayerController* Player = GetOwningPlayer();
-			if (AEvoOrbitCameraPawn* Camera = Player ? Cast<AEvoOrbitCameraPawn>(Player->GetPawn()) : nullptr)
-			{
-				AEvoOrbitCameraPawn::FPlace Place;
-				Place.Orientation = Journey.View;
-				Place.Altitude = Place.TargetAltitude = Journey.ViewAltitude;
-				Camera->SetPlace(Place);
-			}
+			AEvoOrbitCameraPawn::FPlace Place;
+			Place.Orientation = Journey.View;
+			Place.Altitude = Place.TargetAltitude = Journey.ViewAltitude;
+			Camera->SetPlace(Place);
 		}
 		if (Frames > 8 && Now - Since > Dressing)
 		{
 			Step = EStep::Revealing;
 			bCovers = false;
-			if (Journey.Planet == 0) { TurnToFirstHerd(); }
+			// The side of a new planet its maker was looking at may be empty: it turns to its first animals as it appears.
+			if (Camera && Journey.Planet == 0)
+			{
+				Camera->FaceAnimals(false);
+			}
 		}
 		break;
+	}
 	case EStep::Revealing:
 	case EStep::GivingBack:
 		bCovers = false;

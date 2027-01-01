@@ -45,6 +45,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Evolution|Camera")
 	void FocusOnLocation(const FVector& WorldLocation, float Altitude = -1.f);
 
+	/** Turns to the middle of the animals alive, wherever they stand: at once, or as a flight. Without animals, it stays where it is. */
+	void FaceAnimals(bool bAtOnce);
+
 	/** Flies to an animal, where it is now and not where it was: it walks meanwhile. Once they have met, the camera stays there and the animal goes its way. */
 	void VisitCreature(int32 CreatureId, float InAltitude);
 

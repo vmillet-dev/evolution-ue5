@@ -54,16 +54,21 @@ void FEvoScreenPathSpec::Define()
 	It(TEXT("Une nouvelle planète montre son premier troupeau, née dans le menu ou ouverte directement"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen& S = *Screen;
-		auto SeesAnimals = []()
+		auto SeesHerd = []()
 		{
-			// Seen from the centre of the planet, the closest animal is near the middle of the view.
+			// Seen from the centre of the planet, the middle of the herd is the middle of the view: one animal alone may stand fifteen degrees away from the others.
 			const FVector3f Eye(FEvoScreen::GetPlayer()->PlayerCameraManager->GetCameraLocation().GetSafeNormal());
-			return FEvoScreen::GetSimulation()->GetCreatures().ContainsByPredicate([&Eye](const FEvoCreature& C) { return Eye.Dot(FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(C.Cell)) > FMath::Cos(FMath::DegreesToRadians(12.f)); });
+			FVector3f Middle = FVector3f::ZeroVector;
+			for (const FEvoCreature& Creature : FEvoScreen::GetSimulation()->GetCreatures())
+			{
+				Middle += FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(Creature.Cell);
+			}
+			return Eye.Dot(Middle.GetSafeNormal()) > FMath::Cos(FMath::DegreesToRadians(3.f));
 		};
 		if (!S.OpenMenu() || !S.Click(TEXT("WBP_MainMenu/FirstButton")) || !S.Click(TEXT("WBP_NewWorld/StartButton")) || !S.ExpectPlanet()) { return; }
-		S.Expect(TEXT("Née dans le menu, elle se tourne vers ses animaux"), SeesAnimals);
+		S.Expect(TEXT("Née dans le menu, elle se tourne vers ses animaux"), SeesHerd);
 		S.Quit();
-		if (S.OpenPlanet(1000)) { S.Expect(TEXT("Ouverte directement, elle les montre"), SeesAnimals); }
+		if (S.OpenPlanet(1000)) { S.Expect(TEXT("Ouverte directement, elle les montre"), SeesHerd); }
 	});
 
 	It(TEXT("La fenêtre fermée d'un coup garde la planète telle qu'on la quitte, même juste après une sauvegarde"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()

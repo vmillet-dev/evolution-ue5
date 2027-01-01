@@ -61,13 +61,7 @@ void AEvoOrbitCameraPawn::BeginPlay()
 	Super::BeginPlay();
 	FindPlanet();
 	Orientation = FRotator(28.f, 35.f, 0.f).Quaternion();
-	// A planet opens on its first animals, wherever they stand.
-	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
-	if (Simulation && !Simulation->GetCreatures().IsEmpty())
-	{
-		const FVector Herd(Simulation->GetGrid().GetCellCenter(Simulation->GetCreatures()[0].Cell));
-		Orientation = FRotationMatrix::MakeFromXZ(Herd, FVector::UpVector).ToQuat();
-	}
+	FaceAnimals(true);
 	Altitude = UEvoOptions::Values().bCalm ? StartAltitude : IntroAltitude;
 	TargetAltitude = StartAltitude;
 	UpdateCameraTransform();
@@ -181,6 +175,32 @@ void AEvoOrbitCameraPawn::FocusOnLocation(const FVector& WorldLocation, float In
 	if (InAltitude >= 0.f)
 	{
 		TargetAltitude = FMath::Clamp(InAltitude, MinAltitude, MaxAltitude);
+	}
+}
+
+void AEvoOrbitCameraPawn::FaceAnimals(bool bAtOnce)
+{
+	const UEvoSimulation* Simulation = UEvoSimulation::Get(this);
+	const AEvoPlanet* P = FindPlanet();
+	FVector3f Middle = FVector3f::ZeroVector;
+	if (Simulation)
+	{
+		for (const FEvoCreature& Creature : Simulation->GetCreatures())
+		{
+			Middle += Simulation->GetGrid().GetCellCenter(Creature.Cell);
+		}
+	}
+	if (!P || !Middle.Normalize())
+	{
+		return;
+	}
+	if (bAtOnce)
+	{
+		Orientation = FRotationMatrix::MakeFromXZ(FVector(Middle), FVector::UpVector).ToQuat();
+	}
+	else
+	{
+		FocusOnLocation(P->GetPlanetCenter() + FVector(Middle));
 	}
 }
 
