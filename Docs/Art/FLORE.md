@@ -13,17 +13,16 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 
 ## 1. Modèles 3D générés dans Unreal
 
-**Les arbres du jeu viennent de Blender** depuis le 31/12/2026 ([le passage](PASSAGE.md#arbres), [comment ils sont semés](UNIVERS.md#semer)). Les recettes d'arbres de `DA_FloraRecipes` et leurs 22 modèles ne sont plus affichés.
+**Les arbres du jeu viennent de Blender** depuis le 31/12/2026 ([le passage](PASSAGE.md#arbres), [comment ils sont semés](UNIVERS.md#semer)).
 
 Les petites plantes, plantes à nourriture, rochers, nuages et embruns sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, avec le
 code Geometry Processing d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
 assemble :
 
-- des tubes : troncs, branches, tiges, colonnes de cactus ;
-- des cônes à branches tombantes pour les conifères ;
+- des tubes : branches, tiges, souches, colonnes de cactus ;
 - des brins arqués pour l'herbe et les fougères, des feuilles larges sur nervure courbe (tubercules, varech), des
   grains en losange pour les épis ;
-- des « blobs » doux pour les couronnes, buissons et nuages : une union de sphères transformée en maillage par
+- des « blobs » doux pour les buissons et les nuages : une union de sphères transformée en maillage par
   marching cubes, puis simplifiée ;
 - des rochers à cassures planes.
 
@@ -34,7 +33,7 @@ L'occlusion ambiante est cuite par lancer de rayons dans les couleurs des sommet
 1. Ouvrir `Content/Art/DA_FloraRecipes`.
 2. Modifier une recette :
    - **Variants** : ajouter une ligne (une graine et un style) donne une nouvelle variante ;
-   - **Detail** : budget de triangles des couronnes et des rochers ;
+   - **Detail** : budget de triangles des buissons et des rochers ;
    - **Scale** : taille globale du modèle ;
    - réglages des touffes d'herbe : nombre de brins, rayon, hauteurs, largeurs, épis.
 3. Cliquer sur **Generate Meshes** dans le panneau de détails. Les maillages existants sont réécrits sur place, donc
@@ -47,12 +46,6 @@ Les maillages réécrits restent à enregistrer, comme toute modification dans l
 
 | Générateur | Styles | Modèles par défaut |
 |---|---|---|
-| Conifer | Default (épicéa), Slender (sapin élancé) | TreePine ×4, TreeFir ×3 |
-| RoundTree | — (1 ou 2 lobes selon la graine) | TreeRound ×4 |
-| BroadTree | Default (chêne), Acacia (parasol) | TreeBroad ×3 |
-| Birch | — (1 à 3 troncs clairs) | TreeBirch ×3 |
-| Palm | Default, Double (deux troncs) | PalmTree ×3 |
-| DeadTree | — | DeadTree ×2 |
 | Bush | Default, Wide, Tall, Flowering | Bush ×4 |
 | Fern, Shrub | — | Fern ×2, Shrub ×2 |
 | Cactus | Saguaro, Barrel, PricklyPear | Cactus ×3 |
@@ -102,7 +95,7 @@ Chaque génération écrit aussi un fichier OBJ par modèle dans `Saved/FloraMod
 blender -b -P Tools/Art/Blender/archive_flora.py
 ```
 
-Ce fichier sert d'archive et de base de retouche ; il ne fait pas partie de la chaîne de production. Les arbres de la
+Ce fichier sert d'archive et de base de retouche ; il ne fait pas partie de la chaîne de production. Il montre encore les 22 anciens arbres, retirés du jeu depuis. Les arbres de la
 refonte, eux, passent de Blender au jeu [en une seule commande](PASSAGE.md). Pour remplacer un modèle d'aujourd'hui par une
 version faite à la main :
 

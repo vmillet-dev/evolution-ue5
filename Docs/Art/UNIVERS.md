@@ -66,7 +66,6 @@ $env:BLENDER = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"; py
 | Constat | Cause dans le projet |
 |---|---|
 | Rien n'a de matière | Aucune texture dans le décor : couleurs de sommets et bruit calculé dans les matériaux (`M_Vegetation`, `M_Terrain`) |
-| Un arbre est un ballon | Une couronne est un seul volume simplifié (300 à 900 triangles, `EvoFloraGenerator.cpp`) |
 | Le sol paraît nu à mi-hauteur | Le tapis dense d'herbe et de fleurs s'arrête à `GroundCoverMaxAltitude` = 0,32 rayon, soit 19 m. Au-dessus, il ne reste que des touffes isolées (12 emplacements par case, jusqu'à 70 m) |
 | Animaux sans lien avec le monde | Une teinte pastel par lignée, aucun motif ; un corps en perles dont les anneaux se voient de près |
 | Arbres et animaux semblent posés | De près, il y a déjà des fougères et des feuilles mortes sous les arbres ; il manque la mousse, et des sentiers là où passent les troupeaux |
@@ -617,7 +616,7 @@ L'ordre des lots est en section 9.
 
 Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution.Interface.Monde`), tout reste réglable dans des Data Assets, chaque gène reste visible.
 
-## 7. Décisions du propriétaire (du 23 au 31/12/2026)
+## 7. Décisions du propriétaire (du 23/12/2026 au 1/1/2027)
 
 | Question | Choix |
 |---|---|
@@ -633,11 +632,11 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Animaux | **Une seule peau continue, tous les composants dedans** : aucune couture visible, aucune forme posée sur une autre, jamais un modèle unique (section 4) |
 | Pièces d'animaux | **Pas de limite de nombre**, et la peau recouvre bien l'animal. D'où les raccords communs. **Posées côte à côte, avec toutes leurs mèches, et allégées au loin par Nanite** (31/12/2026), comme les arbres (section 4) |
 | Variantes des animaux | **La refonte n'en retire aucune** : de zéro à huit paires de membres, pattes, bras, ailes ou nageoires, avec ou sans griffes, doigts et pouce (section 4) |
-| Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main |
+| Modèles 3D | **Faits dans Blender.** Unreal assemble les animaux selon leurs gènes et sème les arbres. Aucun export ni import à la main. **Tous traités de la même façon**, sans avoir à savoir si c'est un décor ou non (1/1/2027) : [pas encore le cas](PASSAGE.md#un-seul-chemin) |
 | Arbres | **Des arbres entiers**, plusieurs par essence, avec de **vraies feuilles**. **Nanite les allège au loin** (31/12/2026) : un seul modèle par arbre et aucun niveau de détail fait par nous, car c'est au moteur de s'en charger. À temps égal, le plus simple à maintenir l'emporte (section 8) |
 | Nature | **Aussi riche que les animaux, dans chacun des huit biomes** : arbres, herbes, fleurs, pierres, fonds marins, plantes à manger (section 5) |
 | Arbres modelés | **Tous validés le 31/12/2026**, sur des images du jeu : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée |
-| Arbres dans le jeu | **Oui, avec leur vent** (31/12/2026), à la place de ceux du générateur (section 8) |
+| Arbres dans le jeu | **Oui, avec leur vent** (31/12/2026), à la place de ceux du générateur, retirés à sa demande le 1/1/2027 (section 8) |
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux. **Des arbres plus hauts que les autres pour les canopées** (31/12/2026) : dans une même essence, les hauteurs ne sont plus toutes égales |
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
@@ -925,7 +924,6 @@ chaque vue, toutes les flores se suivent, à l'aller puis au retour. Moyenne de 
 ### Ce qui reste pour les vrais arbres
 
 - **Les textures de Blender avec le vent** : [prévu, pas écrit](PASSAGE.md#arbre-texture).
-- **Les anciens arbres du générateur** (22 modèles `SM_Tree*`, `SM_PalmTree*` et `SM_DeadTree*` de `Content/Meshes`, avec leurs recettes) ne sont plus affichés. À retirer si le propriétaire le veut.
 
 ## 9. Reprendre ce travail
 
@@ -939,8 +937,8 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
-| [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires des arbres et leurs recettes sont retirées | Oui |
-| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender (`Tools/Art/Blender/decors/`, un fichier par famille : [aucun outil à écrire](PASSAGE.md#decors)) puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
+| [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
+| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans le budget de V1. **D'abord [un seul chemin pour tous les modèles](PASSAGE.md#un-seul-chemin)**, essayé sur un buisson, une fleur et une pierre. Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |

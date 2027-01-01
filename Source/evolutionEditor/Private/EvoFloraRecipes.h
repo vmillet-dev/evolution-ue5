@@ -12,12 +12,6 @@ class UMaterialInterface;
 UENUM()
 enum class EEvoFloraGenerator : uint8
 {
-	Conifer			UMETA(ToolTip = "Spruce or fir: stacked tiers of hanging branches (Style Slender: a narrow fir)."),
-	RoundTree		UMETA(ToolTip = "Round broadleaf: one or two leafy lobes with lumps, forked trunk."),
-	BroadTree		UMETA(ToolTip = "Wide crowned tree: oak clumps on spreading limbs (Style Acacia: flat umbrella crown)."),
-	Birch			UMETA(ToolTip = "One to three slender pale trunks with dark marks, small leaf clumps up high."),
-	Palm			UMETA(ToolTip = "Coconut palm: bent ringed trunk, arching fronds (Style Double: two trunks)."),
-	DeadTree		UMETA(ToolTip = "Grey snag with bare forking limbs."),
 	Bush			UMETA(ToolTip = "Leafy bush (Styles Wide, Tall, Flowering)."),
 	Fern			UMETA(ToolTip = "Arching fronds of paired leaflets (two sided grass material)."),
 	Shrub			UMETA(ToolTip = "Dry scrub: twiggy branches with small leaf clusters."),
@@ -50,7 +44,7 @@ enum class EEvoFloraGenerator : uint8
 UENUM()
 enum class EEvoFloraStyle : uint8
 {
-	Default, Slender, Acacia, Double, Wide, Tall, Flowering, Saguaro, Barrel, PricklyPear, Daisy, Cup, Spike, Cluster, Stump, Slab, Spire,
+	Default, Wide, Tall, Flowering, Saguaro, Barrel, PricklyPear, Daisy, Cup, Spike, Cluster, Stump, Slab, Spire,
 	Berries, Pod, Plume, Panicle, Broad, Spiky, Needles, Brain
 };
 
@@ -80,17 +74,17 @@ struct FEvoFloraRecipe
 	FString Name;
 
 	UPROPERTY(EditAnywhere, Category = "Recipe")
-	EEvoFloraGenerator Generator = EEvoFloraGenerator::RoundTree;
+	EEvoFloraGenerator Generator = EEvoFloraGenerator::Bush;
 
 	/** One mesh per entry. DA_Flora lists the variants of a flora type: a new one is added there. */
 	UPROPERTY(EditAnywhere, Category = "Recipe")
 	TArray<FEvoFloraVariant> Variants;
 
-	/** Uniform scale after generation (trees are normalised to about 100 units, small plants keep their natural size). */
+	/** Uniform scale after generation (plants keep their natural size beside a tree of 100 units). */
 	UPROPERTY(EditAnywhere, Category = "Recipe", meta = (ClampMin = "0.1", ClampMax = "4"))
 	float Scale = 1.f;
 
-	/** Triangle budget of leaf crowns, bushes and rocks relative to the generator's default. */
+	/** Triangle budget of bushes and rocks relative to the generator's default. */
 	UPROPERTY(EditAnywhere, Category = "Recipe", meta = (ClampMin = "0.25", ClampMax = "4"))
 	float Detail = 1.f;
 
@@ -102,7 +96,7 @@ struct FEvoFloraRecipe
 	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "0", ClampMax = "3000"))
 	int32 Leaves = 0;
 
-	/** Length of a leaf in units of the model (a tree is about 100 units high). */
+	/** Length of a leaf in units of the model. */
 	UPROPERTY(EditAnywhere, Category = "Leaves", meta = (ClampMin = "1", ClampMax = "30", EditCondition = "Leaves > 0"))
 	float LeafSize = 7.5f;
 

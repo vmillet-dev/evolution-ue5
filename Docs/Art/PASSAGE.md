@@ -168,6 +168,19 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **Un arbre avec ses propres textures** se range pour l'instant dans `decors`, comme [n'importe quel objet](#decors) : y déplacer son fichier suffit, feuilles semées comprises. Dans `arbres`, la commande lui donne les couleurs et le vent du jeu, et le dit si elle
   laisse des images de côté. Le relier aux deux est prévu, voir ci-dessous.
 
+<a id="un-seul-chemin"></a>
+
+### Un seul chemin pour tous les modèles (voulu, pas encore écrit)
+
+Demande du propriétaire, le 1/1/2027 : ne plus avoir à savoir si un modèle est un décor ou non. Aujourd'hui, c'est son dossier qui décide, et chacun n'a que la moitié :
+
+| Rangé dans | Ses images | Le vent et les teintes du jeu |
+|---|---|---|
+| `arbres` | Perdues | Oui |
+| `decors` | Gardées | Non |
+
+À la fin, un modèle arrive avec ses images où qu'il soit rangé, et suit le vent et les teintes du jeu quand la flore le sème. Les pièces d'animaux gardent leur chemin : elles doivent se raccorder entre elles. C'est le début du lot V4 ([les lots](UNIVERS.md#9-reprendre-ce-travail)). Ce qui suit en est une moitié, pour un arbre.
+
 <a id="arbre-texture"></a>
 
 ### Garder ses textures avec le vent (prévu, pas encore écrit)

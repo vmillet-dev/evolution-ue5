@@ -28,7 +28,7 @@ namespace EvoFloraPrivate
 	{
 		/** Solid folded leaves laid on the crown. */
 		int32 Leaves = 0;
-		/** Length of a leaf, in units of the model (a tree is about 100 high), and width relative to it. */
+		/** Length of a leaf, in units of the model, and width relative to it. */
 		float LeafSize = 7.f;
 		float LeafWidth = 0.74f;
 		/** Texture coordinates for the painted dabs and the bark (M_Foliage). */
@@ -40,9 +40,9 @@ namespace EvoFloraPrivate
 	static FDress Dress;
 
 	/** Parts of a model: they decide the vertex colour (see EvoFloraGenerator.h). */
-	enum EPart : uint8 { Leaf, Bark, Pale, Stem, Mark, Dead };
-	static const float PartR[] = { 1.f, 0.f, 0.f, 0.f, 0.f, 0.f };
-	static const float PartB[] = { 0.f, 0.f, 0.5f, 1.f, 0.3f, 0.42f };
+	enum EPart : uint8 { Leaf, Bark, Pale, Stem, Mark };
+	static const float PartR[] = { 1.f, 0.f, 0.f, 0.f, 0.f };
+	static const float PartB[] = { 0.f, 0.f, 0.5f, 1.f, 0.3f };
 
 	/** A model under construction: vertices with a part and a wind weight, triangles whose cross product faces out. */
 	struct FPlant
@@ -332,35 +332,6 @@ namespace EvoFloraPrivate
 		return FMath::Lerp(Points[I], Points[I + 1], X - I);
 	}
 
-	/** One tier of a conifer: branch tips hang out of a soft cone, notches between them, hollow underneath. */
-	static void ConiferTier(FPlant& M, float Z, float Radius, float Height, int32 Points, float Droop, float Twist, FRandomStream& R)
-	{
-		const int32 N = Points * 2;
-		TArray<int32> Rim, Mid, Inner;
-		for (int32 I = 0; I < N; ++I)
-		{
-			const float A = Twist + PI * I / Points + R.FRandRange(-0.07f, 0.07f);
-			float Rad, Dz, Rm;
-			if (I % 2 == 0) { Rad = Radius * R.FRandRange(0.9f, 1.1f); Dz = -Droop * R.FRandRange(0.75f, 1.3f); Rm = Radius * 0.5f; }
-			else { Rad = Radius * R.FRandRange(0.62f, 0.72f); Dz = Droop * 0.25f; Rm = Radius * 0.4f; }
-			const FV D = Dir2(A);
-			Rim.Add(M.Add(D * Rad + FV(0.f, 0.f, Z + Dz)));
-			Mid.Add(M.Add(D * Rm + FV(0.f, 0.f, Z + Height * 0.38f)));
-			Inner.Add(M.Add(D * (Radius * 0.3f) + FV(0.f, 0.f, Z + Height * 0.06f)));
-		}
-		const int32 Top = M.Add(FV(0.f, 0.f, Z + Height));
-		const int32 Under = M.Add(FV(0.f, 0.f, Z + Height * 0.16f));
-		for (int32 I = 0; I < N; ++I)
-		{
-			const int32 J = (I + 1) % N;
-			const FV Out = Flat(M.P[Rim[I]] + M.P[Rim[J]]).GetSafeNormal();
-			M.Quad(Rim[I], Rim[J], Mid[J], Mid[I], Out + FV(0.f, 0.f, 0.6f));
-			M.Tri(Mid[I], Mid[J], Top, Out + FV(0.f, 0.f, 0.6f));
-			M.Quad(Rim[J], Rim[I], Inner[I], Inner[J], Out * 0.3f - Up);
-			M.Tri(Inner[J], Inner[I], Under, Out * 0.3f - Up);
-		}
-	}
-
 	// ------------------------------------------------------------------------------------------- soft blobs
 
 	struct FBlob
@@ -373,7 +344,7 @@ namespace EvoFloraPrivate
 		float Sz = 1.f;	// vertical scale (flattened clumps below 1)
 	};
 
-	/** Smooth union of spheres turned into a mesh (marching cubes), simplified to about TargetTris: leaf crowns, bushes, clouds. */
+	/** Smooth union of spheres turned into a mesh (marching cubes), simplified to about TargetTris: bushes, clouds. */
 	static void AddBlob(FPlant& M, const TArray<FBlob>& Spheres, float Voxel, int32 TargetTris, float Blend = 3.f)
 	{
 		auto Field = [&Spheres, Blend](const FVector3d& X) -> double
@@ -421,19 +392,6 @@ namespace EvoFloraPrivate
 				float(Field(FVector3d(C) + FVector3d(0, E, 0)) - Field(FVector3d(C) - FVector3d(0, E, 0))),
 				float(Field(FVector3d(C) + FVector3d(0, 0, E)) - Field(FVector3d(C) - FVector3d(0, 0, E))));
 			M.Tri(First + Tri.A, First + Tri.B, First + Tri.C, Gradient);
-		}
-	}
-
-	/** Spheres around a crown core: the cauliflower look of a broadleaf crown. */
-	static void Lumps(FRandomStream& R, TArray<FBlob>& Out, const FV& C, float Radius, int32 Count, float Ez = 1.f, float SizeMin = 0.38f, float SizeMax = 0.6f, float Spread = 0.9f)
-	{
-		for (int32 I = 0; I < Count; ++I)
-		{
-			const float A = I * 2.39996f + R.FRandRange(-0.3f, 0.3f);
-			const float H = R.FRandRange(-0.55f, 0.9f);
-			const float Q = FMath::Sqrt(FMath::Max(0.f, 1.f - H * H));
-			Out.Add({ C + FV(FMath::Cos(A) * Q * Radius * Spread, FMath::Sin(A) * Q * Radius * Spread, H * Radius * 0.8f * Ez),
-				R.FRandRange(SizeMin, SizeMax) * Radius, R.FRandRange(0.9f, 1.15f) });
 		}
 	}
 
@@ -742,7 +700,7 @@ namespace EvoFloraPrivate
 		const float SharpCos = FMath::Cos(FMath::DegreesToRadians(S.SharpAngle));
 		auto CornerColor = [&](int32 V)
 		{
-			const uint8 P = FMath::Min<uint8>(M.Part[V], 5);
+			const uint8 P = FMath::Min<uint8>(M.Part[V], Mark);
 			const float G = Ao[V] * ((1.f - S.TopLight) + S.TopLight * FMath::Max(0.f, VertexNormals[V].Z));
 			return FLinearColor(PartR[P], FMath::Min(1.f, G), PartB[P], M.Wind[V]);
 		};
@@ -784,309 +742,6 @@ namespace EvoFloraPrivate
 	static auto CrownWind(float Top) { return [Top](const FV& X) { return 0.55f + 0.45f * FMath::Clamp(X.Z / Top, 0.f, 1.f); }; }
 	static auto HeightWind(float H) { return [H](const FV& X) { return FMath::Pow(FMath::Max(0.f, X.Z) / H, 1.3f); }; }
 	static auto HeightAo(float Low, float H) { return [Low, H](const FV& X) { return Low + (1.f - Low) * FMath::Clamp(X.Z / H, 0.f, 1.f); }; }
-
-	// ------------------------------------------------------------------------------------------- trees
-	//
-	// Style: simple shapes that read from orbit (a cone stack, a ball of leaves), detailed enough up close: hanging branch
-	// tips, lumps, forked trunks, bark marks. Trees stay under ~900 triangles; their LODs are added with the asset (FEvoMeshData::WriteAsset).
-
-	/** Spruce (wide, 5-7 tiers) or fir (slender, 8-10 tiers) with hanging branch tips; the seed changes tiers, width, lean. */
-	static FEvoMeshData Conifer(int32 Seed, bool bSlender)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const float Top = 100.f;
-		const int32 N = bSlender ? R.RandRange(8, 10) : R.RandRange(5, 7);
-		const float BaseR = bSlender ? R.FRandRange(20.f, 25.f) : R.FRandRange(28.f, 37.f);
-		const float TrunkTop = bSlender ? R.FRandRange(14.f, 22.f) : R.FRandRange(13.f, 24.f);
-		const int32 Points = bSlender ? 7 : 8;
-		const float Droop = bSlender ? 3.5f : 4.6f;
-		const float TrunkR = BaseR * 0.14f;
-		int32 S = M.Begin();
-		Tube(M, { FV(0, 0, -6), FV(0, 0, TrunkTop * 0.5f), FV(0.4f, 0.3f, TrunkTop) }, { TrunkR * 1.3f, TrunkR, TrunkR * 0.7f }, 7);
-		M.End(S, Bark);
-		const float Z0 = TrunkTop * 0.55f;
-		const float Dz = (Top - Z0) / (N + 1.2f);
-		const FV Lean = FV(R.FRandRange(-1.f, 1.f), R.FRandRange(-1.f, 1.f), 0.f).GetSafeNormal() * R.FRandRange(0.f, 5.f);
-		const float Shape = R.FRandRange(0.85f, 1.15f);
-		float Twist = R.FRandRange(0.f, Tau);
-		for (int32 K = 0; K < N; ++K)
-		{
-			const float T = float(K) / FMath::Max(1, N - 1);
-			const float Z = Z0 + Dz * K;
-			const float Rad = BaseR * FMath::Pow(1.f - 0.8f * T, Shape) * R.FRandRange(0.93f, 1.07f);
-			const float H = K < N - 1 ? Dz * R.FRandRange(2.f, 2.35f) : Top - Z;
-			S = M.Begin();
-			ConiferTier(M, Z, Rad, H, K < N - 2 ? Points : FMath::Max(5, Points - 2), Droop * FMath::Sqrt(Rad / BaseR), Twist, R);
-			for (int32 I = S; I < M.P.Num(); ++I) { M.P[I] += Lean * FMath::Pow(FMath::Max(0.f, M.P[I].Z) / Top, 1.5f); }
-			M.End(S, Leaf, CrownWind(Top));
-			Twist += 0.9f + R.FRandRange(-0.2f, 0.2f);
-		}
-		FFinish F;
-		F.Height = R.FRandRange(94.f, 100.f);
-		F.SharpAngle = 55.f;
-		F.AoDistance = 45.f;
-		F.AoStrength = 1.15f;
-		return Finish(M, F);
-	}
-
-	/** Round broadleaf: one or two leafy lobes with lumps all around, on a forked trunk. */
-	static FEvoMeshData RoundTree(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const float Cz = R.FRandRange(58.f, 66.f), Rr = R.FRandRange(21.f, 27.f), Ez = R.FRandRange(0.85f, 1.25f);
-		TArray<TPair<FV, float>> Centers;
-		if (R.FRand() < 0.45f)
-		{
-			Centers.Add({ FV(-Rr * 0.42f, R.FRandRange(-3.f, 3.f), Cz - 4.f), Rr * 0.8f });
-			Centers.Add({ FV(Rr * 0.45f, R.FRandRange(-3.f, 3.f), Cz + 3.f), Rr * 0.82f });
-		}
-		else
-		{
-			Centers.Add({ FV(0.f, 0.f, Cz), Rr });
-		}
-		TArray<FBlob> Spheres;
-		for (const TPair<FV, float>& C : Centers)
-		{
-			Spheres.Add({ C.Key, C.Value, Ez });
-			Lumps(R, Spheres, C.Key, C.Value, R.RandRange(9, 14), Ez);
-		}
-		int32 S = M.Begin();
-		AddBlob(M, Spheres, 2.3f, R.RandRange(240, 300));
-		M.End(S, Leaf, CrownWind(100.f));
-		S = M.Begin();
-		const FV Lean(R.FRandRange(-3.f, 3.f), R.FRandRange(-3.f, 3.f), 0.f);
-		const FV Fork(Lean.X, Lean.Y, Cz - Rr * Ez * 0.6f);
-		Tube(M, { FV(0, 0, -6), FV(Lean.X * 0.3f, Lean.Y * 0.3f, Fork.Z * 0.45f), Fork }, { 6.8f, 5.f, 4.f }, 7);
-		for (const TPair<FV, float>& C : Centers)
-		{
-			const FV Target(C.Key.X * 0.8f, C.Key.Y * 0.8f, C.Key.Z - C.Value * 0.25f);
-			Tube(M, { Fork, FMath::Lerp(Fork, Target, 0.5f) + FV(0, 0, 2), Target }, { 3.8f, 2.9f, 2.f }, 6, false);
-		}
-		const int32 Branches = R.RandRange(2, 3);
-		for (int32 K = 0; K < Branches; ++K)
-		{
-			const float A = R.FRandRange(0.f, Tau);
-			const float Z = Fork.Z * R.FRandRange(0.7f, 0.95f);
-			Branch(M, FV(Lean.X * Z / Fork.Z, Lean.Y * Z / Fork.Z, Z), FV(FMath::Cos(A), FMath::Sin(A), 0.35f), Rr * R.FRandRange(0.6f, 0.85f), 2.4f);
-		}
-		M.End(S, Bark);
-		FFinish F;
-		F.Height = R.FRandRange(92.f, 100.f);
-		F.AoDistance = 55.f;
-		return Finish(M, F);
-	}
-
-	/** Wide crowned trees: oak (clumps on spreading limbs) or acacia (flat umbrella on a forked bare trunk). */
-	static FEvoMeshData BroadTree(int32 Seed, bool bAcacia)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		TArray<FBlob> Spheres;
-		int32 S = M.Begin();
-		if (bAcacia)
-		{
-			const FV Fork(R.FRandRange(-2.f, 2.f), R.FRandRange(-2.f, 2.f), R.FRandRange(28.f, 38.f));
-			Tube(M, { FV(0, 0, -6), FV(Fork.X * 0.4f, Fork.Y * 0.4f, Fork.Z * 0.5f), Fork }, { 6.f, 4.6f, 3.8f }, 7);
-			const int32 Limbs = R.RandRange(3, 4);
-			const float CrownZ = R.FRandRange(60.f, 66.f);
-			for (int32 K = 0; K < Limbs; ++K)
-			{
-				const float A = Tau * K / Limbs + R.FRandRange(-0.3f, 0.3f);
-				const FV End = Dir2(A) * R.FRandRange(18.f, 28.f) + FV(0.f, 0.f, CrownZ - R.FRandRange(2.f, 6.f));
-				Tube(M, { Fork, FMath::Lerp(Fork, End, 0.55f) + FV(0, 0, -3), End }, { 3.2f, 2.3f, 1.5f }, 6, false);
-			}
-			const int32 Clumps = R.RandRange(7, 9);
-			for (int32 K = 0; K < Clumps; ++K)
-			{
-				const float A = R.FRandRange(0.f, Tau), D = R.FRandRange(0.f, 26.f);
-				Spheres.Add({ Dir2(A) * D + FV(0.f, 0.f, CrownZ + R.FRandRange(-1.f, 3.f)), R.FRandRange(13.f, 18.f), 0.42f });
-			}
-		}
-		else
-		{
-			Tube(M, { FV(0, 0, -6), FV(0, 0, 16), FV(1, 0, 34), FV(1, 0.5f, 46) }, { 7.f, 5.2f, 4.2f, 3.2f }, 7);
-			Spheres.Add({ FV(0, 0, 66), R.FRandRange(17.f, 21.f) });
-			const int32 Clumps = R.RandRange(4, 6);
-			for (int32 K = 0; K < Clumps; ++K)
-			{
-				const float A = Tau * K / Clumps + R.FRandRange(-0.3f, 0.3f);
-				const FV C = Dir2(A) * R.FRandRange(17.f, 25.f) + FV(0.f, 0.f, R.FRandRange(56.f, 64.f));
-				const float Rad = R.FRandRange(13.f, 18.f);
-				Spheres.Add({ C, Rad });
-				Lumps(R, Spheres, C, Rad, 3, 1.f, 0.45f, 0.62f, 0.75f);
-				Tube(M, { FV(1.f, 0.f, 30.f + K * 3.f), FV(C.X * 0.55f, C.Y * 0.55f, C.Z - 12.f), FV(C.X * 0.8f, C.Y * 0.8f, C.Z - 4.f) }, { 3.f, 2.2f, 1.5f }, 6, false);
-			}
-		}
-		M.End(S, Bark);
-		S = M.Begin();
-		AddBlob(M, Spheres, 2.4f, R.RandRange(250, 300));
-		M.End(S, Leaf, CrownWind(100.f));
-		FFinish F;
-		F.Height = R.FRandRange(88.f, 96.f);
-		F.AoDistance = 55.f;
-		return Finish(M, F);
-	}
-
-	/** Birch: one to three slender pale trunks with dark marks, small airy leaf clumps up high. */
-	static FEvoMeshData Birch(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const int32 Stems = R.RandRange(1, 3);
-		TArray<FBlob> Spheres;
-		for (int32 K = 0; K < Stems; ++K)
-		{
-			const float A = Tau * K / Stems + R.FRandRange(-0.4f, 0.4f);
-			const float Tilt = Stems == 1 ? 0.f : R.FRandRange(0.08f, 0.2f);
-			const float H = R.FRandRange(78.f, 92.f) * (K == 0 ? 1.f : R.FRandRange(0.8f, 0.95f));
-			const FV D = FV(FMath::Cos(A) * Tilt, FMath::Sin(A) * Tilt, 1.f).GetSafeNormal();
-			const FV Base = Stems > 1 ? Dir2(A) * 2.5f + FV(0, 0, -6) : FV(0, 0, -6);
-			TArray<FV> Points;
-			for (const float T : { 0.f, 0.2f, 0.4f, 0.6f, 0.8f, 1.f })
-			{
-				Points.Add(Base + D * (H * T) + (T > 0.f ? FV(R.FRandRange(-1.2f, 1.2f), R.FRandRange(-1.2f, 1.2f), 0.f) : FV::ZeroVector));
-			}
-			const int32 S = M.Begin();
-			const TArray<int32> Rings = Tube(M, Points, { 3.6f, 3.1f, 2.6f, 2.1f, 1.6f, 1.f }, 6);
-			M.End(S, Pale);
-			// Dark bands: some rings take the bark colour (gradients between rings).
-			for (int32 Ring = 1; Ring + 1 < Rings.Num(); ++Ring)
-			{
-				if (R.FRand() < 0.55f)
-				{
-					for (int32 I = 0; I < 6; ++I) { M.SetPart(Rings[Ring] + I, Mark); }
-				}
-			}
-			const int32 Clumps = R.RandRange(4, 6);
-			for (int32 J = 0; J < Clumps; ++J)
-			{
-				const FV C = Base + D * (H * R.FRandRange(0.5f, 1.f));
-				const FV Side = FV(R.FRandRange(-1.f, 1.f), R.FRandRange(-1.f, 1.f), 0.f).GetSafeNormal() * R.FRandRange(3.f, 9.f);
-				Spheres.Add({ C + Side, R.FRandRange(8.f, 12.5f), R.FRandRange(1.15f, 1.5f) });
-			}
-			Spheres.Add({ Points.Last() + FV(0, 0, 3), R.FRandRange(7.f, 10.f), 1.4f });
-		}
-		const int32 S = M.Begin();
-		AddBlob(M, Spheres, 2.f, R.RandRange(230, 290));
-		M.End(S, Leaf, CrownWind(100.f));
-		FFinish F;
-		F.Height = R.FRandRange(94.f, 100.f);
-		F.AoDistance = 40.f;
-		F.AoStrength = 0.9f;
-		return Finish(M, F);
-	}
-
-	/** Coconut palm: a bent ringed trunk (or two), arching fronds with serrated leaflets, coconuts. */
-	static FEvoMeshData Palm(int32 Seed, bool bDouble)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const int32 Trunks = bDouble ? 2 : 1;
-		float Yaw = R.FRandRange(0.f, Tau);
-		for (int32 Tk = 0; Tk < Trunks; ++Tk)
-		{
-			const float Height = R.FRandRange(74.f, 88.f) * (Tk == 0 ? 1.f : 0.78f);
-			const float Bend = R.FRandRange(12.f, 28.f) * (Tk == 0 ? 1.f : 0.8f);
-			if (Tk > 0) { Yaw += PI * 0.9f; }
-			const FV Dir = Dir2(Yaw);
-			constexpr int32 Rings = 9;
-			TArray<FV> Path;
-			TArray<float> Radii;
-			for (int32 K = 0; K <= Rings; ++K)
-			{
-				const float T = float(K) / Rings;
-				Path.Add(Dir * (Bend * T * T) + FV(0.f, 0.f, -4.f + Height * T));
-				Radii.Add(5.f * (1.f - 0.35f * T) * (Tk == 0 ? 1.f : 0.85f));
-			}
-			int32 S = M.Begin();
-			for (int32 K = 0; K < Rings; ++K)
-			{
-				// Stacked rings: each segment flares at its base.
-				Tube(M, { Path[K], FMath::Lerp(Path[K], Path[K + 1], 0.25f), Path[K + 1] }, { Radii[K] * 1.12f, Radii[K], Radii[K + 1] * 0.98f }, 7, K == 0, false);
-			}
-			const FV Crown = Path.Last();
-			for (int32 K = 0; K < (Tk == 0 ? 4 : 3); ++K)
-			{
-				Sphere(M, Crown + Dir2(K * Tau / 4.f + 0.4f) * 4.f - FV(0, 0, 3), FV(3.3f), 1);
-			}
-			M.End(S, Bark);
-			S = M.Begin();
-			const int32 FirstTri = M.Tris.Num();
-			const int32 Count = R.RandRange(7, 10);
-			for (int32 Fr = 0; Fr < Count; ++Fr)
-			{
-				const FV D = Dir2(Fr * Tau / Count + R.FRandRange(-0.15f, 0.15f));
-				const FV Side(-D.Y, D.X, 0.f);
-				const float Length = R.FRandRange(38.f, 50.f), Lift = R.FRandRange(0.2f, 0.55f);
-				constexpr int32 Segs = 7;
-				int32 L[Segs + 1], Mi[Segs + 1], Ri[Segs + 1];
-				for (int32 K = 0; K <= Segs; ++K)
-				{
-					const float T = float(K) / Segs;
-					const FV Pos = Crown + D * (Length * T) + FV(0.f, 0.f, Length * (Lift * T - (Lift + 0.55f) * T * T));
-					const float W = 9.f * FMath::Sin(PI * FMath::Min(1.f, T * 1.15f)) * ((K % 2) ? 1.15f : 0.8f) + 0.6f;
-					Mi[K] = M.Add(Pos + FV(0.f, 0.f, 1.6f * (1.f - T)));
-					L[K] = M.Add(Pos + Side * W - FV(0.f, 0.f, W * 0.35f));
-					Ri[K] = M.Add(Pos - Side * W - FV(0.f, 0.f, W * 0.35f));
-				}
-				for (int32 K = 0; K < Segs; ++K)
-				{
-					M.Quad(L[K], L[K + 1], Mi[K + 1], Mi[K], Up);
-					M.Quad(Mi[K], Mi[K + 1], Ri[K + 1], Ri[K], Up);
-				}
-			}
-			// Fronds are thin: a back side on copies of their vertices (the vegetation material is one sided).
-			const int32 FrontEnd = M.P.Num(), LastTri = M.Tris.Num(), Offset = FrontEnd - S;
-			M.P.Reserve(FrontEnd + Offset);
-			for (int32 I = S; I < FrontEnd; ++I) { const FV Copy = M.P[I]; M.Add(Copy); }
-			for (int32 T = FirstTri; T < LastTri; ++T)
-			{
-				const FIntVector Tri = M.Tris[T];
-				M.Tris.Add(FIntVector(Tri.X + Offset, Tri.Z + Offset, Tri.Y + Offset));
-			}
-			M.End(S, Leaf, [Crown](const FV& X) { return (X - Crown).Size() / 40.f; });
-		}
-		FFinish F;
-		F.Height = R.FRandRange(92.f, 100.f);
-		F.AoDistance = 40.f;
-		F.AoStrength = 0.8f;
-		F.AoFloor = 0.35f;
-		F.TopLight = 0.1f;
-		return Finish(M, F);
-	}
-
-	/** A dead snag: grey trunk and bare forking limbs (tundra, mountains, deserts). */
-	static FEvoMeshData DeadTree(int32 Seed)
-	{
-		FRandomStream R(Seed);
-		FPlant M;
-		const FV Lean(R.FRandRange(-6.f, 6.f), R.FRandRange(-6.f, 6.f), 0.f);
-		const float H = R.FRandRange(70.f, 85.f);
-		const FV T0(0, 0, -6), T1 = Lean * 0.3f + FV(0, 0, H * 0.45f), T2 = Lean + FV(0, 0, H);
-		const int32 S = M.Begin();
-		Tube(M, { T0, T1, T2 }, { 5.8f, 4.2f, 1.6f }, 7);
-		const int32 Limbs = R.RandRange(4, 6);
-		for (int32 K = 0; K < Limbs; ++K)
-		{
-			const float T = R.FRandRange(0.35f, 0.9f);
-			const FV Start = T < 0.5f ? FMath::Lerp(T0, T1, FMath::Min(1.f, T * 2.f)) : FMath::Lerp(T1, T2, (T - 0.5f) * 2.f);
-			const float A = R.FRandRange(0.f, Tau);
-			const FV Tip = Branch(M, Start, FV(FMath::Cos(A), FMath::Sin(A), R.FRandRange(0.5f, 1.3f)), R.FRandRange(20.f, 36.f) * (1.2f - T * 0.5f), 3.2f * (1.1f - T * 0.5f), 0.15f);
-			// A twig off the limb.
-			const float B = A + (R.FRand() < 0.5f ? -1.f : 1.f) * R.FRandRange(0.5f, 1.1f);
-			Branch(M, FMath::Lerp(Start, Tip, 0.6f), FV(FMath::Cos(B), FMath::Sin(B), R.FRandRange(0.6f, 1.4f)), R.FRandRange(10.f, 18.f), 1.6f, 0.1f, 4);
-		}
-		M.End(S, Dead);
-		FFinish F;
-		F.Height = R.FRandRange(88.f, 98.f);
-		F.SharpAngle = 50.f;
-		F.AoDistance = 40.f;
-		F.AoStrength = 0.8f;
-		F.AoFloor = 0.4f;
-		return Finish(M, F);
-	}
 
 	// ------------------------------------------------------------------------------------------- understory
 
@@ -2378,12 +2033,6 @@ FEvoMeshData EvoFloraGenerator::Build(const FEvoFloraRecipe& Recipe, const FEvoF
 	FEvoMeshData Mesh;
 	switch (Recipe.Generator)
 	{
-	case EEvoFloraGenerator::Conifer:		Mesh = Conifer(Seed, Variant.Style == S::Slender); break;
-	case EEvoFloraGenerator::RoundTree:		Mesh = RoundTree(Seed); break;
-	case EEvoFloraGenerator::BroadTree:		Mesh = BroadTree(Seed, Variant.Style == S::Acacia); break;
-	case EEvoFloraGenerator::Birch:			Mesh = Birch(Seed); break;
-	case EEvoFloraGenerator::Palm:			Mesh = Palm(Seed, Variant.Style == S::Double); break;
-	case EEvoFloraGenerator::DeadTree:		Mesh = DeadTree(Seed); break;
 	case EEvoFloraGenerator::Bush:
 		Mesh = Bush(Seed, Variant.Style == S::Wide ? EBush::Wide : Variant.Style == S::Tall ? EBush::Tall : Variant.Style == S::Flowering ? EBush::Flowering : EBush::Round);
 		break;

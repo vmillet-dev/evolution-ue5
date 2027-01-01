@@ -5,8 +5,8 @@ trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les 
 utilisent pas encore tous pour décider.
 
 **En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
-choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. V3 est en cours : la [scène d’essai](Docs/Art/PASSAGE.md#scene) est faite,
-et ces arbres sont [semés dans l’essai](Docs/Art/UNIVERS.md#semer), en attente de l’accord du propriétaire pour le jeu. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. Ils sont [dans le jeu](Docs/Art/UNIVERS.md#semer), avec leur vent, et la
+[scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour (V3). Ensuite V4 : [un seul chemin pour tous les modèles](Docs/Art/PASSAGE.md#un-seul-chemin), décor ou non, puis les petites plantes, les pierres et les fonds marins. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
 une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
