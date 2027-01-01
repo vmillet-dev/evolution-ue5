@@ -554,19 +554,19 @@ Tout ce que sème `DA_Flora` garde sa place, son rôle et ses réglages (biomes,
 | `BroadTree` | Arbre parasol | Dans le jeu |
 | `BirchTree`, `PalmTree`, `DeadTree` | Bouleau, palmier, arbre mort | Dans le jeu |
 | Nouveau | Saule, au bord de l'eau douce | Dans le jeu |
-| `Bush` | Buisson fleuri ; petits saules roux et bruyère dans le froid | Essai : le premier buisson fleuri |
-| `Shrub` | Buisson sec | |
+| `Bush` | Buisson fleuri ; petits saules roux et bruyère dans le froid | Essai : trois formes de chaque. Au-dessous de 5 °C, `RedWillow` et `Heather` prennent la place du buisson fleuri, à quantité égale |
+| `Shrub` | Buisson sec | Essai : trois formes. Au désert, il prend aussi la place du buisson fleuri |
 | `Cactus` | Cactus, figuier de Barbarie, agave | |
-| `Fern`, `ForestFerns` | Fougère | |
+| `Fern`, `ForestFerns` | Fougère | Essai : trois formes |
 | `Grass`, `MeadowGrass`, `DryGrass`, `DryTufts` | Herbe et herbe sèche, colorées par le sol comme aujourd'hui | Essai : trois formes de chaque |
 | `Flowers`, `Wildflowers`, `Clover` | Six fleurs, petites fleurs, trèfle | Essai : deux formes de chaque fleur et du trèfle, petites fleurs de quatre couleurs. `Flowers` se partage entre plaine et côte, forêt (`WoodFlowers`) et toundra (`ColdFlowers`) |
-| `LeafLitter`, `Deadwood`, `Mushrooms` | Feuilles mortes, bois mort et souche, champignons | |
+| `LeafLitter`, `Deadwood`, `Mushrooms` | Feuilles mortes, bois mort et souche, champignons | Essai : trois formes de chaque, et deux souches. Les troncs se couchent sur la pente |
 | `Reeds` | Massettes ; nénuphars en plus | |
 | `Rock`, `Pebbles`, `Stones`, `SeaRock` | Rocher moussu, à lichen, gris, rouge ou marin selon le biome ; colonne de grès au désert, bloc de glace sur la glace ; cailloux | Essai : le premier rocher moussu |
 | `Coral` | Coraux en corne, en table et en cerveau, éponge, anémone, gorgone | |
 | Aliments | Tableau précédent | Lot V5 |
 | Planté par le joueur : `ThicketBush`, `HealingHerb`, `DwarfWillow`, `PlantedReef` | Fourré épineux, herbe qui soigne, saule nain, récif. **À reconnaître d'un coup d'œil, car ce sont ses choix** : plus hauts et plus serrés que les plantes du décor qui leur ressemblent | Lot V5 |
-| `Seedlings` | Jeune pousse, feuillue ou à aiguilles selon le climat | |
+| `Seedlings` | Jeune pousse, feuillue ou à aiguilles selon le climat | Essai : deux formes de chaque. À aiguilles au-dessous de 8 °C (`FirSeedlings`) |
 | Effets : `FireEmbers`, `CosmicSparkles`, `ShoreSpray`, nuages | Gardés, accordés aux nouvelles couleurs | |
 
 ### Le sol, l'eau, l'air
@@ -982,7 +982,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
 | [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
-| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue, validés par le propriétaire avec leur budget ; puis l'herbe, l'herbe sèche et les fleurs. Le reste suit, famille par famille, toujours dans l'essai ; puis, après son accord, dans le jeu. [Où en est chaque plante](#aucune-plante-du-jeu-ne-disparaît)* | Oui |
+| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue, validés par le propriétaire avec leur budget ; puis l'herbe, les fleurs, les arbustes et le sous-bois. Le reste suit, famille par famille, toujours dans l'essai ; puis, après son accord, dans le jeu. [Où en est chaque plante](#aucune-plante-du-jeu-ne-disparaît)* | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |

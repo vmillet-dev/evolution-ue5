@@ -1293,12 +1293,12 @@ void FEvoModelSpec::Define()
 			const UMaterialInstanceConstant* Own = Cast<UMaterialInstanceConstant>(Slot.MaterialInterface);
 			UTexture* Picture = nullptr;
 			if (Own && Own->Parent == Game && Own->GetTextureParameterValue(FName(TEXT("BaseColorTexture")), Picture) && GetNameSafe(Picture) == TEXT("T_nervures")) { Leaves = Slot.ImportedMaterialSlotName; }
-			else { TestTrue(TEXT("Le bois et le volume caché gardent les couleurs du jeu : ") + GetNameSafe(Slot.MaterialInterface), Slot.MaterialInterface == Game); }
+			else { TestTrue(TEXT("Le bois garde les couleurs du jeu : ") + GetNameSafe(Slot.MaterialInterface), Slot.MaterialInterface == Game); }
 		}
 		TestFalse(TEXT("Les feuilles portent leur image, dans la matière du jeu"), Leaves.IsNone());
 		const FMeshDescription& Shape = *Oak->GetMeshDescription(0);
 		const FStaticMeshConstAttributes Attributes(Shape);
-		int32 Seen = 0, Wrong = 0;
+		int32 Seen = 0, Wrong = 0, Volume = 0;
 		for (const FTriangleID Triangle : Shape.Triangles().GetElementIDs())
 		{
 			if (Attributes.GetPolygonGroupMaterialSlotNames()[Shape.GetTrianglePolygonGroup(Triangle)] != Leaves) { continue; }
@@ -1307,12 +1307,15 @@ void FEvoModelSpec::Define()
 				// The picture is laid as in Blender, V upside down; how far along its leaf a corner is, which the wind reads, is beside it.
 				const FVector2f Picture = Attributes.GetVertexInstanceUVs().Get(Corner, 0), Along = Attributes.GetVertexInstanceUVs().Get(Corner, 1);
 				const FVector4f Color = Attributes.GetVertexInstanceColors()[Corner];
+				// The hidden volume has no tone of its own: one place for all of it, in the middle of the picture.
+				if (Color.Z < 0.001f) { Volume += Picture.X > 0.2f && Picture.X < 0.8f && Picture.Y > 0.2f && Picture.Y < 0.8f; continue; }
 				++Seen;
 				Wrong += !FMath::IsNearlyEqual(Picture.Y, 1.f - Along.Y, 0.001f) || Color.X < 0.99f || Color.Z < 0.001f || Color.W < 0.5f;
 			}
 		}
 		TestTrue(TEXT("Des feuilles sont regardées"), Seen > 1000);
 		TestEqual(TEXT("Coins de feuille sans leur place dans l'image, leur ton ou leur souplesse"), Wrong, 0);
+		TestTrue(TEXT("Entre elles, le volume caché a la couleur d'une feuille, et non le vert de la flore"), Volume > 100);
 		IFileManager::Get().Move(*Workshop->Tree(), *Kept);
 		TestTrue(TEXT("L'arbre de l'atelier est remis comme il était"), Workshop->Models().Update().Succeeded());
 	});

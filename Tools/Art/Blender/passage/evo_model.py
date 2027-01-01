@@ -165,6 +165,9 @@ class Model:
             if not free.all():
                 c, s, m = crown(closed, SINK * H, VOLUME)
                 parts.append(self.painted(c, s, m, lambda p, m: (1.0, np.clip(self.open(p, m) * rise(p[:, 2]) * 0.55, 0, 1), None, sway(p[:, 2])), 0 * c[:, 0]))
+                own, worn = self.leaf[3:]
+                if worn and not is_game(worn):  # under leaves with colours of their own, that of the middle of one
+                    parts[-1].update(worn=worn, uv=np.tile(own[((own - own.mean(0)) ** 2).sum(1).argmin()] * [1, -1] + [0, 1], (len(parts[-1]["v"]), 1))[:, None])
             parts.append(self.crowned(middle, face, rise, sway))
         elif self.bare:
             v, t = (np.concatenate(x) for x in zip(*[(v[t].reshape(-1, 3), np.arange(t.size).reshape(-1, 3)) for v, t, *_ in self.bare]))

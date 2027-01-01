@@ -38,6 +38,8 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/buissons.blend`, `fleurs.blend`, `pierres.blend` | Un modèle chacun, les trois premiers : buisson fleuri, coquelicot, pierre moussue | `SM_Bush`, `SM_Poppy`, `SM_MossyRock` |
 | `decors/herbes.blend` | Herbe et herbe sèche : trois touffes, trois brins de tapis et trois plaques de 2,4 m ; trois touffes sèches et trois petites | `SM_Grass`, `SM_MeadowGrass`, `SM_MeadowPatch`, `SM_DryGrass`, `SM_DryTuft` ; puis `_2`, `_3` |
 | `decors/fleurs_des_champs.blend` | Un second coquelicot, deux marguerites, lupins, campanules, tulipes, linaigrettes et trèfles, quatre petites fleurs, et huit nappes de 2 m faites de ces fleurs | `SM_Daisy`, `SM_Lupin`, `SM_Bellflower`, `SM_Tulip`, `SM_Cottongrass`, `SM_TinyFlowers`, `SM_Clover`... ; `SM_DaisyPatch` et les autres nappes |
+| `decors/arbustes.blend` | Deux autres buissons fleuris ; buisson sec, petit saule roux et bruyère, trois formes de chaque | `SM_Bush_2`, `_3` ; `SM_DryBush`, `SM_RedWillow`, `SM_Heather`, puis `_2`, `_3` |
+| `decors/sous_bois.blend` | Trois fougères, deux jeunes pousses feuillues et deux à aiguilles, trois pieds de champignons, trois tas de feuilles mortes, trois troncs couchés et deux souches | `SM_Fern`, `SM_Sapling`, `SM_FirSapling`, `SM_Mushroom`, `SM_Litter`, `SM_Deadwood`, `SM_Stump` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
@@ -179,7 +181,7 @@ La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne ser
 - **Les marques noires du bouleau** viennent du modificateur « Marques » de son bois : « Quantité » en met plus ou moins, « Jusqu'à » dit jusqu'à quelle hauteur. Elles suivent le tronc que l'on plie.
 - **Matières** : Écorce, Écorce claire ou Bois mort pour le bois, Feuille ou Fleur pour le feuillage : ce sont [les couleurs du jeu](#decors). **Pour lui donner ses propres textures**, y brancher une image [comme sur n'importe quel objet](#decors). L'arbre
   garde son vent et sa couronne, et le vert de l'image suit la couleur du lieu.
-- **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, rentré de
+- **10 000 triangles au plus**, feuilles comprises ([budget](UNIVERS.md#mesure-v1)). Unreal n'en reçoit qu'un modèle, que Nanite allège au loin. La commande y ajoute un volume caché de 130 triangles, de la couleur des feuilles, rentré de
   3 % de la hauteur sous les feuilles, qui ferme le feuillage. Il n'est pas dans le fichier : dans Blender, on voit donc des jours que le jeu n'a pas. La [scène d'essai](#scene) montre l'arbre avec lui.
 - **La commande dit au jeu où pendent les fruits et où se perche un animal** : huit places au bout des feuilles, sur le pourtour de la couronne, et une près de son sommet. Ce sont des *sockets* du modèle, `Fruit_1` à `Fruit_8` et `Perch`,
   recalculés à chaque passage. Rien à faire dans Blender. Un arbre mort n'a que `Perch`.
