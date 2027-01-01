@@ -40,6 +40,8 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/fleurs_des_champs.blend` | Un second coquelicot, deux marguerites, lupins, campanules, tulipes, linaigrettes et trèfles, quatre petites fleurs, et huit nappes de 2 m faites de ces fleurs | `SM_Daisy`, `SM_Lupin`, `SM_Bellflower`, `SM_Tulip`, `SM_Cottongrass`, `SM_TinyFlowers`, `SM_Clover`... ; `SM_DaisyPatch` et les autres nappes |
 | `decors/arbustes.blend` | Deux autres buissons fleuris ; buisson sec, petit saule roux et bruyère, trois formes de chaque | `SM_Bush_2`, `_3` ; `SM_DryBush`, `SM_RedWillow`, `SM_Heather`, puis `_2`, `_3` |
 | `decors/sous_bois.blend` | Trois fougères, deux jeunes pousses feuillues et deux à aiguilles, trois pieds de champignons, trois tas de feuilles mortes, trois troncs couchés et deux souches | `SM_Fern`, `SM_Sapling`, `SM_FirSapling`, `SM_Mushroom`, `SM_Litter`, `SM_Deadwood`, `SM_Stump` |
+| `decors/cactus.blend` | Trois cactus, trois figuiers de Barbarie, trois agaves | `SM_Cactus`, `SM_PricklyPear`, `SM_Agave` |
+| `decors/roches.blend` | Deux autres pierres moussues ; pierres à lichen, grises, rouges et marines, colonnes de grès et tas de cailloux, trois de chaque ; quatre blocs de glace | `SM_MossyRock_2`, `_3` ; `SM_LichenRock`, `SM_GreyRock`, `SM_RedRock`, `SM_SeaRock`, `SM_Sandstone`, `SM_Pebbles`, `SM_IceBlock` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
