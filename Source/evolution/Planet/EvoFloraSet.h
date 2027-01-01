@@ -102,6 +102,10 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (EditCondition = "FoodDisplay == EEvoFoodDisplay::Ripeness"))
 	TArray<TObjectPtr<UStaticMesh>> Eaten;
 
+	/** A tree: what hangs from its crown, one of the models of the type that hangs there (Anchor = TreeCrown). None: any of them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (EditCondition = "Layer == EEvoFloraLayer::Canopy"))
+	TObjectPtr<UStaticMesh> Fruit;
+
 	/** Optional override (must read per-instance custom data 0..2 for its colour). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
 	TObjectPtr<UMaterialInterface> Material;

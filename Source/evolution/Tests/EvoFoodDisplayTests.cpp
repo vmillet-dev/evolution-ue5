@@ -8,6 +8,7 @@
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshSocket.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Planet/EvoCellParticlesComponent.h"
@@ -175,6 +176,73 @@ void FEvoFoodDisplaySpec::Define()
 					TestLessThan(What + TEXT(", hauteur à moitié mangé, contre plein"), Half.Height / Full.Height, 0.9);
 					TestLessThan(What + TEXT(", hauteur quand il n'en reste rien, contre à moitié"), Empty.Height / Half.Height, 0.9);
 				}
+			}
+		}
+	});
+
+	It(TEXT("Un arbre porte le fruit de son essence, entier ou mangé, et aucun autre"), [this]()
+	{
+		for (const UEvoFloraSet* Flora : FindFloras())
+		{
+			// What hangs at the top of a model, 29 cm up: the same place for all of them (Docs/Art/PASSAGE.md).
+			const FEvoFloraType* Fruit = Flora->Types.FindByPredicate([](const FEvoFloraType& Type) { return Type.Anchor == EEvoFloraAnchor::TreeCrown; });
+			if (!TestNotNull(Flora->GetName() + TEXT(", ce qui pend aux arbres"), Fruit) || !Flora->Types.ContainsByPredicate([](const FEvoFloraType& Type) { return Type.Fruit != nullptr; }))
+			{
+				continue;
+			}
+			const UEvoFloraSet& Only = ShowOnly(*Flora, TEXT("Fruit"));
+			for (const float Share : { 1.f, 0.f })
+			{
+				Leave(Sim().FindFood(TEXT("Fruit")), Share);
+				Game->Frames(15, 0.1f);
+				TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(Planet);
+				/** Where each kind of tree bears fruit, and the one it should be. */
+				TArray<TPair<FVector, const UStaticMesh*>> Places;
+				TArray<TPair<FVector, const UStaticMesh*>> Hanging;
+				for (const UEvoInstancedMeshComponent* Mesh : Meshes)
+				{
+					const UStaticMesh* Model = Mesh->GetStaticMesh();
+					const FEvoFloraType* Tree = Only.Types.FindByPredicate([Model](const FEvoFloraType& Type) { return Type.Fruit && (Type.Mesh == Model || Type.Variants.Contains(Model)); });
+					const int32 Eaten = Fruit->Eaten.IndexOfByKey(Model);
+					const UStaticMesh* Whole = Eaten == INDEX_NONE ? Model : Eaten == 0 ? Fruit->Mesh.Get() : Fruit->Variants[Eaten - 1].Get();
+					const bool bFruit = Fruit->Mesh == Whole || Fruit->Variants.Contains(Whole);
+					for (const FInstancedStaticMeshInstanceData& Instance : Mesh->PerInstanceSMData)
+					{
+						const FTransform Place(Instance.Transform);
+						if (Place.GetScale3D().Z < 0.01 || (!Tree && !bFruit))
+						{
+							continue;
+						}
+						if (bFruit)
+						{
+							Hanging.Add({ Place.TransformPosition(FVector(0., 0., Fruit->MeshHeight)), Whole });
+							continue;
+						}
+						for (const UStaticMeshSocket* Socket : Model->Sockets)
+						{
+							if (Socket->SocketName.GetPlainNameString() == TEXT("Fruit"))
+							{
+								Places.Add({ Place.TransformPosition(Socket->RelativeLocation), Tree->Fruit });
+							}
+						}
+					}
+				}
+				int32 Wrong = 0, Borne = 0;
+				TSet<const UStaticMesh*> Kinds;
+				for (const TPair<FVector, const UStaticMesh*>& One : Hanging)
+				{
+					if (const auto* Place = Places.FindByPredicate([&One](const TPair<FVector, const UStaticMesh*>& Other) { return FVector::DistSquared(Other.Key, One.Key) < 1.; }))
+					{
+						++Borne;
+						Wrong += Place->Value != One.Value;
+						Kinds.Add(One.Value);
+					}
+				}
+				const FString What = FString::Printf(TEXT("%s, arbres %s"), *Flora->GetName(), Share > 0.f ? TEXT("chargés") : TEXT("dépouillés"));
+				AddInfo(FString::Printf(TEXT("%s : %d fruits, de %d sortes"), *What, Borne, Kinds.Num()));
+				TestGreaterThan(What + TEXT(", fruits à leur place"), Borne, 500);
+				TestGreaterThan(What + TEXT(", sortes de fruits"), Kinds.Num(), 2);
+				TestEqual(What + TEXT(", fruits d'une autre essence"), Wrong, 0);
 			}
 		}
 	});

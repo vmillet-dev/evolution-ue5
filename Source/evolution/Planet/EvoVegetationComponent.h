@@ -117,6 +117,8 @@ private:
 		/** Sockets of a tree: where an animal that climbs it stands (Perch), and where its fruit hangs (Fruit_1, Fruit_2...). Tools/Art/Blender/passage/evo_model.py. */
 		TOptional<FVector> Perch;
 		TArray<FVector> Fruit;
+		/** What hangs there (FEvoFloraType::Fruit). */
+		const UStaticMesh* Bears = nullptr;
 		/** Middle of its crown, more or less, how wide it is around it, and how high the model is. */
 		FVector Heart = FVector::ZeroVector;
 		double Reach = 0.;

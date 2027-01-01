@@ -3,6 +3,7 @@
 #include "Planet/EvoFloraSet.h"
 #include "Core/EvoDataCheck.h"
 #include "Core/EvoTypes.h"
+#include "Engine/StaticMesh.h"
 
 #if WITH_EDITOR
 EDataValidationResult UEvoFloraSet::IsDataValid(FDataValidationContext& Context) const
@@ -26,6 +27,12 @@ EDataValidationResult UEvoFloraSet::IsDataValid(FDataValidationContext& Context)
 		const int32 Whole = (Type.Mesh ? 1 : 0) + Type.Variants.Num();
 		Check.Must(Type.Eaten.IsEmpty() || (Type.Eaten.Num() == Whole && !Type.Eaten.Contains(nullptr)), FEvoDataCheck::At(TEXT("Types"), Index, TEXT("Eaten")), Type.Eaten.Num(),
 			FString::Printf(TEXT("none, or one model for each of the %d of %s"), Whole, *Type.Name.ToString()));
+	}
+	for (int32 Index = 0; Index < Types.Num(); ++Index)
+	{
+		const UStaticMesh* Fruit = Types[Index].Fruit;
+		const bool bHangs = Types.ContainsByPredicate([Fruit](const FEvoFloraType& One) { return One.Anchor == EEvoFloraAnchor::TreeCrown && (One.Mesh == Fruit || One.Variants.Contains(Fruit)); });
+		Check.Must(!Fruit || bHangs, FEvoDataCheck::At(TEXT("Types"), Index, TEXT("Fruit")), GetNameSafe(Fruit), TEXT("one of the models of a type that hangs from the crowns"));
 	}
 	// A carpet that reaches its cap is thinned out evenly: a grazed meadow then shows as much grass as a lush one, and nobody sees what is left to eat.
 	float Grass = 0.f;

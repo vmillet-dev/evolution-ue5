@@ -543,8 +543,14 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
 | Carcasses | `Remains`, puis `Fungi`, et les mouches `CarrionFlies` | Où un animal est mort | Squelette | Os épars, champignons pâles |
 
 - **Dans le jeu aujourd'hui**, certains aliments montrent plus ou moins de plantes selon le stock, les autres pâlissent et rapetissent.
-- **À l'essai depuis le 1/1/2027, à valider par le propriétaire** : [deux modèles par plante](FLORE.md#reste), l'entier et le même mangé. Dans une case à moitié mangée, une plante sur deux montre le second. Trois aliments sont finis : un blé, des pommes, un
-  cactus juteux. `evo.FloraSet Essai` les montre dans une partie.
+- **À l'essai, validé par le propriétaire le 1/1/2027** : [deux modèles par plante](FLORE.md#reste), l'entier et le même mangé. Dans une case à moitié mangée, une plante sur deux montre le second. `evo.FloraSet Essai` montre ceux qui sont finis :
+
+  | Dans l'essai | Modèles, chacun entier et mangé |
+  |---|---|
+  | Graines | Blé, plumets crème, millet orange |
+  | Fruits | Un par essence : pommes du chêne, baies bleues du bouleau, du saule et du cerisier, gousses de l'arbre parasol, dattes du palmier, cônes des sapins |
+  | Cactus juteux | Trois boules couronnées de fleurs |
+
 - **Une carcasse reste sobre** : des os clairs, jamais de sang.
 
 ![La même case pleine, à moitié mangée, vide, puis repoussée, dans le vrai jeu : le blé, les pommes, le cactus juteux](Univers/aliments_reste.jpg)
@@ -553,7 +559,6 @@ Vu pendant l'étape 1, à régler avec les autres aliments :
 
 - **Un récif planté ne se voit jamais** dans le jeu d'aujourd'hui : sa couche, `Remains`, n'est pas dessinée sous l'eau. Il lui faut `Aquatic`.
 - **Les laminaires** sortent de l'eau deux fois sur trois (401 sur 585 mesurées), et ne se montrent pas dans les eaux très basses, où les animaux en trouvent pourtant.
-- **Les fruits** sont tirés au hasard : des pommes rouges pendent à un sapin.
 - **Les insectes** sont des hexagones beiges vus de près.
 
 ### Aucune plante du jeu ne disparaît
@@ -621,7 +626,7 @@ Le budget d'un modèle se fixe **après la mesure et avant de modeler** : le dé
 - **Une pièce d'animal** : 40 000 triangles au plus telle qu'on la modèle, mèches comprises, et 100 000 pour un quadrupède entier, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-a1). Les pièces provisoires en ont 500 à 37 000, et le
   quadrupède 84 000 ; quatre fois plus tenait encore. **Garder toutes les mèches de la planche de référence**, environ 4 500 par quadrupède. Le vrai plafond est le nombre de morceaux par animal, donc le calcul de ses os.
 
-- **Un aliment, une plante du joueur** : proposé le 1/1/2027 après la [mesure](#mesure-v5), *à valider par le propriétaire*. 2 500 triangles au plus pour un aliment (un pied de blé en a 2 270, un bouquet de pommes 902), 5 000 pour une plante du joueur (le cactus juteux en a 2 699),
+- **Un aliment, une plante du joueur** : validé par le propriétaire le 1/1/2027 après la [mesure](#mesure-v5). 2 500 triangles au plus pour un aliment (un pied de blé en a 2 270, un bouquet de pommes 902), 5 000 pour une plante du joueur (le cactus juteux en a 2 699),
   10 000 pour un fourré ou un saule nain, comme un buisson. Le même modèle mangé en a moins.
 
 Les autres nombres de triangles donnés dans cette note décrivent des essais, pas des limites.
@@ -655,12 +660,13 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Arbres modelés | **Tous validés le 31/12/2026**, sur des images du jeu : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée |
 | Arbres dans le jeu | **Oui, avec leur vent** (31/12/2026), à la place de ceux du générateur, retirés à sa demande le 1/1/2027 (section 8) |
 | Petites plantes, pierres et fonds marins | **Tous validés le 1/1/2027**, d'abord l'allure sur un buisson, un coquelicot et une pierre, puis toutes les familles. **Dans le jeu**, à la place de celles du générateur, retirées |
+| Ce qu'il reste à manger | **Deux modèles par plante, l'entier et le mangé** (1/1/2027) : dans une case à moitié mangée, une plante sur deux montre le second ([comment](FLORE.md#reste)). L'allure du blé, des pommes et du cactus juteux est validée, les autres aliments suivent |
 | Coraux | **Bien plus nombreux** (1/1/2027), pour s'approcher de l'image de l'océan ([combien et où](#recifs)) |
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux. **Des arbres plus hauts que les autres pour les canopées** (31/12/2026) : dans une même essence, les hauteurs ne sont plus toutes égales |
 | Vent | **Direction et force issues des variables de l'environnement**, jamais un effet à part. Léger dans les feuilles (section 8) |
 | Nuit | **Lumineuse** : fleurs, champignons, lucioles |
 | Ordre | **Mesurer avec des formes provisoires, puis modeler** (section 9). Première étape après l'essai : arbres et mi-hauteur |
-| Budget de triangles | **Fixé par la mesure**, avant de modeler (section 6). Un arbre : **10 000** (31/12/2026), à revoir plus tard s'il le faut. Une pièce d'animal : **40 000**, mèches comprises, et **100 000** pour un quadrupède entier (31/12/2026). Un buisson : **10 000**, une pierre : **2 000**, une colonne de grès : **6 000**, une fleur : **1 000**, une touffe d'herbe : **400** (1/1/2027) |
+| Budget de triangles | **Fixé par la mesure**, avant de modeler (section 6). Un arbre : **10 000** (31/12/2026), à revoir plus tard s'il le faut. Une pièce d'animal : **40 000**, mèches comprises, et **100 000** pour un quadrupède entier (31/12/2026). Un buisson : **10 000**, une pierre : **2 000**, une colonne de grès : **6 000**, une fleur : **1 000**, une touffe d'herbe : **400** (1/1/2027). Un aliment : **2 500**, une plante du joueur : **5 000**, un fourré ou un saule nain : **10 000** (1/1/2027) |
 | C++ et outils d'Unreal | **Le C++ garde le cœur et la logique. Pour le reste, les outils fournis par Unreal**, plus faciles à maintenir (section 9) |
 
 ## 8. Les arbres : vraies feuilles et vent léger

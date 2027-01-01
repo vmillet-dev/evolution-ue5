@@ -238,6 +238,7 @@ void UEvoVegetationComponent::BuildSlots()
 			Ism->RegisterComponent();
 			FMeshRuntime& Made = Meshes.AddDefaulted_GetRef();
 			Made.Ism = Ism;
+			Made.Bears = Type.Fruit;
 			const FBox Box = Model->GetBoundingBox();
 			Made.Heart = FVector(Box.GetCenter().X, Box.GetCenter().Y, 0.6 * Box.Max.Z);
 			Made.Reach = 0.5 * FMath::Max(Box.GetSize().X, Box.GetSize().Y);
@@ -634,6 +635,8 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		FVector Position = Dir * Slot.GroundRadius;
 		float Sink = Type.Sink;
 		bool bHangs = false;
+		// Which of its models hangs from that tree: each kind of tree has its own fruit.
+		int32 Kind = INDEX_NONE;
 		if (Type.Anchor == EEvoFloraAnchor::Ground)
 		{
 			// Smooth shores: land plants stay out of the water, water plants under it.
@@ -669,6 +672,10 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 				}
 				Position = Wood[Pick].Place.TransformPosition(Places[FMath::Min(FMath::FloorToInt(Slot.WidthPick * Places.Num()), Places.Num() - 1)]);
 				bHangs = true;
+				if (const UStaticMesh* Fruit = Meshes[Wood[Pick].Mesh].Bears)
+				{
+					Kind = Fruit == Type.Mesh ? 0 : Type.Variants.IndexOfByKey(Fruit) + 1;
+				}
 			}
 			else
 			{
@@ -712,7 +719,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		const float GrowthScale = Slot.Type == Desired ? FMath::Lerp(1.f - Type.SizeFromGrowth, 1.f, DesiredGrowth) : 1.f;
 		const FTypeRuntime& Runtime = Types[Slot.Type];
 		const bool bEaten = Slot.bEaten && Slot.Type == Desired;
-		const int32 Variant = FMath::Min(FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), (bEaten ? Runtime.NumEaten : Runtime.NumMeshes) - 1);
+		const int32 Variant = FMath::Min(Kind != INDEX_NONE ? Kind : FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), (bEaten ? Runtime.NumEaten : Runtime.NumMeshes) - 1);
 		const int32 MeshIndex = Runtime.FirstMesh + (bEaten ? Runtime.NumMeshes : 0) + Variant;
 		const FMeshRuntime& Model = Meshes[MeshIndex];
 		float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale * GrowthScale;

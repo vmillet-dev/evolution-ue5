@@ -44,7 +44,9 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/roches.blend` | Deux autres pierres moussues ; pierres à lichen, grises, rouges et marines, colonnes de grès et tas de cailloux, trois de chaque ; quatre blocs de glace | `SM_MossyRock_2`, `_3` ; `SM_LichenRock`, `SM_GreyRock`, `SM_RedRock`, `SM_SeaRock`, `SM_Sandstone`, `SM_Pebbles`, `SM_IceBlock` |
 | `decors/rivage.blend` | Trois touffes de massettes, trois groupes de nénuphars | `SM_Reeds`, `SM_WaterLily` |
 | `decors/fonds_marins.blend` | Coraux en corne, en table et en cerveau, éponges, anémones et gorgones, trois de chaque | `SM_StaghornCoral`, `SM_TableCoral`, `SM_BrainCoral`, `SM_Sponge`, `SM_Anemone`, `SM_SeaFan` |
-| `decors/graines.blend`, `fruits.blend`, `cactus_juteux.blend` | Un aliment chacun, entier puis mangé : blé, pommes, cactus juteux. À l'essai (lot V5) | `SM_Wheat`, `SM_Apples`, `SM_JuicyCactus` ; puis les mêmes noms avec `_Eaten` |
+| `decors/graines.blend`, `fruits.blend`, `cactus_juteux.blend` | Un aliment chacun, entier puis mangé : blé, pommes, cactus juteux. À l'essai, comme les suivants (lot V5) | `SM_Wheat`, `SM_Apples`, `SM_JuicyCactus` ; puis les mêmes noms avec `_Eaten` |
+| `decors/graines_sauvages.blend` | Plumets crème et millet orange, entiers puis mangés | `SM_Plume`, `SM_Millet` ; puis `_Eaten` |
+| `decors/fruits_des_arbres.blend` | Baies, gousses, dattes et cônes, [un fruit par essence](FLORE.md#3-ce-que-le-jeu-affiche--da_flora), entiers puis mangés | `SM_Berries`, `SM_Pods`, `SM_Dates`, `SM_Cones` ; puis `_Eaten` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.

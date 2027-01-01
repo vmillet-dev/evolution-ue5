@@ -135,7 +135,7 @@ tiennent partout où la case peut en porter, et il y en a autant d'entières qu'
 Deux réglages valent pour toute la flore : **Wind Map**, la texture où s'écrit [le vent de la simulation](UNIVERS.md#vent), et **Clear Around Camera**, sous laquelle les arbres que la caméra traverse ne sont pas dessinés.
 
 Ce qui s'accroche à une couronne (**Anchor** = `TreeCrown`, les fruits) pend aux *sockets* `Fruit_1`, `Fruit_2`... du modèle de l'arbre, et un animal s'y perche sur `Perch`. Un modèle qui n'en a pas garde un cercle autour du sommet de sa
-couronne (**Anchor Spread**).
+couronne (**Anchor Spread**). **Fruit**, sur un arbre, dit lequel : le fruit de son essence, choisi parmi les modèles du type qui pend aux couronnes. Vide, il porte n'importe lequel.
 
 **La prairie se voit aussi de mi-hauteur**, plus haut que le tapis ci-dessous : des plaques d'herbe de 2,4 m (`MeadowPatch`), qui s'arrêtent à la neige, et des nappes de fleurs de 2 m, d'une ou deux espèces, propres à la plaine et à la côte (`FlowerPatch`), à
 la forêt (`WoodFlowerPatch`), à la toundra et à la montagne (`ColdFlowerPatch`).
