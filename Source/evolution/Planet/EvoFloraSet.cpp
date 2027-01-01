@@ -19,6 +19,15 @@ EDataValidationResult UEvoFloraSet::IsDataValid(FDataValidationContext& Context)
 		}
 		if (!Check.Must(Share >= 0.999f, FString::Printf(TEXT("Types (trees of a forest at %d degrees)"), Degrees), Share, TEXT("BiomeWeights that add up to 1 or more"))) { break; }
 	}
+	// A carpet that reaches its cap is thinned out evenly: a grazed meadow then shows as much grass as a lush one, and nobody sees what is left to eat.
+	float Grass = 0.f;
+	for (const FEvoGroundCoverType& Type : GroundCover)
+	{
+		Grass += Type.Source == EEvoGroundCoverSource::Grass ? Type.ItemsPerCell * Type.BiomeWeights[static_cast<int32>(EEvoBiome::Plain)] : 0.f;
+	}
+	// The cells around a camera near the ground. About half of their items stay (UEvoGroundCoverComponent).
+	const float Cells = PI * FMath::Square(static_cast<float>(GroundCoverRadius.X) + 1.f) / 0.866f;
+	Check.Must(Grass * Cells * 0.5f <= MaxGroundCoverItems, TEXT("GroundCover (grass of a plain)"), Grass, TEXT("fewer ItemsPerCell, or more MaxGroundCoverItems"));
 	return Check.GetResult(Super::IsDataValid(Context));
 }
 #endif

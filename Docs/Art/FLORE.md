@@ -7,7 +7,7 @@ placement, mais aucun maillage ni réglage n'y est écrit en dur.
 |---|---|---|
 | `Content/Art/DA_FloraRecipes` | Recettes des modèles 3D : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
 | `Content/Meshes/Trees/SM_*` | Les arbres, [faits dans Blender](PASSAGE.md#arbres) : `SM_Oak`, `SM_Oak_2`... | `DA_Flora` |
-| `Content/Meshes/Decor/SM_*` | Les autres modèles [faits dans Blender](PASSAGE.md#decors) : un buisson, un coquelicot et une pierre pour l'instant | [L'essai](#essai) |
+| `Content/Meshes/Decor/SM_*` | Les autres modèles [faits dans Blender](PASSAGE.md#decors), une famille après l'autre | [L'essai](#essai) |
 | `Content/Meshes/SM_*` | Les modèles générés : `SM_Bush`, `SM_Bush_1`, `SM_GrassTuft`... | `DA_Flora` |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
 | `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
@@ -163,7 +163,7 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 | **ShoreBand**, **ShoreCellAltitude** | Shore : hauteur du sol autour du niveau de la mer où l'élément se pose, cases côtières fouillées |
 | **Size**, **Tint** | Hauteur de l'élément ; couleur : Leaves (couleur du sol), Flowers, Ground, Fixed |
 | **GroundCoverRadius** | Rayon de la zone semée, en tailles de case |
-| **MaxGroundCoverItems** | Plafond d'éléments affichés |
+| **MaxGroundCoverItems** | Plafond d'éléments affichés. Au-delà, tout s'éclaircit d'autant, et une prairie mangée montre autant d'herbe qu'une pleine : l'éditeur refuse une flore dont l'herbe l'atteint près du sol |
 
 ## 4. Matériaux
 
@@ -215,9 +215,9 @@ Les plantes et les pierres du lot V4 de la [refonte de l'univers 3D](UNIVERS.md)
 | Où | Rôle |
 |---|---|
 | `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
-| `Content/Meshes/Decor/SM_Bush`, `SM_Poppy`, `SM_MossyRock` | Les trois premiers modèles finis, à la place des types `Bush`, `Flowers` et `Rock` |
-| `Content/Foliage/SM_*` | Formes provisoires du générateur : plaques d'herbe et de fleurs, et les buissons que garde `DwarfWillow` |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces modèles et cette prairie |
+| `Content/Meshes/Decor/SM_*` | Les modèles finis, à la place de ceux du générateur : [lesquels](UNIVERS.md#aucune-plante-du-jeu-ne-disparaît) |
+| `Content/Foliage/SM_*` | Formes provisoires du générateur : les nappes de fleurs, et les buissons que garde `DwarfWillow` |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces modèles et cette prairie : des plaques d'herbe de 2,4 m (`MeadowPatch`), vues de plus haut que le tapis, et qui s'arrêtent à la neige |
 | `Content/Foliage/M_Foliage`, `T_FoliagePaint` | La matière des feuilles, celle des [modèles de Blender](#4-matériaux), et sa texture, peinte par le code |
 
 Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**.

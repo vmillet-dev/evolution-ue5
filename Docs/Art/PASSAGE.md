@@ -4,8 +4,8 @@ Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux,
 Unreal**, sans rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
 **État au 1/1/2027 : la commande est en service, et [un arbre, une fleur ou une pierre y passent de la même façon](#decors).** Les 35 pièces d'animaux et les trois exemples sont des formes provisoires. Les arbres sont des
-modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer). Un buisson, un coquelicot et une pierre moussue, finis eux aussi, attendent son accord dans
-[l'essai](FLORE.md#essai).
+modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer). Les petites plantes et les pierres arrivent à leur tour, famille par
+famille, dans [l'essai](FLORE.md#essai).
 
 [Retoucher](#retoucher) · [Le voir comme dans le jeu](#scene) · [Une plante, une pierre, un objet](#decors) · [Une pièce d'animal](#pieces) · [Un arbre](#arbres) · [Un modèle refusé](#refus) · [Au loin](#niveaux) · [Dans Unreal](#unreal) ·
 [Ce que porte un sommet](#sommets) · [Comment elle marche](#fonctionnement) · [Vérifier](#verifier)
@@ -35,7 +35,8 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
 | `arbres/chene.blend`, `chenes.blend`, `chenes_hauts.blend` | Le premier chêne ; trois autres ; un grand, pour la canopée | `SM_Oak` ; `SM_Oak_2`, `_3`, `_4` ; `SM_Oak_5` |
 | `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend`, `arbres_morts.blend` | Quatre arbres chacun | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow`, `SM_DeadTree` ; puis `_2`, `_3`, `_4` |
-| `decors/buissons.blend`, `fleurs.blend`, `pierres.blend` | Un modèle chacun pour l'instant : buisson fleuri, coquelicot, pierre moussue | `SM_Bush`, `SM_Poppy`, `SM_MossyRock` |
+| `decors/buissons.blend`, `fleurs.blend`, `pierres.blend` | Un modèle chacun, les trois premiers : buisson fleuri, coquelicot, pierre moussue | `SM_Bush`, `SM_Poppy`, `SM_MossyRock` |
+| `decors/herbes.blend` | Herbe et herbe sèche : trois touffes, trois brins de tapis et trois plaques de 2,4 m ; trois touffes sèches et trois petites | `SM_Grass`, `SM_MeadowGrass`, `SM_MeadowPatch`, `SM_DryGrass`, `SM_DryTuft` ; puis `_2`, `_3` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
