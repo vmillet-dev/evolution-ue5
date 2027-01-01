@@ -118,7 +118,7 @@ UStaticMesh* FEvoMeshData::WriteAsset(const FString& PackagePath, bool bLODs) co
 	*ModelDescription = MoveTemp(Description);
 	Mesh->CommitMeshDescription(0);
 
-	// Detailed models (bushes, corals...) get two lighter LODs, reduced automatically, for the many small instances far away.
+	// Detailed models get two lighter LODs, reduced automatically, for the many small instances far away.
 	if (bLODs && VertexCount / 3 >= 240)
 	{
 		const float Percent[] = { 0.45f, 0.2f };

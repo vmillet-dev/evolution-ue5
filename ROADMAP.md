@@ -4,9 +4,9 @@
 trancher le compromis thermique décrit ci-dessous. Le monde calcule déjà les champs. Les animaux ne les
 utilisent pas encore tous pour décider.
 
-**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Les arbres et la prairie sont mesurés (V1), et le propriétaire a
-choisi **Nanite, à 10 000 triangles par arbre**. Les arbres sont modelés et validés (V2) : [quatre par essence](Docs/Art/UNIVERS.md#variantes), et un grand chêne pour la canopée. Ils sont [dans le jeu](Docs/Art/UNIVERS.md#semer), avec leur vent, et la
-[scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour (V3). Les petites plantes, les pierres et les récifs y sont aussi (V4). V5 est en cours, ce qui se mange et ce que le joueur plante : il a validé [la façon de montrer ce qu’il en reste](Docs/Art/FLORE.md#reste), et tout est [dans un essai](Docs/Art/UNIVERS.md#ce-que-les-animaux-mangent), à valider par lui avant de passer dans le jeu. Les animaux sont mesurés aussi (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
+**En parallèle · [Refonte de l’univers 3D](#univers)**, sur la branche `claude/refonte-3d`. Toute la végétation est dans le jeu, validée par le propriétaire (V1 à V5) : [les arbres et leur vent](Docs/Art/UNIVERS.md#semer), [les petites plantes, les
+pierres et les fonds marins](Docs/Art/UNIVERS.md#aucune-plante-du-jeu-ne-disparaît), [ce qui se mange et ce que le joueur plante](Docs/Art/UNIVERS.md#ce-que-les-animaux-mangent). Tout vient de Blender, et la [scène d’essai](Docs/Art/PASSAGE.md#scene) montre
+un modèle dès qu’il est mis à jour. Les animaux sont mesurés (A1) : le propriétaire a validé [Nanite et des pièces côte à côte](Docs/Art/UNIVERS.md#mesure-a1), avec toutes leurs mèches. Ensuite A2 : le gabarit, puis
 une première tête finie, à lui montrer avant de continuer.
 
 [Travail prévu](#travail) · [Univers 3D](#univers) · [Autres sujets ouverts](#ouverts) · [Décisions](#decisions) · [Guides du projet](README.md#documentation)
@@ -62,13 +62,9 @@ une première tête finie, à lui montrer avant de continuer.
 
 Demande du propriétaire (23/12/2026) : garder le côté jouet, les couleurs vives et l’eau en dégradé, avec une nature plus détaillée, texturée et
 luxuriante, de belles lumières et des animaux texturés et détaillés, toujours générés. Planches, règles, technique et consignes pour reprendre :
-[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement), les [vrais arbres](Docs/Art/UNIVERS.md#semer), les [petites plantes, les pierres et les fonds marins](Docs/Art/UNIVERS.md#aucune-plante-du-jeu-ne-disparaît) sont dans le jeu et validés, le reste n’y est pas encore. Les modèles passent
+[UNIVERS.md](Docs/Art/UNIVERS.md). Les [animations des corps](Docs/PLANS_DU_CORPS.md#mouvement), les [vrais arbres](Docs/Art/UNIVERS.md#semer), les [petites plantes, les pierres et les fonds marins](Docs/Art/UNIVERS.md#aucune-plante-du-jeu-ne-disparaît), [ce qui se mange et ce que le joueur plante](Docs/Art/UNIVERS.md#ce-que-les-animaux-mangent) sont dans le jeu et validés, le reste n’y est pas encore. Les modèles passent
 de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), tous de la même façon, avec leurs textures.
 
-- [ ] **V1 à V5 · Végétation.** Mesurer avec des formes provisoires (V1), modeler des arbres entiers dans Blender (V2), les semer dans le jeu (V3) avec de vraies
-  feuilles, un vent léger et une prairie visible à mi-hauteur ; petites plantes, pierres et fonds marins (V4) ; plantes à manger, pleines et mangées, et
-  plantes du joueur (V5). *V1 à V3 faits et validés le 31/12/2026 : [quatre arbres par essence](Docs/Art/UNIVERS.md#variantes) sont [semés dans le jeu](Docs/Art/UNIVERS.md#semer), chacun dans son climat, avec le vent
-  de la simulation. La [scène d’essai](Docs/Art/PASSAGE.md#scene) montre un modèle dès qu’il est mis à jour. V4 fait et validé le 1/1/2027 : petites plantes, pierres, fonds marins et [récifs](Docs/Art/UNIVERS.md#recifs) sont dans le jeu, les anciens modèles n’y sont plus. V5 en cours : la façon de montrer ce qu’il reste à manger est validée, tous les aliments et toutes les plantations sont [dans un essai](Docs/Art/UNIVERS.md#ce-que-les-animaux-mangent), à valider par le propriétaire. Ensuite : passer l’essai dans `DA_Flora`, où un récif planté et les laminaires des eaux basses ne se voient pas encore (`EvoFoodDisplayTests.cpp` les épargne d’ici là), puis retirer les anciens modèles et le générateur.*
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
   au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une

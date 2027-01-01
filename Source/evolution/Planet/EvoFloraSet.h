@@ -56,10 +56,9 @@ enum class EEvoFloraAnchor : uint8
 UENUM(BlueprintType)
 enum class EEvoFoodDisplay : uint8
 {
-	/** More items where the stock is higher (bones, fruit): an eaten cell empties, a growing one fills. */
+	/** More items where the stock is higher (bones): an eaten cell empties, a growing one fills. */
 	Stock,
-	/** Items where the cell can grow the food: one after the other, they are eaten as the stock is, and whole again as it grows back (FEvoFloraType::Eaten). Without models for
-	 *  that, each one shrinks and fades instead. */
+	/** Items where the cell can grow the food: one after the other, they are eaten as the stock is, and whole again as it grows back (FEvoFloraType::Eaten). */
 	Ripeness
 };
 
@@ -92,8 +91,7 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
 	TObjectPtr<UStaticMesh> Mesh;
 
-	/** Other models of the same plant: each slot picks one of Mesh and these (the generated variants SM_<Name>_1, _2...,
-	 *  or models of your own). Variants should share MeshHeight. */
+	/** Other models of the same plant (SM_<Name>_2, _3...): each slot picks one of Mesh and these. They share MeshHeight. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
 	TArray<TObjectPtr<UStaticMesh>> Variants;
 
@@ -145,7 +143,7 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (GetOptions = "/Script/evolution.EvoWorldOptions.GetFoodsAndPlantings"))
 	FName FoodResource;
 
-	/** How a food type shows its stock (more items, or items ripening and wasting away). */
+	/** How a food type shows its stock: more items, or items eaten one after the other. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Placement", meta = (EditCondition = "FoodResource != None"))
 	EEvoFoodDisplay FoodDisplay = EEvoFoodDisplay::Stock;
 
@@ -203,14 +201,6 @@ struct EVOLUTION_API FEvoFloraType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color")
 	FLinearColor FixedColor = FLinearColor(0.5f, 0.5f, 0.5f);
 
-	/** Ripeness display: colour of an item whose stock is eaten (bare stalks, stripped twigs). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Color", meta = (EditCondition = "FoodDisplay == EEvoFoodDisplay::Ripeness"))
-	FLinearColor DepletedColor = FLinearColor(0.32f, 0.26f, 0.16f);
-
-	/** Ripeness display: size of an item whose stock is eaten, relative to a ripe one. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Shape", meta = (ClampMin = "0", ClampMax = "1", EditCondition = "FoodDisplay == EEvoFoodDisplay::Ripeness"))
-	float DepletedScale = 0.55f;
-
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rendering")
 	bool bCastShadow = true;
 
@@ -263,7 +253,7 @@ struct EVOLUTION_API FEvoGroundCoverType
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
 	TArray<TObjectPtr<UStaticMesh>> Meshes;
 
-	/** Must read per-instance custom data 0..2 for its colour (M_Grass does). */
+	/** None: the colours of the models. Else it must read per-instance custom data 0..2 for its own. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground cover")
 	TObjectPtr<UMaterialInterface> Material;
 

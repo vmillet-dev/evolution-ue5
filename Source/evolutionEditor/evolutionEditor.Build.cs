@@ -1,4 +1,4 @@
-// Evolution — editor module: models of the flora, pieces of the creatures made in Blender, pictograms, validation of the charters, tests of the screens.
+// Evolution — editor module: models and pieces of the creatures made in Blender, pictograms, validation of the charters, tests of the screens.
 
 using System.IO;
 using UnrealBuildTool;
@@ -21,9 +21,8 @@ public class evolutionEditor : ModuleRules
 			"DataValidation",
 			// The names a property offers in the editor (meta GetOptions), to check that an asset uses one of them.
 			"PropertyEditor",
-			// Geometry Processing (engine): marching cubes, simplification and ray casts of the flora generator.
+			// Geometry Processing (engine): the rays a test casts on the models (Tests/EvoModelTests.cpp).
 			"GeometryCore",
-			"DynamicMesh",
 			// Manifest and gait curves of the creature art exported from Blender, and what its scripts say of the models they check.
 			"Json",
 			// The importer of the engine: the models made in Blender.

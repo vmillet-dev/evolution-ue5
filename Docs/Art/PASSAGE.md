@@ -44,9 +44,9 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/roches.blend` | Deux autres pierres moussues ; pierres à lichen, grises, rouges et marines, colonnes de grès et tas de cailloux, trois de chaque ; quatre blocs de glace | `SM_MossyRock_2`, `_3` ; `SM_LichenRock`, `SM_GreyRock`, `SM_RedRock`, `SM_SeaRock`, `SM_Sandstone`, `SM_Pebbles`, `SM_IceBlock` |
 | `decors/rivage.blend` | Trois touffes de massettes, trois groupes de nénuphars | `SM_Reeds`, `SM_WaterLily` |
 | `decors/fonds_marins.blend` | Coraux en corne, en table et en cerveau, éponges, anémones et gorgones, trois de chaque | `SM_StaghornCoral`, `SM_TableCoral`, `SM_BrainCoral`, `SM_Sponge`, `SM_Anemone`, `SM_SeaFan` |
-| `decors/graines.blend`, `fruits.blend`, `cactus_juteux.blend` | Un aliment chacun, entier puis mangé : blé, pommes, cactus juteux. À l'essai, comme les suivants (lot V5) | `SM_Wheat`, `SM_Apples`, `SM_JuicyCactus` ; puis les mêmes noms avec `_Eaten` |
+| `decors/graines.blend`, `fruits.blend`, `cactus_juteux.blend` | Un aliment chacun, entier puis mangé : blé, pommes, cactus juteux | `SM_Wheat`, `SM_Apples`, `SM_JuicyCactus` ; puis les mêmes noms avec `_Eaten` |
 | `decors/graines_sauvages.blend` | Plumets crème et millet orange, entiers puis mangés | `SM_Plume`, `SM_Millet` ; puis `_Eaten` |
-| `decors/fruits_des_arbres.blend` | Baies, gousses, dattes et cônes, [un fruit par essence](FLORE.md#3-ce-que-le-jeu-affiche--da_flora), entiers puis mangés | `SM_Berries`, `SM_Pods`, `SM_Dates`, `SM_Cones` ; puis `_Eaten` |
+| `decors/fruits_des_arbres.blend` | Baies, gousses, dattes et cônes, [un fruit par essence](FLORE.md#2-ce-que-le-jeu-affiche--da_flora), entiers puis mangés | `SM_Berries`, `SM_Pods`, `SM_Dates`, `SM_Cones` ; puis `_Eaten` |
 | `decors/feuilles_a_brouter.blend`, `tubercules.blend` | Trois touffes de jeunes tiges ; patates rousses, patates violettes et racines orange. Entières puis mangées | `SM_Browse`, `SM_Tuber` ; puis `_Eaten` |
 | `decors/algues.blend` | Trois nappes d'algues et trois laminaires, entières puis mangées | `SM_Algae`, `SM_Kelp` ; puis `_Eaten` |
 | `decors/plantations.blend` | Ce que le joueur plante pour nourrir : trois groupes de champignons en entonnoir, trois de lichen, deux autres cactus juteux. Entiers, puis mangés ou encore jeunes | `SM_Chanterelle`, `SM_Lichen`, `SM_JuicyCactus_2`, `_3` ; puis `_Eaten` |
@@ -144,7 +144,7 @@ plus : `Exemple_Calcule` en est une. Ces images ont 256 pixels par mètre et 2 0
 
 ### Le mettre dans le jeu
 
-Dans `DA_Flora`, le choisir comme **Mesh** ou **Variants** d'un type ([guide de la flore](FLORE.md#3-ce-que-le-jeu-affiche--da_flora)), donner sa hauteur en centimètres dans **MeshHeight** et laisser **Material** vide : le modèle garde les
+Dans `DA_Flora`, le choisir comme **Mesh** ou **Variants** d'un type ([guide de la flore](FLORE.md#2-ce-que-le-jeu-affiche--da_flora)), donner sa hauteur en centimètres dans **MeshHeight** et laisser **Material** vide : le modèle garde les
 siennes, avec le vent et la couleur du lieu.
 
 <a id="pieces"></a>

@@ -621,7 +621,6 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 			continue;
 		}
 		const FEvoFloraType& Type = Flora->Types[Slot.Type];
-		const bool bRipeness = Slot.Type == Desired && Types[Slot.Type].Food != INDEX_NONE && Type.FoodDisplay == EEvoFoodDisplay::Ripeness && Types[Slot.Type].NumEaten == 0;
 
 		// Position on the rendered ground (smooth terrain surface), on the sea surface or around a tree crown.
 		const FVector3f& W = Slot.Barycentric;
@@ -714,7 +713,6 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		const FQuat Tilt = FQuat(FVector(Slot.Tilt.X, Slot.Tilt.Y, 0.f).GetSafeNormal(), FMath::DegreesToRadians(Type.TiltDegrees * Slot.Tilt.Size()));
 		const FQuat Rotation = Upright * Tilt * FQuat(FVector::UpVector, Slot.Yaw);
 		const float Eased = Slot.Scale * Slot.Scale * (3.f - 2.f * Slot.Scale);
-		const float RipeScale = bRipeness ? FMath::Lerp(Type.DepletedScale, 1.f, Ripeness) : 1.f;
 		// Young plants where they barely grow (thin woods, forest edges), tall ones where they thrive.
 		const float GrowthScale = Slot.Type == Desired ? FMath::Lerp(1.f - Type.SizeFromGrowth, 1.f, DesiredGrowth) : 1.f;
 		const FTypeRuntime& Runtime = Types[Slot.Type];
@@ -728,7 +726,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		{
 			Height = FMath::Min(Height, 0.9f * (WaterRadius - Slot.GroundRadius) * Type.MeshHeight / Meshes[Runtime.FirstMesh + Variant].Top);
 		}
-		Height *= Eased * RipeScale;
+		Height *= Eased;
 		const float Scale = Height / FMath::Max(Type.MeshHeight, 1.f);
 		const float Width = FMath::Lerp(Type.WidthJitter.X, Type.WidthJitter.Y, Slot.WidthPick);
 
@@ -774,11 +772,6 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		default:
 			Color = Type.FixedColor * Variation;
 			break;
-		}
-		if (bRipeness)
-		{
-			// An eaten plant fades to bare stalks or stripped twigs, and ripens again as its stock grows back.
-			Color = FMath::Lerp(Type.DepletedColor * Variation, Color, FMath::SmoothStep(0.f, 1.f, Ripeness));
 		}
 		TArray<float>& Data = Out.CustomData[MeshIndex];
 		Data.Add(Color.R);

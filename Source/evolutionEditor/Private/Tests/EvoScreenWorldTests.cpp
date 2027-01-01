@@ -261,7 +261,8 @@ void FEvoScreenWorldSpec::Define()
 			{
 				UMaterialInterface* Material = Mesh->GetMaterial(0);
 				const FString Kind = Material ? GetNameSafe(Material->GetBaseMaterial()) : FString();
-				if (Kind != TEXT("M_Foliage") && Kind != TEXT("M_Grass") && Kind != TEXT("M_Vegetation")) { continue; }
+				// What flies over the plants is made of the same material, but wears no cell: nothing of it sways.
+				if (Kind != TEXT("M_Foliage") || Mesh->GetFamily() == EEvoInstanceFamily::Particles) { continue; }
 				int32 Near = 0;
 				for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
 				{
@@ -271,7 +272,6 @@ void FEvoScreenWorldSpec::Define()
 					++Out.Plants;
 					Out.Elsewhere += Near != int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
 				}
-				if (Kind != TEXT("M_Foliage")) { continue; }
 				++Out.Models;
 				// The carpet is drawn around the camera only, never from afar.
 				Out.Restless += Mesh->GetFamily() == EEvoInstanceFamily::Flora && Mesh->WorldPositionOffsetDisableDistance <= 0;
@@ -317,20 +317,21 @@ void FEvoScreenWorldSpec::Define()
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
 			const FEvoRegions Waters = FEvoRegions::Find(Sim.GetGrid(), [&Sim](int32 Cell) { return Sim.GetAltitudes()[Cell] < 0.f; });
+			const FEvoFloraType& Fruit = *Planet.GetVegetation()->Flora->Types.FindByPredicate([](const FEvoFloraType& One) { return One.Anchor == EEvoFloraAnchor::TreeCrown; });
 			TMultiMap<int32, FVector> Places, Tops;
 			TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(&Planet);
 			for (const UEvoInstancedMeshComponent* Mesh : Meshes)
 			{
 				const UStaticMesh* Model = Mesh->GetStaticMesh();
 				const FString Name = GetNameSafe(Model);
-				const bool bTree = Model && Model->GetPathName().StartsWith(TEXT("/Game/Meshes/Trees/")), bFruit = Name.StartsWith(TEXT("SM_Fruit"));
+				const bool bTree = Model && Model->GetPathName().StartsWith(TEXT("/Game/Meshes/Trees/")), bFruit = Fruit.Mesh == Model || Fruit.Variants.Contains(Model) || Fruit.Eaten.Contains(Model);
 				if (!bTree && !bFruit) { continue; }
 				for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
 				{
 					const FTransform Place(Mesh->PerInstanceSMData[Index].Transform);
 					if (Place.GetScale3D().IsNearlyZero()) { continue; }
 					const int32 Cell = int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
-					if (bFruit) { Tops.Add(Cell, Place.TransformPosition(FVector(0., 0., 100.))); continue; }
+					if (bFruit) { Tops.Add(Cell, Place.TransformPosition(FVector(0., 0., Fruit.MeshHeight))); continue; }
 					++Out.Trees;
 					const FBox Box = Model->GetBoundingBox();
 					Out.Through += FVector::Dist(Eye, Place.TransformPosition(FVector(Box.GetCenter().X, Box.GetCenter().Y, 0.6 * Box.Max.Z))) < 0.5 * Box.GetSize().X * Place.GetScale3D().X;

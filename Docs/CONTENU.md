@@ -45,7 +45,7 @@ dans `ValidateCompiledDefaults`. `Evolution.Rapide.Contenu` contrôle tous les a
 | Ressource | Procédure |
 |---|---|
 | Pictogramme | Garder le dessin dans `Tools/Art/Icons/<Nom>.svg`, puis le glisser dans `Content/UI/Icons`. La texture reçoit les bons réglages, **Reimport** la redessine. La nommer dans `DA_UIStyle > Signs`. |
-| Flore | [Guide de la flore](Art/FLORE.md). Les modèles viennent de Blender, ligne ci-dessous. Ceux qui sont encore générés : modifier une recette de `DA_FloraRecipes`, puis **Generate Meshes**. |
+| Flore | [Guide de la flore](Art/FLORE.md). Tous les modèles viennent de Blender, [par la commande](Art/PASSAGE.md#decors). |
 | Animaux | [Guide des créatures](Art/CREATURES.md). Exporter depuis Blender, puis **Import From Blender** sur `DA_CreatureArt`. |
 | Modèles faits dans Blender, avec leurs textures | [De Blender à Unreal](Art/PASSAGE.md). Enregistrer le `.blend`, puis **Tools > Update From Blender** dans Unreal, ou `.\Tools\Models.ps1`. |
 | Police, affiches des défis | Import standard d’Unreal depuis `Tools/Art/Fonts` et `Tools/Art/Posters`. |

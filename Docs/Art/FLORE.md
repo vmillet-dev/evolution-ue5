@@ -1,98 +1,36 @@
 # Flore, sol et eau : comment ça marche et comment les modifier
 
-Tout se règle dans l'éditeur, avec deux Data Assets et cinq matériaux. Le code C++ fournit les générateurs et le
-placement, mais aucun maillage ni réglage n'y est écrit en dur.
+Tout se règle dans l'éditeur, avec un Data Asset et quatre matériaux. Le code C++ place les plantes, mais aucun modèle ni réglage n'y est écrit en dur.
 
 | Où | Rôle | Qui le lit |
 |---|---|---|
 | `Content/Meshes/Trees/SM_*` | Les arbres, [faits dans Blender](PASSAGE.md#arbres) : `SM_Oak`, `SM_Oak_2`... | `DA_Flora` |
-| `Content/Meshes/Decor/SM_*` | Les petites plantes, les pierres et les fonds marins, [faits dans Blender](PASSAGE.md#decors) : `SM_Bush`, `SM_Bush_2`... | `DA_Flora` |
-| `Content/Meshes/SM_*` | Les modèles encore générés dans Unreal : plantes à manger, plantes du joueur, nuages, embruns. `SM_Fruit`, `SM_Fruit_1`... | `DA_Flora`, `BP_Planet` |
-| `Content/Art/DA_FloraRecipes` | Les recettes de ces modèles générés : générateur, style, graines (une graine = une variante), détail, LOD | Son bouton **Generate Meshes** (éditeur uniquement, jamais dans le jeu) |
+| `Content/Meshes/Decor/SM_*` | Tout le reste, [fait dans Blender](PASSAGE.md#decors) : petites plantes, pierres, fonds marins, aliments entiers et mangés, plantes du joueur, os et insectes. `SM_Bush`, `SM_Bush_2`... | `DA_Flora` |
+| `Content/Meshes/SM_CloudPuff`, `SM_SprayPuff`, `_1`, `_2` | Le nuage et les embruns | `BP_Planet`, `DA_Flora` |
 | `Content/Data/DA_Flora` | Ce que le jeu affiche : types de plantes, variantes, tailles, densités, biomes, tapis de sol | `UEvoVegetationComponent`, `UEvoGroundCoverComponent` (sur `BP_Planet`) |
-| `M_Vegetation`, `M_Grass`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
+| `M_Foliage`, `M_Terrain`, `M_Water`, `M_Spray` | Couleurs, vent, détail du sol de près, eau et vagues, embruns | Instances de matériaux ou valeurs par défaut |
 
-## 1. Modèles 3D générés dans Unreal
+## 1. Les modèles
 
-**Les arbres, les petites plantes, les pierres et les fonds marins du jeu viennent de Blender** ([le passage](PASSAGE.md#decors), [comment les arbres sont semés](UNIVERS.md#semer)). Un nouveau modèle aussi : c'est bien plus simple.
+**Tous les modèles viennent de Blender**, par [une seule commande](PASSAGE.md#decors). Pour changer une plante, retoucher son `.blend` ; pour en ajouter une forme, la modeler à côté, puis la choisir dans `DA_Flora`, dans le champ **Mesh** ou **Variants** du type.
 
-Ce qui se mange et ce que le joueur plante attendent leurs modèles de Blender (lot V5 de la [refonte](UNIVERS.md)). D'ici là, ils sont générés par le bouton **Generate Meshes** de `DA_FloraRecipes`, comme les nuages et les embruns, avec le
-code Geometry Processing d'Unreal (`Source/evolutionEditor/Private/EvoFloraGenerator.cpp`). Aucun outil externe n'est nécessaire. Le générateur
-assemble :
-
-- des tubes : branches, tiges, colonnes de cactus ;
-- des brins arqués, des feuilles larges sur nervure courbe (tubercules, varech), des grains en losange pour les épis ;
-- des « blobs » doux pour les buissons et les nuages : une union de sphères transformée en maillage par
-  marching cubes, puis simplifiée.
-
-L'occlusion ambiante est cuite par lancer de rayons dans les couleurs des sommets.
-
-### Modifier un modèle ou ajouter une variante
-
-1. Ouvrir `Content/Art/DA_FloraRecipes`.
-2. Modifier une recette :
-   - **Variants** : ajouter une ligne (une graine et un style) donne une nouvelle variante ;
-   - **Detail** : budget de triangles des buissons ;
-   - **Scale** : taille globale du modèle.
-3. Cliquer sur **Generate Meshes** dans le panneau de détails. Les maillages existants sont réécrits sur place, donc
-   `DA_Flora` garde ses références.
-4. Une nouvelle variante doit être ajoutée dans `DA_Flora` : liste **Variants** du type concerné.
-
-Les maillages réécrits restent à enregistrer, comme toute modification dans l’éditeur.
-
-### Générateurs et styles
-
-| Générateur | Styles | Modèles par défaut |
-|---|---|---|
-| Bush | Default, Wide, Tall, Flowering | Bush ×4 |
-| Shrub | — | Shrub ×2 |
-| Cactus | Saguaro, Barrel, PricklyPear | Cactus ×3 |
-| Flowers | Daisy, Cup, Spike | Flower ×3 |
-| Mushrooms | Default, Cluster | Mushroom ×2 |
-| Pebbles | — | Pebbles ×2 |
-| Cloud | — | CloudPuff |
-| Fruit | Default (fruits ronds), Berries (grappe), Pod (gousses) | Fruit ×3 |
-| Browse | Default, Tall (pousses dressées) | Browse ×3 |
-| GrainEar | Default (blé barbu), Plume (panache penché), Panicle (épillets pendants) | GrainEar ×3 |
-| TuberPlant | Default (rosette), Broad (grandes feuilles en cœur), Spiky (feuilles raides) | TuberPlant ×3 |
-| AlgaeMat | — (tapis lobé flottant, flotteurs) | AlgaeMat ×2 |
-| Kelp | — (tiges ondulées, lanières, flotteurs) | Kelp ×3 |
-| Coral | Default (corne de cerf), Brain (dôme à sillons), Wide (table) | Coral ×3 |
-| Spray | — (bouffées d'écume, animées par `M_Spray`) | SprayPuff ×3 |
-
-Les plantes à nourriture montrent un stock de la simulation : la partie mangée (R = 1) prend la couleur du type,
-pâlit et rapetisse quand le stock baisse. Elles restent sous 700 triangles environ, car elles sont nombreuses.
+Quatre modèles restent d'un ancien générateur, retiré le 1/1/2027 : le nuage et les trois bouffées d'embruns. Ce sont des assets comme les autres, à remplacer depuis Blender le jour où ils doivent changer. `Tools/Art/Blender/flora.blend` garde l'archive des anciens modèles.
 
 ### Couleur des sommets
 
-Elle relie un modèle aux matériaux ; un modèle fait à la main doit suivre la même convention :
+La commande l'écrit, `M_Foliage` la lit :
 
-- **R** : masque de couleur de l'instance. 1 = la couleur du type dans `DA_Flora` (feuilles, pétales, chapeaux,
-  mousse).
-- **G** : occlusion ambiante (1 = à découvert, 0 = caché).
-- **B** : couleur des parties où R = 0 :
+- **R** : 1 sur une feuille, qui prend la couleur du lieu ; 0 ailleurs.
+- **G** : ce qu'on y voit du ciel (1 = à découvert, 0 = caché).
+- **B** : sur une feuille, sa nuance à elle, et 0 sur le volume caché dans la couronne ; sur le bois, sa sorte :
   - 0 : écorce (`TrunkColor`) ;
-  - 0,3 : marques sombres ;
-  - 0,42 : bois mort gris ;
-  - 0,5 : écorce claire (`PaleBarkColor` : bouleau, pieds de champignons, fleurs des buissons) ;
-  - 1 : tige verte (`StemColor`).
+  - 0,42 : bois mort ;
+  - 0,5 : écorce claire (`PaleBarkColor` : bouleau).
 - **A** : poids du vent (0 = rigide, 1 = bout de brin ou de feuille qui bouge pleinement).
 
-Une face qui garde [sa matière de Blender](PASSAGE.md#decors) ne lit que G et A. La commande les calcule.
+Une face qui garde [sa matière de Blender](PASSAGE.md#decors) ne lit que G et A.
 
-## 2. Archive Blender des modèles générés
-
-Chaque génération écrit aussi un fichier OBJ par modèle dans `Saved/FloraModels`. Le script optionnel
-`Tools/Art/Blender/archive_flora.py` les rassemble dans `Tools/Art/Blender/flora.blend`, une ligne par espèce :
-
-```
-blender -b -P Tools/Art/Blender/archive_flora.py
-```
-
-Ce fichier n'est qu'une archive ; il ne fait pas partie de la chaîne de production. Il montre encore les 44 anciens modèles retirés du jeu depuis, arbres, petites plantes et pierres. Pour remplacer un modèle généré par une version faite à la
-main, la modeler dans Blender, la passer [par la commande](PASSAGE.md#decors), avec ses textures, le vent et les teintes du jeu, puis la choisir dans `DA_Flora`, dans le champ **Mesh** ou **Variants** du type.
-
-## 3. Ce que le jeu affiche : `DA_Flora`
+## 2. Ce que le jeu affiche : `DA_Flora`
 
 ### Plantes des cases (`Types`)
 
@@ -129,8 +67,7 @@ tiennent partout où la case peut en porter, et il y en a autant d'entières qu'
 
 - **Une plante mangée attend un peu avant de redevenir entière** : un cinquième de ce que la case peut porter. Sans cela, elle [clignoterait sous un troupeau](UNIVERS.md#mesure-v5).
 - **Ce que le joueur plante commence à 10 % de ce que la case peut porter.** Le modèle mangé est donc aussi celui d'un jeune plant : petit et terne, jamais mort.
-- Sans **Eaten**, l'ancien affichage reste : chaque plante pâlit et rapetisse (**Depleted Color**, **Depleted Scale**), ou il y en a moins (`Stock`).
-- **Une carcasse n'a pas de modèle mangé** : rien ne la fait repousser. Le squelette suit le stock, et les os épars, plus nombreux (**Density**), restent jusqu'au bout.
+- **Une carcasse n'a pas de modèle mangé** : rien ne la fait repousser. Sur `Stock`, il y en a moins quand le stock baisse : le squelette le suit, et les os épars, plus nombreux (**Density**), restent jusqu'au bout.
 - `Evolution.Environnement.Aliments` remplit et vide chaque aliment, dans la flore du jeu et dans chaque [essai](#essai), et compte ce qui s'en voit.
 
 <a id="nuages"></a>
@@ -168,13 +105,11 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
 | **GroundCoverRadius** | Rayon de la zone semée, en tailles de case |
 | **MaxGroundCoverItems** | Plafond d'éléments affichés. Au-delà, tout s'éclaircit d'autant, et une prairie mangée montre autant d'herbe qu'une pleine : l'éditeur refuse une flore dont l'herbe l'atteint près du sol |
 
-## 4. Matériaux
+## 3. Matériaux
 
 - **M_Foliage** : tout ce qui vient de Blender. Vraies feuilles, ombre entre les bouquets, vent dans la branche et dans la feuille. Avec `FromBlender`, que coche la commande, couleur, relief et éclat viennent de Blender, et seul ce qui est vert prend
   la couleur du lieu : le calcul est dans le nœud « Colours of Blender », et `LushColor` y répète **Lush Leaf Color**. `MI_FoliageCherry` l'accorde au rose du cerisier.
-- **M_Vegetation / M_Grass** : couleur de l'instance, écorces et tiges selon B, vent selon A. `M_Grass` est à deux
-  faces et éclairé par le haut de la planète : brins, frondes et pétales.
-- **MF_PlantWind** : le vent de la case, lu par ces trois matières.
+- **MF_PlantWind** : le vent de la case, que lit `M_Foliage`.
 - **T_FoliagePaint** : des coups de pinceau, que `M_Foliage` pose sur les feuilles et les écorces.
 - **M_Terrain** : plages, roche, neige, nuances d'herbe. De près (`DetailNear` → `DetailFar`), chaque sol reçoit son
   détail et un léger relief (bump calculé sans texture) :
@@ -197,30 +132,22 @@ bouffée jaillit, gonfle et s'efface à son propre rythme.
   `ShoreWaveSpeed`, `ShoreWaveNear` et `ShoreWaveFar` depuis le matériau de l'eau : on ne les règle qu'à un endroit.
 - **M_Spray** : bouffées d'écume blanches et translucides (`BurstRate`, `Rise`, `Swell`, `Opacity`).
 
-## 5. Niveaux de détail (LOD)
+## 4. Niveaux de détail (LOD)
 
-Un seul modèle suffit, Unreal se charge du reste :
-
-- **Modèles de Blender** : Nanite, avec un seul modèle par plante ([décidé pour les arbres le 31/12/2026, après mesure](UNIVERS.md#mesure-v1), et [mesuré pour le reste](UNIVERS.md#mesure-v4)).
-- **Modèles générés et pleins** (buissons, cactus, coraux) : le générateur leur ajoute deux LOD réduits
-  automatiquement (case `bLODs` de la recette).
-- **Modèles générés et fins** (épis, fruits, varech) : la réduction les ferait disparaître. Ils restent en pleine
-  définition, mais ils sont légers et masqués au-delà de leur `CullDistance`.
+Un seul modèle par plante suffit, Nanite se charge du reste ([décidé pour les arbres le 31/12/2026, après mesure](UNIVERS.md#mesure-v1), et mesuré pour [les petites plantes](UNIVERS.md#mesure-v4) et [les aliments](UNIVERS.md#mesure-v5)).
 
 <a id="essai"></a>
 
-## 6. Comparer une autre flore à celle du jeu
+## 5. Comparer une autre flore à celle du jeu
 
-Pour montrer des plantes avant de les mettre dans le jeu, comme au lot V4 de la [refonte](UNIVERS.md) :
-
-*Un essai est en cours : `DA_FloraEssai`, les aliments du lot V5.*
+Pour montrer des plantes avant de les mettre dans le jeu, comme aux lots V4 et V5 de la [refonte](UNIVERS.md) :
 
 1. Dans l'éditeur, dupliquer `DA_Flora` dans `Content/Foliage`, sous un nom qui commence par `DA_Flora`, par exemple `DA_FloraEssai`, et y changer ce que l'on veut. La flore du jeu n'en dépend pas.
 2. `evo.FloraSet Essai` la montre dans la partie en cours, `evo.FloraSet` seul rend celle du jeu. Seul l'affichage change.
 3. `Evolution.Performances.Arbres` mesure la flore du jeu et, dans la même partie, toutes celles de `Content/Foliage` ([mesurer](../PERFORMANCES.md#mesurer)).
 4. Une fois l'essai validé, recopier ses lignes dans `DA_Flora`, puis le supprimer.
 
-## 7. Vérifier
+## 6. Vérifier
 
 - **Un seul modèle.** La [scène d'essai](PASSAGE.md#scene) le montre comme le jeu, sans lancer de partie : trois lumières, trois vents.
 - **À l'œil.** Lancer une partie, arrêter le temps, puis passer en mode photo (P) : l'interface disparaît. `evo.Camera <altitude> [latitude

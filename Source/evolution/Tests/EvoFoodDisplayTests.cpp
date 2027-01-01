@@ -28,11 +28,11 @@ BEGIN_DEFINE_SPEC(FEvoFoodDisplaySpec, "Evolution.Environnement.Aliments", EvoTe
 	AEvoPlanet* Planet = nullptr;
 	TArray<int32> Every;
 
-	/** What a flora draws of a food over the whole planet: its whole plants, its eaten ones, and how high they all are put end to end (one that shrinks counts for less). */
+	/** What a flora draws of a food over the whole planet: its whole plants, its eaten ones, and the scales of them all put together. */
 	struct FShown
 	{
 		int32 Whole = 0, Eaten = 0;
-		double Height = 0., Scale = 0.;
+		double Scale = 0.;
 		/** Those that come out of the water, and the cells where there is one. */
 		int32 OutOfWater = 0;
 		TSet<int32> Cells;
@@ -83,12 +83,10 @@ BEGIN_DEFINE_SPEC(FEvoFoodDisplaySpec, "Evolution.Environnement.Aliments", EvoTe
 				const FMatrix& Place = Mesh->PerInstanceSMData[Index].Transform;
 				if (const double Scale = Place.GetScaleVector().Z; Scale > 0.01)
 				{
-					const double High = Scale * Model->GetBoundingBox().Max.Z;
 					Out.Whole += bWhole;
 					Out.Eaten += bEaten;
-					Out.Height += High;
 					Out.Scale += Scale;
-					Out.OutOfWater += Place.GetOrigin().Size() + High > Planet->GetWaterRadius();
+					Out.OutOfWater += Place.GetOrigin().Size() + Scale * Model->GetBoundingBox().Max.Z > Planet->GetWaterRadius();
 					Out.Cells.Add(int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]));
 				}
 			}
@@ -157,15 +155,12 @@ void FEvoFoodDisplaySpec::Define()
 			AddInfo(FString::Printf(TEXT("%s : %d laminaires, %d hors de l'eau ; %d cases d'eau basse qui nourrissent, %d sans rien"), *Flora->GetName(), Seen.Whole, Seen.OutOfWater, Shallow, Bare));
 			TestGreaterThan(Flora->GetName() + TEXT(", laminaires dessinées"), Seen.Whole, 100);
 			TestEqual(Flora->GetName() + TEXT(", laminaires qui sortent de l'eau"), Seen.OutOfWater, 0);
-			if (!Only.Types[0].Eaten.IsEmpty())
-			{
-				TestGreaterThan(Flora->GetName() + TEXT(", cases d'eau basse qui nourrissent"), Shallow, 0);
-				TestEqual(Flora->GetName() + TEXT(", dont celles sans une laminaire"), Bare, 0);
-				Leave(Food, 0.f);
-				const FShown Eaten = Look(Only, TEXT("Kelp"));
-				TestEqual(Flora->GetName() + TEXT(", laminaires mangées qui sortent de l'eau"), Eaten.OutOfWater, 0);
-				TestNearlyEqual(Flora->GetName() + TEXT(", échelle des laminaires mangées, contre entières"), Eaten.Scale / Seen.Scale, 1., 0.01);
-			}
+			TestGreaterThan(Flora->GetName() + TEXT(", cases d'eau basse qui nourrissent"), Shallow, 0);
+			TestEqual(Flora->GetName() + TEXT(", dont celles sans une laminaire"), Bare, 0);
+			Leave(Food, 0.f);
+			const FShown Eaten = Look(Only, TEXT("Kelp"));
+			TestEqual(Flora->GetName() + TEXT(", laminaires mangées qui sortent de l'eau"), Eaten.OutOfWater, 0);
+			TestNearlyEqual(Flora->GetName() + TEXT(", échelle des laminaires mangées, contre entières"), Eaten.Scale / Seen.Scale, 1., 0.01);
 		}
 	});
 
@@ -200,7 +195,8 @@ void FEvoFoodDisplaySpec::Define()
 					continue;
 				}
 				TestEqual(What + TEXT(", plantes entières une fois repoussé"), Again.Whole, Full.Whole);
-				if (Only.Types.ContainsByPredicate([Name](const FEvoFloraType& Type) { return Type.FoodResource == Name && !Type.Eaten.IsEmpty(); }))
+				// Nothing makes a carcass grow back: it has no eaten model, and its bones go as they are eaten.
+				if (Name != FStringView(TEXT("Carcass")))
 				{
 					TestEqual(What + TEXT(", plantes mangées sur une planète pleine"), Full.Eaten, 0);
 					TestNearlyEqual(What + TEXT(", part des plantes entières à moitié mangé"), double(Half.Whole) / Full.Whole, 0.5, 0.15);
@@ -212,9 +208,8 @@ void FEvoFoodDisplaySpec::Define()
 				}
 				else
 				{
-					// Fewer plants, or smaller ones.
-					TestLessThan(What + TEXT(", hauteur à moitié mangé, contre plein"), Half.Height / Full.Height, 0.9);
-					TestLessThan(What + TEXT(", hauteur quand il n'en reste rien, contre à moitié"), Empty.Height / Half.Height, 0.9);
+					TestLessThan(What + TEXT(", os à moitié mangé, contre plein"), double(Half.Whole) / Full.Whole, 0.9);
+					TestEqual(What + TEXT(", os quand il n'en reste rien"), Empty.Whole, 0);
 				}
 			}
 		}
@@ -226,7 +221,7 @@ void FEvoFoodDisplaySpec::Define()
 		{
 			// What hangs at the top of a model, 29 cm up: the same place for all of them (Docs/Art/PASSAGE.md).
 			const FEvoFloraType* Fruit = Flora->Types.FindByPredicate([](const FEvoFloraType& Type) { return Type.Anchor == EEvoFloraAnchor::TreeCrown; });
-			if (!TestNotNull(Flora->GetName() + TEXT(", ce qui pend aux arbres"), Fruit) || !Flora->Types.ContainsByPredicate([](const FEvoFloraType& Type) { return Type.Fruit != nullptr; }))
+			if (!TestNotNull(Flora->GetName() + TEXT(", ce qui pend aux arbres"), Fruit))
 			{
 				continue;
 			}
@@ -295,17 +290,11 @@ void FEvoFoodDisplaySpec::Define()
 			{
 				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
 				const UEvoFloraSet& Only = ShowOnly(*Flora, Name);
-				const bool bReef = Name == FStringView(TEXT("Reef"));
-				if (bReef && Only.Types[0].Layer != EEvoFloraLayer::Aquatic)
-				{
-					// The flora of the game still keeps its planted reefs among the land plants, and shows none of them (ROADMAP.md, V5).
-					continue;
-				}
 				TestEqual(What + TEXT(", plantes avant d'en planter"), Look(Only, Name).Whole, 0);
 				Sim().Plant(Name, Every, {}, 1.f);
 				const FShown All = Look(Only, Name);
 				const int32 Full = All.Whole;
-				if (bReef)
+				if (Name == FStringView(TEXT("Reef")))
 				{
 					TestEqual(What + TEXT(", récifs qui sortent de l'eau"), All.OutOfWater, 0);
 				}

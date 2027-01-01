@@ -25,8 +25,9 @@ EDataValidationResult UEvoFloraSet::IsDataValid(FDataValidationContext& Context)
 	{
 		const FEvoFloraType& Type = Types[Index];
 		const int32 Whole = (Type.Mesh ? 1 : 0) + Type.Variants.Num();
-		Check.Must(Type.Eaten.IsEmpty() || (Type.Eaten.Num() == Whole && !Type.Eaten.Contains(nullptr)), FEvoDataCheck::At(TEXT("Types"), Index, TEXT("Eaten")), Type.Eaten.Num(),
-			FString::Printf(TEXT("none, or one model for each of the %d of %s"), Whole, *Type.Name.ToString()));
+		const bool bFood = Type.FoodDisplay == EEvoFoodDisplay::Ripeness;
+		Check.Must(Type.Eaten.Num() == (bFood ? Whole : 0) && !Type.Eaten.Contains(nullptr), FEvoDataCheck::At(TEXT("Types"), Index, TEXT("Eaten")), Type.Eaten.Num(),
+			bFood ? FString::Printf(TEXT("one model for each of the %d of %s"), Whole, *Type.Name.ToString()) : FString(TEXT("none, or FoodDisplay = Ripeness")));
 	}
 	for (int32 Index = 0; Index < Types.Num(); ++Index)
 	{

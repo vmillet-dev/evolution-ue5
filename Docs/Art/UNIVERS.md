@@ -1,7 +1,7 @@
 # Refonte de l'univers 3D
 
-**Statut au 1/1/2027 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Le jeu a déjà les animations des corps, [les vrais arbres, avec leur vent](#semer), et [les petites plantes, les pierres et les fonds marins](#aucune-plante-du-jeu-ne-disparaît), tous validés.
-Un essai se montre à la demande, les animaux en une seule peau. Tout est mesuré ([arbres](#mesure-v3), [petites plantes](#mesure-v4), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
+**Statut au 1/1/2027 : direction artistique et plan choisis par le propriétaire (section 7), lots à faire en section 9.** Le jeu a déjà les animations des corps, [les vrais arbres, avec leur vent](#semer), [les petites plantes, les pierres et les fonds marins](#aucune-plante-du-jeu-ne-disparaît), et [ce qui se mange et ce que le joueur plante](#ce-que-les-animaux-mangent), tous validés.
+Un essai se montre à la demande, les animaux en une seule peau. Tout est mesuré ([arbres](#mesure-v3), [petites plantes](#mesure-v4), [aliments](#mesure-v5), [animaux](#mesure-a1)), et le propriétaire a choisi : Nanite
 allège les modèles, avec 10 000 triangles au plus par arbre et 40 000 par pièce d'animal. Ils passent de Blender à Unreal [en une seule commande](PASSAGE.md), tous de la même façon.
 
 - Blender produit les modèles 3D : des pièces d'animaux sans limite de nombre, et des arbres entiers. Unreal assemble les animaux selon leurs gènes et sème les arbres.
@@ -65,7 +65,7 @@ $env:BLENDER = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"; py
 
 | Constat | Cause dans le projet |
 |---|---|
-| Rien n'a de matière | Aucune texture dans le décor : couleurs de sommets et bruit calculé dans les matériaux (`M_Vegetation`, `M_Terrain`) |
+| Le sol n'a pas de matière | Aucune texture : un bruit calculé dans `M_Terrain` |
 | Le sol paraît nu à mi-hauteur | Le tapis dense d'herbe et de fleurs s'arrête à `GroundCoverMaxAltitude` = 0,32 rayon, soit 19 m. Au-dessus, il ne reste que des touffes isolées (12 emplacements par case, jusqu'à 70 m) |
 | Animaux sans lien avec le monde | Une teinte pastel par lignée, aucun motif ; un corps en perles dont les anneaux se voient de près |
 | Arbres et animaux semblent posés | De près, il y a déjà des fougères et des feuilles mortes sous les arbres ; il manque la mousse, et des sentiers là où passent les troupeaux |
@@ -542,10 +542,9 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
 | Insectes | effets `UndergrowthInsects`, `FlyingSwarms` | Herbe, zones humides | Nuage de petits corps sombres | Rien |
 | Carcasses | `Remains`, puis `Fungi`, et les mouches `CarrionFlies` | Où un animal est mort | Squelette | Os épars, champignons pâles |
 
-- **Dans le jeu aujourd'hui**, certains aliments montrent plus ou moins de plantes selon le stock, les autres pâlissent et rapetissent.
-- **À l'essai, validé par le propriétaire le 1/1/2027** : [deux modèles par plante](FLORE.md#reste), l'entier et le même mangé. Dans une case à moitié mangée, une plante sur deux montre le second. `evo.FloraSet Essai` montre ceux qui sont finis :
+- **Dans le jeu, validé par le propriétaire le 1/1/2027** : [deux modèles par plante](FLORE.md#reste), l'entier et le même mangé. Dans une case à moitié mangée, une plante sur deux montre le second. Ce que le joueur plante pour abriter ou soigner n'est mangé par personne :
 
-  | Dans l'essai | Modèles, chacun entier et mangé |
+  | Dans le jeu | Modèles, chacun entier et mangé |
   |---|---|
   | Graines | Blé, plumets crème, millet orange |
   | Fruits | Un par essence : pommes du chêne, baies bleues du bouleau, du saule et du cerisier, gousses de l'arbre parasol, dattes du palmier, cônes des sapins |
@@ -567,9 +566,9 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
 
 ![La même case pleine, à moitié mangée, vide, puis repoussée, dans le vrai jeu : le blé, les pommes, le cactus juteux](Univers/aliments_reste.jpg)
 
-![Les huit milieux dans l'essai, avec ce que le joueur peut y planter, pleins puis mangés](Univers/aliments_milieux.jpg)
+![Les huit milieux, avec ce que le joueur peut y planter, pleins puis mangés](Univers/aliments_milieux.jpg)
 
-Dans le jeu d'aujourd'hui, **un récif planté ne se voit jamais** : sa couche, `Remains`, n'est pas dessinée sous l'eau. L'essai lui donne `Aquatic`, à garder en le passant dans le jeu. De haut, ses couleurs se perdent encore dans l'eau, à reprendre avec elle (lot M2).
+**Un récif planté se voit mal de haut** : l'eau mange ses couleurs, et il se distingue alors mal des récifs naturels. À reprendre avec elle (lot M2).
 
 ### Aucune plante du jeu ne disparaît
 
@@ -592,8 +591,8 @@ Tout ce que sème `DA_Flora` garde sa place, son rôle et ses réglages (biomes,
 | `Reeds` | Massettes ; nénuphars en plus | Dans le jeu : trois formes de chaque. Les nénuphars (`WaterLily`) flottent sur les lacs seulement, de 4 à 40 °C |
 | `Rock`, `Pebbles`, `Stones`, `SeaRock` | Rocher moussu, à lichen, gris, rouge ou marin selon le biome ; colonne de grès au désert, bloc de glace sur la glace ; cailloux | Dans le jeu : trois formes de chaque, quatre blocs de glace. La quantité de chaque biome se partage entre ses pierres (`Rock`, `GreyRock`, `ShoreRock`, `LichenRock`, `RedRock`, `Sandstone`, `IceBlock`) |
 | `Coral` | Coraux en corne, en table et en cerveau, éponge, anémone, gorgone | Dans le jeu : trois formes et trois couleurs de chacun. Les coraux (`Coral`) veulent une eau à 10 °C au moins ; éponges, anémones et gorgones (`SeaGarden`) vivent aussi en eau froide. En mer seulement, près des côtes, [bien plus nombreux](#recifs) |
-| Aliments | Tableau précédent | Lot V5 |
-| Planté par le joueur : `ThicketBush`, `HealingHerb`, `DwarfWillow`, `PlantedReef` | Fourré épineux, herbe qui soigne, saule nain, récif. **À reconnaître d'un coup d'œil, car ce sont ses choix** : plus hauts et plus serrés que les plantes du décor qui leur ressemblent | [Dans l'essai](#ce-que-les-animaux-mangent) (lot V5) |
+| Aliments | Tableau précédent | [Dans le jeu](#ce-que-les-animaux-mangent) |
+| Planté par le joueur : `ThicketBush`, `HealingHerb`, `DwarfWillow`, `PlantedReef` | Fourré épineux, herbe qui soigne, saule nain, récif. **À reconnaître d'un coup d'œil, car ce sont ses choix** : plus hauts et plus serrés que les plantes du décor qui leur ressemblent | [Dans le jeu](#ce-que-les-animaux-mangent) : trois formes de chaque, deux pour le saule nain |
 | `Seedlings` | Jeune pousse, feuillue ou à aiguilles selon le climat | Dans le jeu : deux formes de chaque. À aiguilles au-dessous de 8 °C (`FirSeedlings`) |
 | Effets : `FireEmbers`, `CosmicSparkles`, `ShoreSpray`, nuages | Gardés, accordés aux nouvelles couleurs | |
 
@@ -601,7 +600,7 @@ Tout ce que sème `DA_Flora` garde sa place, son rôle et ses réglages (biomes,
 
 | Élément | Dans Unreal | Où intervenir |
 |---|---|---|
-| Vent | Direction et force lues dans la simulation, case par case ; léger, dans l'arbre et dans chaque feuille, seulement où on le voit (section 8) | `M_Foliage`, `M_Vegetation`, `M_Grass`, `UEvoVegetationComponent` |
+| Vent | Direction et force lues dans la simulation, case par case ; léger, dans l'arbre et dans chaque feuille, seulement où on le voit (section 8) | `M_Foliage`, `UEvoVegetationComponent` |
 | Mi-hauteur | Un étage de plus par case : plaques d'herbe, de fleurs et de cailloux, visibles jusqu'à 60 m environ (un rayon) | `UEvoVegetationComponent`, `DA_Flora` |
 | Sol | Textures d'herbe, de terre, de sable, de roche et de neige à la place d'une partie du bruit calculé ; sentiers là où passent les troupeaux | `M_Terrain` |
 | Eau | Garder le dégradé et les vagues ; ajouter filets de lumière et reflets. Essayer le matériau Single Layer Water. À corriger : vu du ras de l'eau, ce qui dépasse derrière l'horizon fait des taches blanches sur la mer (vu le 1/1/2027) | `M_Water`, `DA_Flora` (source `Shore`) |
@@ -670,7 +669,7 @@ Règles qui ne bougent pas : le rendu ne touche jamais la simulation (`Evolution
 | Arbres modelés | **Tous validés le 31/12/2026**, sur des images du jeu : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée |
 | Arbres dans le jeu | **Oui, avec leur vent** (31/12/2026), à la place de ceux du générateur, retirés à sa demande le 1/1/2027 (section 8) |
 | Petites plantes, pierres et fonds marins | **Tous validés le 1/1/2027**, d'abord l'allure sur un buisson, un coquelicot et une pierre, puis toutes les familles. **Dans le jeu**, à la place de celles du générateur, retirées |
-| Ce qu'il reste à manger | **Deux modèles par plante, l'entier et le mangé** (1/1/2027) : dans une case à moitié mangée, une plante sur deux montre le second ([comment](FLORE.md#reste)). L'allure du blé, des pommes et du cactus juteux est validée, les autres aliments suivent |
+| Ce qu'il reste à manger | **Deux modèles par plante, l'entier et le mangé** (1/1/2027) : dans une case à moitié mangée, une plante sur deux montre le second ([comment](FLORE.md#reste)). Tous les aliments et toutes les plantes du joueur sont [dans le jeu](#ce-que-les-animaux-mangent), à la place de ceux du générateur, retiré |
 | Ombre des plantations | **Allumée** (1/1/2027) pour les fourrés et les saules nains, malgré [ce qu'elle coûte](#mesure-v5) quand il y en a partout |
 | Coraux | **Bien plus nombreux** (1/1/2027), pour s'approcher de l'image de l'océan ([combien et où](#recifs)) |
 | Taille des arbres | **Plus grands** : environ une fois et demie par rapport aux animaux. **Des arbres plus hauts que les autres pour les canopées** (31/12/2026) : dans une même essence, les hauteurs ne sont plus toutes égales |
@@ -831,7 +830,7 @@ Fait le 31/12/2026 dans `DA_Flora`, **avec l'accord du propriétaire**. Aucune p
   a plusieurs étages sans devenir une forêt de géants. Pour en voir moins, répéter les autres modèles dans `Variants`.
 - **Le cerisier** a un poids de 0,12 en forêt contre 0,3 à 0,9 pour les autres, et presque rien ailleurs : quelques taches roses. Son rose vient de la flore, et `MI_FoliageCherry` accorde l'ombre et la lumière de `M_Foliage`, réglées pour du vert.
 - **Le saule** ne pousse qu'au bord d'un lac : case **Lakeside** du type. Un lac est une eau fermée de 60 cases au plus (**Largest Lake**), la mer est bien plus grande.
-- **Les teintes** : `M_Foliage` est accordée à la flore d'avant, mesurée dans la [scène d'essai](PASSAGE.md#scene) sous la même lumière. Le vert, le sec, le froid et le chaud sont à trois degrés de teinte au plus de ceux de `M_Vegetation`, au
+- **Les teintes** : `M_Foliage` est accordée à la flore d'avant, mesurée dans la [scène d'essai](PASSAGE.md#scene) sous la même lumière. Le vert, le sec, le froid et le chaud sont à trois degrés de teinte au plus de ceux de l'ancienne matière, au
   lieu de six. Ils restent un peu plus sombres, à cause de l'ombre entre les feuilles.
 - **Les fruits pendent au bout des feuilles, et un grimpeur se tient dans la couronne**, quels que soient le port et la hauteur de l'arbre : la commande des modèles pose [ces places](PASSAGE.md#arbres) sur chacun. Ils sont aussi une fois et demie plus gros,
   comme les arbres.
@@ -891,7 +890,7 @@ La direction et la force du vent des feuilles sont celles de l'environnement (r�
   de la saison, des tourbillons, du relief et de l'outil « Vent » du joueur.
 - **Chemin.** `FEvoPlantWind` (dans `UEvoVegetationComponent`) le suit et l'écrit dans `RT_PlantWind`, une petite texture d'un point par case, seulement quand il change. Chaque plante y lit sa case : son
   numéro est le quatrième nombre de ses données par instance. Rien n'est donc renvoyé arbre par arbre quand le vent tourne.
-- **Matières.** Une seule fonction, `MF_PlantWind`, pour les feuilles (`M_Foliage`), l'herbe (`M_Grass`) et les autres plantes (`M_Vegetation`), où la case **PlantWind** est cochée. Vérifié à l'image dans une prairie :
+- **Matière.** Une fonction, `MF_PlantWind`, que lit `M_Foliage`, la matière de toutes les plantes. Vérifié à l'image dans une prairie :
   0,2 % des points changent sans vent, 4 % par fort vent.
 - **Allumer.** Remplir **Wind Map** dans un jeu de flore. Vide, rien n'est calculé et les plantes ne bougent plus.
 - **Ce qu'on voit.** Par temps calme, les feuilles bougent à peine. Quand le vent monte, elles battent plus et l'arbre penche sous le vent. Les rafales courent sur la forêt dans le sens du vent. Force pleine à
@@ -1041,7 +1040,7 @@ Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux pass
 - **L'essai définitif, face au jeu** : 5,65 ms en moyenne contre 5,67, et 6,09 au pire contre 6,06. Les trois aliments ne coûtent rien de plus que ceux d'aujourd'hui.
 - **Limites** : deux passages par vue, sans fenêtre, une seule carte graphique.
 
-**L'essai complet**, avec tous les aliments et toutes les plantations : dans une partie ordinaire, puis avec les sept plantations partout où leur climat le permet, ce qu'un joueur ne fera guère.
+**L'essai complet**, passé depuis dans le jeu, avec tous les aliments et toutes les plantations : dans une partie ordinaire, puis avec les sept plantations partout où leur climat le permet, ce qu'un joueur ne fera guère.
 
 | Vue | Jeu | Essai | Jeu, tout planté | Essai, tout planté | Le même, sans l'ombre des fourrés et des saules nains |
 |---|---|---|---|---|---|
@@ -1053,7 +1052,7 @@ Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux pass
 | Forêt, la caméra avance | 5,79 | 5,90 | 5,80 | 6,11 | 5,79 |
 | Prairie, la caméra avance | 5,33 | 5,41 | 5,39 | 5,53 | 5,49 |
 
-- **Dans une partie ordinaire, l'essai ne coûte rien de plus** : 5,62 ms en moyenne contre 5,58, et 6,05 au pire contre 6,07.
+- **Dans une partie ordinaire, l'essai ne coûte rien de plus** : 5,62 ms en moyenne contre 5,58, et 6,05 au pire contre 6,07. Une fois dans le jeu, anciens modèles retirés : 5,59 ms en moyenne, 6,00 au pire.
 - **L'ombre des fourrés et des saules nains se paie quand il y en a partout**, environ 10 000 plantes : 0,5 ms de plus à mi-hauteur, et une image sur cent à 26 ms au-dessus d'une prairie. Le propriétaire les veut (section 7), le jeu d'aujourd'hui n'en a pas.
   La moyenne reste sous 6,94 ms, mais il n'y aurait alors que 0,2 ms pour les animaux : à reprendre avec eux (A6) si un monde très planté saccade.
 
@@ -1079,9 +1078,9 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | B1 | Le passage de Blender à Unreal en une seule commande, fait le 30/12/2026 avec les 35 pièces provisoires, leurs mèches repliées sur leur racine, et un chêne : retouche, relance sans changement et refus vérifiés, un animal au repos identique des deux côtés. Étendu le même jour à [n'importe quel décor](PASSAGE.md#decors), avec ses matières et ses images : les 48 modèles des maquettes y passent sans aucun réglage ([le guide](PASSAGE.md)) | Oui |
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai, passé depuis dans le jeu (V3 et V4) | Oui |
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
-| [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
+| [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#6-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
 | [x] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés dans le jeu, fait et validé par le propriétaire le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), 129 modèles dans leur [budget](#6-budget-et-ordre), [mesurés](#mesure-v4), [chacun à la place de l'ancien](#aucune-plante-du-jeu-ne-disparaît), et des [récifs](#recifs). Les anciens modèles du générateur, leurs recettes, leur code et l'essai sont retirés | Oui |
-| [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`). *En cours : [comment montrer ce qu'il reste](FLORE.md#reste) est validé, avec sa [mesure](#mesure-v5) ; tous sont [dans l'essai](#ce-que-les-animaux-mangent), à valider par le propriétaire avant le jeu* | Oui |
+| [x] | V5 | **Les plantes à manger et celles que le joueur plante**, fait et validé par le propriétaire le 1/1/2027 : [trois formes de chaque, entières et mangées](#ce-que-les-animaux-mangent), branchées sur [le stock de la case](FLORE.md#reste), et [mesurées](#mesure-v5). Les anciens modèles, leurs recettes et le générateur entier sont retirés : tout vient de Blender, sauf le nuage et les embruns | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |

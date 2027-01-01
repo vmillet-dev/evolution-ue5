@@ -62,6 +62,8 @@ namespace EvoContentTests
 		{ TEXT("Forêt sans arbres dans la chaleur"), TEXT("/Game/Data/DA_Flora"), TEXT("Types (trees of a forest at 24 degrees)"), [](UObject& O) { As<UEvoFloraSet>(O).Types.RemoveAll([](const FEvoFloraType& Type) { return Type.Name == TEXT("PalmTree"); }); } },
 		{ TEXT("Tapis d'herbe au plafond, où l'herbe mangée ne se voit plus"), TEXT("/Game/Data/DA_Flora"), TEXT("GroundCover (grass of a plain)"), [](UObject& O) { for (FEvoGroundCoverType& Type : As<UEvoFloraSet>(O).GroundCover) { Type.ItemsPerCell = 5000.f; } } },
 		{ TEXT("Plante à trois modèles entiers et un seul mangé"), TEXT("/Game/Data/DA_Flora"), TEXT("Eaten"), [](UObject& O) { FEvoFloraType& Type = *As<UEvoFloraSet>(O).Types.FindByPredicate([](const FEvoFloraType& One) { return One.Name == TEXT("GrainEars"); }); Type.Eaten = { Type.Mesh }; } },
+		{ TEXT("Aliment qui n'a pas de modèle mangé"), TEXT("/Game/Data/DA_Flora"), TEXT("Eaten"), [](UObject& O) { As<UEvoFloraSet>(O).Types.FindByPredicate([](const FEvoFloraType& One) { return One.Name == TEXT("Browse"); })->Eaten.Empty(); } },
+		{ TEXT("Plante qui a un modèle mangé sans que rien ne dise quand le montrer"), TEXT("/Game/Data/DA_Flora"), TEXT("Types[0].Eaten"), [](UObject& O) { FEvoFloraType& Type = As<UEvoFloraSet>(O).Types[0]; Type.Eaten = Type.Variants; Type.Eaten.Add(Type.Mesh); } },
 		{ TEXT("Arbre qui porte un fruit que rien ne fait pendre"), TEXT("/Game/Data/DA_Flora"), TEXT("Types[0].Fruit"), [](UObject& O) { FEvoFloraType& Type = As<UEvoFloraSet>(O).Types[0]; Type.Fruit = Type.Mesh; } },
 		// Powers
 		{ TEXT("a tool that plants an unknown plant"), Reef, TEXT("Planting"), [](UObject& O) { Action<UEvoAction_Plant>(O).Planting = TEXT("Nowhere"); } },
