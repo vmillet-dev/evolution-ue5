@@ -130,7 +130,13 @@ tiennent partout où la case peut en porter, et il y en a autant d'entières qu'
 - **Une plante mangée attend un peu avant de redevenir entière** : un cinquième de ce que la case peut porter. Sans cela, elle [clignoterait sous un troupeau](UNIVERS.md#mesure-v5).
 - **Ce que le joueur plante commence à 10 % de ce que la case peut porter.** Le modèle mangé est donc aussi celui d'un jeune plant : petit et terne, jamais mort.
 - Sans **Eaten**, l'ancien affichage reste : chaque plante pâlit et rapetisse (**Depleted Color**, **Depleted Scale**), ou il y en a moins (`Stock`).
+- **Une carcasse n'a pas de modèle mangé** : rien ne la fait repousser. Le squelette suit le stock, et les os épars, plus nombreux (**Density**), restent jusqu'au bout.
 - `Evolution.Environnement.Aliments` remplit et vide chaque aliment, dans la flore du jeu et dans chaque [essai](#essai), et compte ce qui s'en voit.
+
+<a id="nuages"></a>
+
+**Un nuage d'insectes** (**Particles**) suit le stock d'un aliment : moins il en reste, moins il y en a. Un modèle par nuage. Venu de Blender, il garde ses couleurs : **Material** reste vide, et **Mesh Size** est sa largeur dans Blender, en centimètres.
+**Size** est sa largeur dans le jeu, en fraction d'une case, et **Height** le tient au-dessus de l'herbe, qui le cacherait.
 
 Deux réglages valent pour toute la flore : **Wind Map**, la texture où s'écrit [le vent de la simulation](UNIVERS.md#vent), et **Clear Around Camera**, sous laquelle les arbres que la caméra traverse ne sont pas dessinés.
 

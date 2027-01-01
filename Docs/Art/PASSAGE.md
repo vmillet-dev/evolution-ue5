@@ -50,6 +50,9 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/feuilles_a_brouter.blend`, `tubercules.blend` | Trois touffes de jeunes tiges ; patates rousses, patates violettes et racines orange. Entières puis mangées | `SM_Browse`, `SM_Tuber` ; puis `_Eaten` |
 | `decors/algues.blend` | Trois nappes d'algues et trois laminaires, entières puis mangées | `SM_Algae`, `SM_Kelp` ; puis `_Eaten` |
 | `decors/plantations.blend` | Ce que le joueur plante pour nourrir : trois groupes de champignons en entonnoir, trois de lichen, deux autres cactus juteux. Entiers, puis mangés ou encore jeunes | `SM_Chanterelle`, `SM_Lichen`, `SM_JuicyCactus_2`, `_3` ; puis `_Eaten` |
+| `decors/abris_et_soins.blend` | Ce que le joueur plante pour abriter et soigner : trois fourrés épineux, deux saules nains, trois herbes qui soignent, trois récifs | `SM_Thicket`, `SM_DwarfWillow`, `SM_HealingHerb`, `SM_PlantedReef` |
+| `decors/restes.blend` | Ce que laisse une carcasse : deux squelettes, trois jonchées d'os, deux groupes de champignons pâles | `SM_Skeleton`, `SM_Bones`, `SM_PaleFungi` |
+| `decors/insectes.blend` | Un papillon de nuit du sous-bois, un moucheron des essaims, une mouche des carcasses. [Le jeu en fait des nuages](FLORE.md#nuages) | `SM_Insect`, `SM_Midge`, `SM_Fly` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.

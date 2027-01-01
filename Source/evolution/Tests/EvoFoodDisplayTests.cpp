@@ -291,13 +291,24 @@ void FEvoFoodDisplaySpec::Define()
 	{
 		for (const UEvoFloraSet* Flora : FindFloras())
 		{
-			for (const TCHAR* Name : { TEXT("Thicket"), TEXT("HealingHerbs"), TEXT("DwarfWillows") })
+			for (const TCHAR* Name : { TEXT("Thicket"), TEXT("HealingHerbs"), TEXT("DwarfWillows"), TEXT("Reef") })
 			{
 				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
 				const UEvoFloraSet& Only = ShowOnly(*Flora, Name);
+				const bool bReef = Name == FStringView(TEXT("Reef"));
+				if (bReef && Only.Types[0].Layer != EEvoFloraLayer::Aquatic)
+				{
+					// The flora of the game still keeps its planted reefs among the land plants, and shows none of them (ROADMAP.md, V5).
+					continue;
+				}
 				TestEqual(What + TEXT(", plantes avant d'en planter"), Look(Only, Name).Whole, 0);
 				Sim().Plant(Name, Every, {}, 1.f);
-				const int32 Full = Look(Only, Name).Whole;
+				const FShown All = Look(Only, Name);
+				const int32 Full = All.Whole;
+				if (bReef)
+				{
+					TestEqual(What + TEXT(", récifs qui sortent de l'eau"), All.OutOfWater, 0);
+				}
 				Sim().Plant(Name, Every, {}, -0.5f);
 				const int32 Half = Look(Only, Name).Whole;
 				Sim().Plant(Name, Every, {}, -0.5f);

@@ -353,7 +353,7 @@ struct EVOLUTION_API FEvoCellParticles
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
 	TObjectPtr<UStaticMesh> Mesh;
 
-	/** Must read per-instance custom data 0..2 for its colour (M_Speck does). */
+	/** None: the colours of the model. Else it must read per-instance custom data 0..2 for its own (M_Speck does). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Particles")
 	TObjectPtr<UMaterialInterface> Material;
 
