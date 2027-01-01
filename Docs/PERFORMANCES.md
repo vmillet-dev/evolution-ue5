@@ -36,7 +36,7 @@ La vue de mi-hauteur regarde la mer de cette planète : au-dessus d’une forêt
 | Un pas de simulation | 0,70 ms en moyenne (paquet) |
 | dont animaux · champs · nourritures · climat · statistiques | 0,44 · 0,13 · 0,04 · 0,03 · 0,03 ms |
 | Une naissance, du génome au corps | 1,2 µs |
-| Ouvrir une planète, sans son décor | 5 ms |
+| Ouvrir une planète, sans son décor | 8 ms depuis le 1/1/2027 (5 avant) : le [lieu de naissance](MONDE.md#climat) du troupeau se juge sur neuf cases à la ronde |
 | Garder un moment | 0,5 ms prises au jeu, le premier d’une session compris, sur le disque en 0,5 s, 1,5 Mo |
 | Un animal en mémoire | 1 464 octets |
 | Première ouverture d’une page | recherche 27 ms, animal 9, comparaison 8, arbre 7, espèce 5, les autres sous 1,2 ; ensuite 1,7 au plus |
@@ -163,12 +163,13 @@ par rebond en même temps que les ombres. À l’ouverture d’un monde, la cart
 s’arrête. Le défaut est signalé depuis la version 5.8, [avec ce calcul](https://forums.unrealengine.com/t/ue-5-8-2-dx12-repeated-device-hung-crashes-in-nanite-vsm-shortly-after-map-load-on-rtx-4080-super/2836649)
 et [avec cette parade](https://forums.unrealengine.com/t/5-8-4-gpu-hang-dxgi-error-device-hung-in-nanite-micropolyrasterize-with-lumen-on-async-compute/2857439), sans réponse d’Epic.
 
-Compté le 1er janvier 2027 en créant 99 planètes dans le paquet Shipping, dont 86 en alternant la parade et le réglage du moteur (RTX 5070 Ti, pilote 616.56) :
+Compté le 1er janvier 2027 en créant 129 planètes dans le paquet Shipping, dont 86 en alternant la parade et le réglage du moteur (RTX 5070 Ti, pilote 616.56) :
 
 | Version | Réglage | Blocages |
 |---|---|---|
 | Monde avec régions humides et sèches | celui du moteur | 5 sur 31 |
-| La même | le nôtre | 0 sur 43 |
+| La même | le nôtre | 0 sur 58 |
+| La même, avec la naissance au cœur des terres vertes et le matin | le nôtre | 0 sur 15 |
 | Précédente (`39c5029`) | celui du moteur | 0 sur 25 |
 
 La parade coûte 0,44 ms de carte graphique par image. L’image moyenne passe de 5,92 à 6,12 ms en orbite et de 5,65 à 6,05 ms au-dessus d’une prairie ; ailleurs, l’écart va de −0,11 à +0,18 ms. Mesuré avec
