@@ -14,6 +14,7 @@
 #include "Genetics/EvoGenomeConfig.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Crc.h"
+#include "Planet/EvoFloraSet.h"
 #include "Planet/EvoOrbitCameraPawn.h"
 #include "Planet/EvoPlanet.h"
 #include "Simulation/EvoHexGrid.h"
@@ -127,6 +128,40 @@ void FEvoDrawingSpec::Define()
 			TestNearlyEqual(TEXT("Mesure"), Pair.Value, 2.f * Pair.Key, 1e-3f * Pair.Key);
 		}
 		TestTrue(TEXT("La tête levée dépasse le milieu du corps"), One.Top > One.Middle && One.Ahead > 0.f && One.Behind > 0.f);
+	});
+
+	It(TEXT("Un adulte ordinaire fait le tiers d'un arbre : ni géant dans la forêt, ni perdu dans l'herbe"), [this]()
+	{
+		const UEvoFloraSet* Flora = LoadObject<UEvoFloraSet>(nullptr, TEXT("/Game/Data/DA_Flora.DA_Flora"));
+		if (!TestNotNull(TEXT("La flore du jeu"), Flora))
+		{
+			return;
+		}
+		// Everything is relative to the distance between two cells.
+		float Tree = 0.f;
+		int32 Kinds = 0;
+		for (const FEvoFloraType& Type : Flora->Types)
+		{
+			if (Type.Layer == EEvoFloraLayer::Canopy)
+			{
+				Tree += Type.Size;
+				++Kinds;
+			}
+		}
+		if (!TestGreaterThan(TEXT("Sortes d'arbres"), Kinds, 0))
+		{
+			return;
+		}
+		Tree /= Kinds;
+		for (int32 Archetype = 0; Archetype < Sim().GetNumArchetypes(); ++Archetype)
+		{
+			const UEvoCreatureVisualSet& Set = *Sim().GetArchetype(Archetype)->Visuals;
+			FEvoCreatureLook Look;
+			Look.Read(Set, *Sim().GetGenomeConfig());
+			const FEvoGenome Founder = Sim().MakeFounderGenome(Archetype);
+			const float Share = Look.Measure(Sim().ComputePhenotype(Founder, Archetype).Body, Look.GetScale(Founder, 1.f, 1.f, 1.f)).Top / Tree;
+			TestTrue(FString::Printf(TEXT("%s : un adulte, tête levée, fait %.0f %% d'un arbre (30 à 40)"), *Set.GetName(), 100.f * Share), Share > 0.3f && Share < 0.4f);
+		}
 	});
 
 	It(TEXT("Chaque vivant est dessiné, un mort s'efface en un peu plus d'une seconde"), [this]()

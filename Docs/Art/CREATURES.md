@@ -159,6 +159,11 @@ formule du jeu). La marche fournie reproduit exactement ces formules, avec un l�
 
 ## 6. Ce qui reste réglable dans l'apparence
 
+Section *Proportions* de `DA_Visuals_*` : `BodyRadius` est **la taille de tous les animaux**, en part de l'écart entre deux cases, et `SizeScaleRange`
+l'écart entre la plus petite et la plus grande espèce. Un adulte ordinaire fait environ le tiers d'un arbre, [choix du propriétaire](UNIVERS.md)
+(section 7) : `Evolution.Rapide.Dessin` refuse toute autre échelle, que l'on touche aux animaux ou aux arbres. Des animaux plus petits font plus de pas
+pour la même distance.
+
 Section *Skeleton* de `DA_Visuals_*` (`FEvoSkeletonLook`) :
 
 - *Proportions* : `GirthScale`, `LegScale`, `HeadSize`, `TrunkDepth` (section plus haute que large), `LeglessDepth`

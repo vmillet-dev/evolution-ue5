@@ -16,8 +16,6 @@ namespace EvoCreatureEffectsPrivate
 	constexpr float Gravity = 4.f;
 	/** What an animal that is not drawn near the camera does is shown up to there (world units). */
 	constexpr float ActionDistance = 3500.f;
-	/** Size of an animal that is no longer there, relative to the distance between two cells. */
-	constexpr float UnknownScale = 0.068f;
 
 	/** Free limbs show in the skeleton: no particle. */
 	bool FindCue(EEvoCreatureAction Action, EEvoBehaviourCue& Out)
@@ -168,9 +166,11 @@ bool FEvoCreatureEffects::Show(const FEvoActionRecord& Record, const UEvoSimulat
 		Emitter.Up = Emitter.Ground.GetSafeNormal();
 		FVector Other;
 		EvoPlacement::MakeTangentBasis(Emitter.Up, Emitter.Forward, Other);
-		Emitter.Scale = UnknownScale * Placement.Spacing;
 		const FEvoCreature* Creature = Simulation.FindCreature(Record.CreatureId);
 		Emitter.Archetype = Creature ? Creature->Archetype : 0;
+		// Not drawn, or no longer there: the size of an ordinary one.
+		const UEvoCreatureVisualSet* Set = Sets.IsValidIndex(Emitter.Archetype) ? Sets[Emitter.Archetype].Set.Get() : nullptr;
+		Emitter.Scale = Set ? Set->BodyRadius * Placement.Spacing : 0.f;
 	}
 	if (!Sets.IsValidIndex(Emitter.Archetype) || !Sets[Emitter.Archetype].Set.IsValid())
 	{
