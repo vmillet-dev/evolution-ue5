@@ -1,6 +1,6 @@
 # Tenir 144 images par seconde
 
-[État](#etat) · [Mesurer](#mesurer) · [Où va le temps](#couts) · [Décisions](#decisions) · [Complexité](#complexite) · [Écarts au moteur](#moteur) · [Autre fil](#parallele)
+[État](#etat) · [Mesurer](#mesurer) · [Où va le temps](#couts) · [Décisions](#decisions) · [Complexité](#complexite) · [Écarts au moteur](#moteur) · [Carte figée](#carte) · [Autre fil](#parallele)
 
 **Objectif.** 2 000 animaux à 144 images par seconde (6,94 ms par image), sans perdre de fonction ni de facteur évolutif.
 Il est tenu en moyenne dans toutes les vues et à toutes les vitesses. La vitesse ×100 n’est pas atteinte : la planète avance alors
@@ -153,6 +153,29 @@ et à l’arrêt en orbite, avec ou sans elle, l’image moyenne et celle de la 
 
 Un nouvel effet se crée dans Niagara et se branche sur `OnEffectStarted` du Blueprint de l’effet. Activer alors le plugin
 dans `evolution.uproject`.
+
+<a id="carte"></a>
+
+## Quand la carte graphique se fige
+
+`r.Lumen.DiffuseIndirect.AsyncCompute=0` ([DefaultEngine.ini](../Config/DefaultEngine.ini)) n’est pas une optimisation, c’est la parade à un défaut du moteur. Par défaut, Unreal calcule l’éclairage
+par rebond en même temps que les ombres. À l’ouverture d’un monde, la carte se bloque alors parfois (`DXGI_ERROR_DEVICE_HUNG`) dans le tri des ombres des objets sans Nanite, `CullPerPageDrawCommandsCs`, et le jeu
+s’arrête. Le défaut est signalé depuis la version 5.8, [avec ce calcul](https://forums.unrealengine.com/t/ue-5-8-2-dx12-repeated-device-hung-crashes-in-nanite-vsm-shortly-after-map-load-on-rtx-4080-super/2836649)
+et [avec cette parade](https://forums.unrealengine.com/t/5-8-4-gpu-hang-dxgi-error-device-hung-in-nanite-micropolyrasterize-with-lumen-on-async-compute/2857439), sans réponse d’Epic.
+
+Compté le 1er janvier 2027 en créant 99 planètes dans le paquet Shipping, dont 86 en alternant la parade et le réglage du moteur (RTX 5070 Ti, pilote 616.56) :
+
+| Version | Réglage | Blocages |
+|---|---|---|
+| Monde avec régions humides et sèches | celui du moteur | 5 sur 31 |
+| La même | le nôtre | 0 sur 43 |
+| Précédente (`39c5029`) | celui du moteur | 0 sur 25 |
+
+La parade coûte 0,44 ms de carte graphique par image. L’image moyenne passe de 5,92 à 6,12 ms en orbite et de 5,65 à 6,05 ms au-dessus d’une prairie ; ailleurs, l’écart va de −0,11 à +0,18 ms. Mesuré avec
+`Arbres` et 2 000 animaux, sans fenêtre, deux séries de chaque en alternance : le repère de 6,94 ms est tenu dans toutes les vues.
+
+À chaque nouvelle version du moteur, retirer la ligne et créer une vingtaine de planètes dans le paquet Shipping : un seul blocage, et elle revient. Le blocage laisse une trace `.nv-gpudmp` dans
+`Saved/Crashes`, et un événement `nvlddmkm` 153 dans le journal Système de Windows. Ni l’éditeur ni les tests automatisés ne l’ont montré.
 
 <a id="parallele"></a>
 

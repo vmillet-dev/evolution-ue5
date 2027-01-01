@@ -25,6 +25,7 @@ La pluie est tirée à l’ouverture d’une planète, puis enregistrée avec el
 
 Compté sur les graines 8919, 64352, 1000 et 77 du monde par défaut, avec un contraste de 0,8 : de 156 à 202 cases de forêt au lieu de 27 à 35, et de 110 à 142 cases boisées à deux cases de l’eau ou plus, contre aucune. Les déserts restent (277 à 396 cases au lieu de 230 à 379), et il y a 11 à 23 % d’herbe possible en plus.
 Sur les 30 parties témoins, la vie s’en porte mieux : à 30 minutes, 736 animaux en médiane au lieu de 297, et 105 au moins au lieu de 5. Pluie éteinte, ces 30 parties sont restées identiques, chiffre pour chiffre.
+Avec 2 000 animaux et la forêt au plus haut, une image demande 6,12 ms au plus en moyenne, pour un repère de 6,94 ([mesure](PERFORMANCES.md#carte)).
 
 ## Ce que calcule le jeu
 

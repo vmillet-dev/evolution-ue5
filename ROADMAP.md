@@ -75,7 +75,8 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), et n’import
   première tête finie.*
 - [ ] **Monde cohérent.** Demandé par le propriétaire le 31/12/2026 : le monde, les biomes et les espèces au bon endroit, et un éditeur lisible. *Fait le 1/1/2027, à regarder par lui : [chaque arbre dans son
   climat](Docs/Art/UNIVERS.md#semer), [des régions humides et sèches](Docs/MONDE.md#climat) où les forêts entrent dans les terres, la vraie planète dans la fenêtre de l’éditeur, et une nouvelle partie qui s’ouvre sur son premier
-  troupeau. Les défis gardent leur ancien climat : leur donner la pluie demande de régler leur difficulté à nouveau.*
+  troupeau. Les défis gardent leur ancien climat : leur donner la pluie demande de régler leur difficulté à nouveau. Avec son accord, la branche rejoint `main` : elle y corrige aussi deux arrêts du jeu à la création
+  d’une planète, celui du paquet Development, que `main` a encore, et la [carte graphique qui se fige](Docs/PERFORMANCES.md#carte), vue avec ce monde seulement.*
 - [ ] **M1 à M3 · Monde.** Sol et mi-hauteur ; lumière, ciel et eau ; les huit biomes un par un, comparés à leur image de référence, puis saisons, météo et nuit.
 
 <a id="ouverts"></a>
