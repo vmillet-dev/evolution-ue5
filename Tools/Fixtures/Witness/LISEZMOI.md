@@ -39,6 +39,6 @@ Les autres dossiers sont des archives. Aucun test ne les lit, elles servent à c
 | `I34` | Même vie que `7E2`. Une première fois arrive aussi en évolution libre, dix empreintes changent |
 | `V20` | Les portées ne sont plus triées par poids, et un hybride vivant empêche toujours une séparation : 454 animaux en moyenne à 30 minutes au lieu de 258 |
 | `V20-Sens-v1` | Les mêmes parties que `V20`, avec l’empreinte des organes sensoriels |
-| `V21` | Il ne [pleut plus partout pareil](../../../Docs/MONDE.md#climat), et le premier troupeau naît au milieu des terres les plus vertes : 487 animaux en moyenne à 30 minutes au lieu de 454, 20 espèces nées dans les 30 parties au lieu de 11 |
+| `V21` | Il ne [pleut plus partout pareil](../../../Docs/MONDE.md#climat), et le premier troupeau naît un matin, au milieu des terres les plus vertes : 602 animaux en moyenne à 30 minutes au lieu de 454, 21 espèces nées dans les 30 parties au lieu de 11 |
 
 Dix graines détectent une régression. Elles ne suffisent pas à juger la survie ou l'équilibre : voir les [expériences](../../../Docs/TESTS.md#experiences).

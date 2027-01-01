@@ -248,8 +248,23 @@ void FEvoScreenAnimalSpec::Define()
 		}
 		const TOptional<FVector2D> Bare = S.InGame([&All]()
 		{
-			for (double X = 0.3; X < 0.7; X += 0.05) { for (double Y = 0.3; Y < 0.7; Y += 0.05) { const FVector2D At(X, Y); if (!All.ContainsByPredicate([&At](const FTarget& One) { return FVector2D::Distance(One.At, At) < 0.12; })) { return TOptional<FVector2D>(At); } } }
-			return TOptional<FVector2D>();
+			// The place furthest from them all: seen from so close, a body reaches far from its middle.
+			TOptional<FVector2D> Out;
+			double Most = 0.12;
+			for (double X = 0.3; X < 0.7; X += 0.05)
+			{
+				for (double Y = 0.3; Y < 0.7; Y += 0.05)
+				{
+					double Closest = 1.;
+					for (const FTarget& One : All) { Closest = FMath::Min(Closest, FVector2D::Distance(One.At, FVector2D(X, Y))); }
+					if (Closest > Most)
+					{
+						Most = Closest;
+						Out = FVector2D(X, Y);
+					}
+				}
+			}
+			return Out;
 		});
 		if (!TestTrue(TEXT("Un endroit du sol est nu"), Bare.IsSet())) { return; }
 		S.MoveTo(*Bare);

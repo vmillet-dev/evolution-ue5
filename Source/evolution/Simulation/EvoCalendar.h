@@ -42,6 +42,8 @@ public:
 	 * it was in: the shifts absorb the change of length.
 	 */
 	void SetLevers(float SeasonTilt, float DaySeconds, float YearSeconds, int64 Step, float Time);
+	/** A planet begins in the middle of the morning of a place, known by its angle around the axis of the sun, in degrees. */
+	void BeginInTheMorning(double Angle);
 	/** As they were saved. */
 	void RestoreLevers(const FEvoSkyLevers& Saved) { Levers = Saved; }
 	const FEvoSkyLevers& GetLevers() const { return Levers; }

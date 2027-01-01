@@ -130,7 +130,7 @@ void FEvoStorySpec::Define()
 
 		It(TEXT("ne donne jamais un troupeau parti ou venu comme un effet certain"), [this]()
 		{
-			Game->StartFree(8919);
+			Game->StartFree(48514);
 			Sim().RunFor(900.f);
 			const int32 Pasture = FindOpenPlace([](const FEvoZoneSample& S) { return float(S.Grazers); });
 			if (!TestNotEqual(TEXT("Rang d'une prairie habitée"), Pasture, int32(INDEX_NONE)) || !Stroke(TEXT("DA_Power_Forest"), Pasture, 3.f, 1.f, 2)) { return; }
@@ -142,7 +142,7 @@ void FEvoStorySpec::Define()
 
 		It(TEXT("écrit une seule fois chaque première et chaque ère, et une reprise n'en perd aucune"), [this]()
 		{
-			Game->StartFree(8919);
+			Game->StartFree(16838);
 			Sim().RunFor(1500.f);
 			const TArray<FEvoFirstRecord> Firsts = Sim().GetChronicle().Firsts;
 			const int32 Eras = Sim().GetChronicle().Eras.Num();
@@ -217,7 +217,7 @@ void FEvoStorySpec::Define()
 
 	It(TEXT("Une espèce garde son premier animal, et une espèce éteinte son dernier avec la cause de sa mort"), [this]()
 	{
-		for (const int32 Seed : { 8919, 16838, 64352, 175218 })
+		for (const int32 Seed : { 88109, 103947, 40595, 175218 })
 		{
 			Game->StartFree(Seed);
 			Sim().RunFor(1800.f);

@@ -13,6 +13,9 @@ namespace EvoFieldsPrivate
 	static FName PendingId(int32 Layer) { return FName(*FString::Printf(TEXT("Pending.%d"), Layer)); }
 	static FName SourcesId(FName Channel) { return FName(*(Channel.ToString() + TEXT(".Sources"))); }
 
+	/** The sun turns around an axis that leans. */
+	static FQuat GetSunTilt() { return FRotator(0.f, 0.f, 23.f).Quaternion(); }
+
 	/** The step of the last regular update at or before Step. */
 	static int64 LastBeat(int64 Step, int32 Interval) { return Step - Step % FMath::Max(1, Interval); }
 }
@@ -38,6 +41,18 @@ void UEvoSimulation::StartFields()
 	ComputeFeltTemperature();
 	ComputeAmbientNoise();
 	for (int64& Step : WorldFields.LastStep) { Step = StepCount; }
+}
+
+void UEvoSimulation::BeginInTheMorning()
+{
+	FVector Herd = FVector::ZeroVector;
+	for (const FEvoCreature& Creature : Creatures)
+	{
+		Herd += FVector(Grid->GetCellCenter(Creature.Cell));
+	}
+	const FVector Place = EvoFieldsPrivate::GetSunTilt().UnrotateVector(Herd);
+	Calendar.BeginInTheMorning(FMath::RadiansToDegrees(FMath::Atan2(Place.Y, Place.X)));
+	StartFields();
 }
 
 void UEvoSimulation::SaveFields(TArray<FEvoFieldSave>& Out) const
@@ -366,7 +381,7 @@ void UEvoSimulation::UpdateSun(int64 Step)
 	WorldFields.Declination = Seasons.BaseDeclination + TiltDegrees * Swing;
 	// The season of a cell is SeasonLatitude x SeasonSwing: exactly 0 without tilt, mean 0 over a year.
 	WorldFields.SeasonSwing = Swing * TiltDegrees / FMath::Max(1.f, Seasons.ReferenceTilt);
-	const FQuat Tilt = FRotator(0.f, 0.f, 23.f).Quaternion();
+	const FQuat Tilt = EvoFieldsPrivate::GetSunTilt();
 	WorldFields.SunAxis = FVector3f(Tilt.RotateVector(FVector::UpVector));
 	// SeasonTilt 0 and BaseDeclination 12: the fixed course of a sun without seasons.
 	SunDirection = FVector3f(-(Tilt * FRotator(-WorldFields.Declination, GetSunAngle(), 0.f).Quaternion()).GetForwardVector());

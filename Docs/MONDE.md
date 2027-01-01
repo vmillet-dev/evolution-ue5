@@ -20,15 +20,16 @@ Les régions sont tirées de la graine, autant humides que sèches. À zéro, l�
 
 **Le premier troupeau naît au milieu des terres les plus vertes**, à découvert : là où l’herbe est la meilleure à neuf cases à la ronde, le pays que parcourent ses premières générations. Ni le bord de l’eau ni l’herbe du point
 de départ ne comptent. Un même troupeau posé à 600 endroits de 40 planètes l’a montré : sa survie suit l’herbe à neuf cases (corrélation de 0,76), bien moins celle à quatre cases (0,45) ou à vingt (0,38). La caméra se tourne vers
-lui à l’ouverture de la planète. Dans les défis, il naît toujours au même endroit qu’avant.
+lui à l’ouverture de la planète, et **le jour commence au milieu de sa matinée** : l’heure était la même partout, et une nouvelle partie sur deux s’ouvrait de nuit. Dans les défis, le lieu et l’heure n’ont pas changé.
 
 La pluie est tirée à l’ouverture d’une planète, puis enregistrée avec elle. Une partie ou un modèle d’avant garde donc son climat. La même graine recommencée depuis le début garde son relief et reçoit la pluie.
 
 Compté sur les graines 8919, 64352, 1000 et 77 du monde par défaut, avec un contraste de 0,8 : de 156 à 202 cases de forêt au lieu de 27 à 35, et de 110 à 142 cases boisées à deux cases de l’eau ou plus, contre aucune. Les déserts restent (277 à 396 cases au lieu de 230 à 379), et il y a 11 à 23 % d’herbe possible en plus.
-Avec la pluie et ce lieu de naissance, le début d’une partie est plus sûr. Sur 128 planètes de quatre mondes, sans joueur et pendant cinq minutes, aucun troupeau ne s’éteint ni ne tombe sous cinq animaux ; avant, 5 s’éteignaient et
-33 passaient sous cinq. Ensuite l’écart se referme : à vingt minutes, 167 animaux en médiane au lieu de 142 sur 40 planètes, et avec des chasseurs le lieu de naissance ne compte plus à trente minutes. Pluie éteinte, rien ne change.
+Avec la pluie et ce lieu de naissance, le début d’une partie est plus sûr. Sur 128 planètes de quatre mondes, sans joueur et pendant cinq minutes, aucun troupeau ne s’éteint et un seul tombe sous cinq animaux ; avant, 5 s’éteignaient
+et 33 passaient sous cinq. Ensuite l’écart se referme : à vingt minutes, 165 animaux en médiane au lieu de 142 sur 40 planètes, et avec des chasseurs le lieu de naissance ne compte plus à trente minutes. Pluie éteinte, rien ne change.
 
-**La planète proposée d’abord** (`Seed` de `DA_Level_Prototype`, 91343) a été choisie parmi 3 000 : les huit biomes se voient dès l’ouverture, et la vie y démarre bien : en quatre parties, 123 animaux en médiane à cinq minutes, contre 42 pour la précédente (64352).
+**La planète proposée d’abord** (`Seed` de `DA_Level_Prototype`, 35782) a été choisie parmi 3 000 : ses huit biomes se voient dès l’ouverture, au printemps. La vie y démarre bien dans les quatre mondes qui ont des terres, même l’archipel : en cinq parties,
+132 animaux en médiane à cinq minutes et 212 à douze, contre une quarantaine pour la précédente (64352).
 Avec 2 000 animaux et la forêt au plus haut, une image demande 6,12 ms au plus en moyenne, pour un repère de 6,94 ([mesure](PERFORMANCES.md#carte)).
 
 ## Ce que calcule le jeu

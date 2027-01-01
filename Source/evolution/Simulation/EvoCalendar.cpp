@@ -9,7 +9,7 @@ namespace
 	constexpr float ShortestDay = 10.f;
 	constexpr float ShortestYear = 60.f;
 	constexpr float SteepestTilt = 40.f;
-	/** Where the sun stands when a planet begins, in degrees: a morning over the first animals. */
+	/** Where the sun stands when a planet begins, in degrees, before its shift. */
 	constexpr float FirstMorning = 35.f;
 }
 
@@ -60,6 +60,13 @@ float FEvoCalendar::GetGrowth(float Side, float YearPhase, float Tilt) const
 	}
 	const FEvoCalendarSettings& Seasons = Rules->Fields.Calendar;
 	return FMath::Max(0.05f, 1.f + Seasons.GrowthSwing * Side * FMath::Sin(2.f * UE_PI * YearPhase) * Tilt / FMath::Max(1.f, Seasons.ReferenceTilt));
+}
+
+void FEvoCalendar::BeginInTheMorning(double Angle)
+{
+	// The sun shines from the other side of its angle. It rises a quarter of a turn before its highest point.
+	constexpr double BeforeNoon = 50.0;
+	Levers.DayShift = FMath::Fmod(Angle + 180.0 - BeforeNoon - FirstMorning, 360.0);
 }
 
 void FEvoCalendar::SetLevers(float SeasonTilt, float DaySeconds, float YearSeconds, int64 Step, float Time)

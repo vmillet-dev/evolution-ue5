@@ -72,7 +72,7 @@ void FEvoScreenMomentSpec::Define()
 	It(TEXT("La naissance d'une espèce : la scène montre l'un d'eux et nomme la mère, puis le joueur lui donne un nom"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen& S = *Screen;
-		if (!S.OpenPlanet(64352, 12.f, true)) { return; }
+		if (!S.OpenPlanet(175218, 6.f, true)) { return; }
 		// A species born here, the youngest that still lives.
 		const int32 Born = S.InGame([]()
 		{

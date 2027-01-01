@@ -118,6 +118,24 @@ void FEvoRainSpec::Define()
 		}
 	});
 
+	It(TEXT("Une nouvelle planète commence le matin de son premier troupeau, où qu'il naisse"), [this]()
+	{
+		for (int32 Index = 0; Index < 10; ++Index)
+		{
+			Game->StartAlone(1000 + 7919 * Index);
+			auto CountInTheDark = [this]()
+			{
+				int32 Out = 0;
+				for (const FEvoCreature& Creature : Sim().GetCreatures()) { Out += Sim().IsCellNight(Creature.Cell); }
+				return Out;
+			};
+			TestEqual(FString::Printf(TEXT("Graine %d : animaux dans la nuit à l'ouverture"), 1000 + 7919 * Index), CountInTheDark(), 0);
+			Game->Simulation().RunFor(60.f);
+			// Near a pole in winter the day is short: some have walked into the evening.
+			TestTrue(FString::Printf(TEXT("Graine %d : %d animaux sur %d dans la nuit après une minute"), 1000 + 7919 * Index, CountInTheDark(), Sim().GetCreatures().Num()), CountInTheDark() * 4 <= Sim().GetCreatures().Num());
+		}
+	});
+
 	It(TEXT("Une partie reprise garde sa pluie, et une partie qui n'en avait pas garde son climat"), [this]()
 	{
 		const FEvoStartWorld& World = *EvoTest::FindLevel(EvoTest::Sandbox)->FindStart(TEXT("Generated"));

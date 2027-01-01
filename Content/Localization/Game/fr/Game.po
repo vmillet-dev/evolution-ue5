@@ -4,8 +4,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Game\n"
-"POT-Creation-Date: 2027-01-01 03:48\n"
-"PO-Revision-Date: 2027-01-01 03:48\n"
+"POT-Creation-Date: 2027-01-01 04:57\n"
+"PO-Revision-Date: 2027-01-01 04:57\n"
 "Language-Team: \n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
@@ -10934,351 +10934,351 @@ msgid "The zone \"{0}\" ends after {1} s: its conditions return to normal."
 msgstr "La zone « {0} » prend fin après {1} s. Les conditions reviennent à la normale."
 
 #. Key:	EarlySpring
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(742)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(742)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(757)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(757)
 msgctxt "EvoFields,EarlySpring"
 msgid "early spring"
 msgstr "début de printemps"
 
 #. Key:	LateSpring
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(742)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(742)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(757)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(757)
 msgctxt "EvoFields,LateSpring"
 msgid "late spring"
 msgstr "fin de printemps"
 
 #. Key:	MidSpring
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(742)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(742)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(757)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(757)
 msgctxt "EvoFields,MidSpring"
 msgid "mid spring"
 msgstr "plein printemps"
 
 #. Key:	EarlySummer
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(743)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(743)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(758)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(758)
 msgctxt "EvoFields,EarlySummer"
 msgid "early summer"
 msgstr "début d’été"
 
 #. Key:	LateSummer
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(743)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(743)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(758)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(758)
 msgctxt "EvoFields,LateSummer"
 msgid "late summer"
 msgstr "fin d’été"
 
 #. Key:	MidSummer
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(743)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(743)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(758)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(758)
 msgctxt "EvoFields,MidSummer"
 msgid "midsummer"
 msgstr "plein été"
 
 #. Key:	EarlyAutumn
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(744)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(744)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(759)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(759)
 msgctxt "EvoFields,EarlyAutumn"
 msgid "early autumn"
 msgstr "début d’automne"
 
 #. Key:	LateAutumn
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(744)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(744)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(759)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(759)
 msgctxt "EvoFields,LateAutumn"
 msgid "late autumn"
 msgstr "fin d’automne"
 
 #. Key:	MidAutumn
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(744)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(744)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(759)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(759)
 msgctxt "EvoFields,MidAutumn"
 msgid "mid autumn"
 msgstr "plein automne"
 
 #. Key:	EarlyWinter
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(745)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(745)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(760)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(760)
 msgctxt "EvoFields,EarlyWinter"
 msgid "early winter"
 msgstr "début d’hiver"
 
 #. Key:	LateWinter
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(745)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(745)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(760)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(760)
 msgctxt "EvoFields,LateWinter"
 msgid "late winter"
 msgstr "fin d’hiver"
 
 #. Key:	MidWinter
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(745)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(745)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(760)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(760)
 msgctxt "EvoFields,MidWinter"
 msgid "midwinter"
 msgstr "plein hiver"
 
 #. Key:	Times
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(763)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(763)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(778)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(778)
 msgctxt "EvoFields,Times"
 msgid "x{0}"
 msgstr "×{0}"
 
 #. Key:	NotRead
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(768)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(768)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(783)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(783)
 msgctxt "EvoFields,NotRead"
 msgid "not read yet"
 msgstr "pas encore relevé"
 
 #. Key:	ReadAgo
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(771)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(771)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(786)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(786)
 msgctxt "EvoFields,ReadAgo"
 msgid "read {0} s ago"
 msgstr "relevé il y a {0} s"
 
 #. Key:	FewSeasons
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(776)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(776)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(791)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(791)
 msgctxt "EvoFields,FewSeasons"
 msgid "hardly any season here"
 msgstr "saisons à peine marquées ici"
 
 #. Key:	NoSeasons
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(776)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(776)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(791)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(791)
 msgctxt "EvoFields,NoSeasons"
 msgid "no seasons"
 msgstr "sans saisons"
 
 #. Key:	ReadLight
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(785)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(785)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(800)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(800)
 msgctxt "EvoFields,ReadLight"
 msgid "Daylight {0} · day length {1} · {2}"
 msgstr "Jour {0} · durée du jour {1} · {2}"
 
 #. Key:	ReadCalendar
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(787)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(787)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(802)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(802)
 msgctxt "EvoFields,ReadCalendar"
 msgid "Seasons {0}° · a day lasts {1} min, a year {2} min{3}"
 msgstr "Saisons {0}° · un jour dure {1} min, une année {2} min{3}"
 
 #. Key:	ReadCalendarSet
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(788)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(788)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(803)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(803)
 msgctxt "EvoFields,ReadCalendarSet"
 msgid " (set by your hand)"
 msgstr " (réglé de votre main)"
 
 #. Key:	ReadSeason
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(792)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(792)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(807)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(807)
 msgctxt "EvoFields,ReadSeason"
 msgid "Grass grows {0}, fruit {1}; breeding asks {2} of reserve"
 msgstr "L’herbe pousse {0}, les fruits {1} ; se reproduire demande {2} de réserve"
 
 #. Key:	ReadCalm
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(804)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(804)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(819)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(819)
 msgctxt "EvoFields,ReadCalm"
 msgid "Calm air · {0}"
 msgstr "Air calme · {0}"
 
 #. Key:	ReadWindLever
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(807)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(807)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(822)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(822)
 msgctxt "EvoFields,ReadWindLever"
 msgid "Your hand sets the wind here at {0}"
 msgstr "Votre main règle ici le vent à {0}"
 
 #. Key:	ToEast
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(813)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(813)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(828)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(828)
 msgctxt "EvoFields,ToEast"
 msgid "east"
 msgstr "l’est"
 
 #. Key:	ToNorth
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(813)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(813)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(828)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(828)
 msgctxt "EvoFields,ToNorth"
 msgid "north"
 msgstr "le nord"
 
 #. Key:	ToNorthEast
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(813)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(813)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(828)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(828)
 msgctxt "EvoFields,ToNorthEast"
 msgid "north-east"
 msgstr "le nord-est"
 
 #. Key:	ToNorthWest
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(813)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(813)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(828)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(828)
 msgctxt "EvoFields,ToNorthWest"
 msgid "north-west"
 msgstr "le nord-ouest"
 
 #. Key:	ToSouth
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(814)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(814)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(829)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(829)
 msgctxt "EvoFields,ToSouth"
 msgid "south"
 msgstr "le sud"
 
 #. Key:	ToSouthEast
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(814)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(814)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(829)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(829)
 msgctxt "EvoFields,ToSouthEast"
 msgid "south-east"
 msgstr "le sud-est"
 
 #. Key:	ToSouthWest
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(814)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(814)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(829)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(829)
 msgctxt "EvoFields,ToSouthWest"
 msgid "south-west"
 msgstr "le sud-ouest"
 
 #. Key:	ToWest
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(814)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(814)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(829)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(829)
 msgctxt "EvoFields,ToWest"
 msgid "west"
 msgstr "l’ouest"
 
 #. Key:	ReadWind
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(816)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(816)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(831)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(831)
 msgctxt "EvoFields,ReadWind"
 msgid "Wind {0} cell/s towards the {1} · {2}"
 msgstr "Vent {0} case/s, vers {1} · {2}"
 
 #. Key:	ReadWindEffects
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(818)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(818)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(833)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(833)
 msgctxt "EvoFields,ReadWindEffects"
 msgid "Glides downwind {0}; felt {1} °C colder; fires spread that way"
 msgstr "Plané sous le vent {0} ; ressenti {1} °C plus froid ; le feu s’étend de ce côté"
 
 #. Key:	ReadWeather
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(828)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(828)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(843)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(843)
 msgctxt "EvoFields,ReadWeather"
 msgid "Fog {0} · rain {1} · storm {2} · {3}"
 msgstr "Brouillard {0} · pluie {1} · orage {2} · {3}"
 
 #. Key:	ReadWeatherBlind
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(831)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(831)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(846)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(846)
 msgctxt "EvoFields,ReadWeatherBlind"
 msgid "Sight in a hunt {0}; one ring less to look around"
 msgstr "Vue à la chasse {0} ; un anneau de moins pour regarder autour"
 
 #. Key:	ReadWeatherSight
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(832)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(832)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(847)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(847)
 msgctxt "EvoFields,ReadWeatherSight"
 msgid "Sight in a hunt {0}"
 msgstr "Vue à la chasse {0}"
 
 #. Key:	ReadClearLever
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(836)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(836)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(851)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(851)
 msgctxt "EvoFields,ReadClearLever"
 msgid "Your hand clears the skies here ({0})"
 msgstr "Votre main éclaircit le ciel ici ({0})"
 
 #. Key:	ReadWetLever
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(836)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(836)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(851)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(851)
 msgctxt "EvoFields,ReadWetLever"
 msgid "Your hand makes the skies wetter here ({0})"
 msgstr "Votre main rend le ciel plus humide ici ({0})"
 
 #. Key:	ReadNoise
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(845)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(845)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(860)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(860)
 msgctxt "EvoFields,ReadNoise"
 msgid "Animal noise {0} (steps of this step, calls of the last one)"
 msgstr "Bruit des animaux {0} (pas de ce pas, cris du précédent)"
 
 #. Key:	ReadAmbient
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(849)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(849)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(864)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(864)
 msgctxt "EvoFields,ReadAmbient"
 msgid "Ambient noise {0} (waves, rain, thunder)"
 msgstr "Bruit ambiant {0} (vagues, pluie, tonnerre)"
 
 #. Key:	ReadNoiseLever
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(852)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(852)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(867)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(867)
 msgctxt "EvoFields,ReadNoiseLever"
 msgid "A rumble of yours adds {0} while it lasts"
 msgstr "Un grondement de votre main ajoute {0} tant qu’il dure"
 
 #. Key:	ReadScent
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(859)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(859)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(874)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(874)
 msgctxt "EvoFields,ReadScent"
 msgid "{0} {1} · {2}"
 msgstr "{0} {1} · {2}"
 
 #. Key:	ReadTrail
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(862)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(862)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(877)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(877)
 msgctxt "EvoFields,ReadTrail"
 msgid "Trails here last {0} s (the ground keeps them {1})"
 msgstr "Les pistes tiennent ici {0} s (le sol les garde {1})"
 
 #. Key:	ReadGroundShare
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(871)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(871)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(886)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(886)
 msgctxt "EvoFields,ReadGroundShare"
 msgid "{0} {1}"
 msgstr "{0} {1}"
 
 #. Key:	ReadGround
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(873)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(873)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(888)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(888)
 msgctxt "EvoFields,ReadGround"
 msgid "Ground: {0}"
 msgstr "Sol : {0}"
 
 #. Key:	ReadGroundEffects
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(874)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(874)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(889)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(889)
 msgctxt "EvoFields,ReadGroundEffects"
 msgid "Walk {0}, effort {1}, digging {2}, trails {3}"
 msgstr "Marche {0}, effort {1}, fouille {2}, pistes {3}"
 
 #. Key:	ReadGroundLever
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(884)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(884)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(899)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(899)
 msgctxt "EvoFields,ReadGroundLever"
 msgid "Painted by your hand: {0}"
 msgstr "Peint de votre main : {0}"
 
 #. Key:	ReadHeat
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(892)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(892)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(907)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(907)
 msgctxt "EvoFields,ReadHeat"
 msgid "Felt {0} °C (air {1} °C) · body heat {2} · {3}"
 msgstr "Ressenti {0} °C (air {1} °C) · chaleur des corps {2} · {3}"
 
 #. Key:	ReadHeatLever
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(898)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(898)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(913)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(913)
 msgctxt "EvoFields,ReadHeatLever"
 msgid "A source of yours adds {0} °C felt while it lasts"
 msgstr "Une source de votre main ajoute {0} °C ressentis tant qu’elle dure"
 
 #. Key:	ReadSubjectHeat
-#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(904)
-#: Source/evolution/Simulation/EvoSimulationFields.cpp(904)
+#. SourceLocation:	Source/evolution/Simulation/EvoSimulationFields.cpp(919)
+#: Source/evolution/Simulation/EvoSimulationFields.cpp(919)
 msgctxt "EvoFields,ReadSubjectHeat"
 msgid "Followed animal here (regulation {0}): activity {1}, upkeep {2}/s, cold {3}, heat {4}"
 msgstr "Animal suivi ici (régulation {0}) : activité {1}, entretien {2}/s, froid {3}, chaleur {4}"

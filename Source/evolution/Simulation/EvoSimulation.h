@@ -763,6 +763,8 @@ private:
 	void AllocateFields();
 	/** Every field computed at the current step (new game). */
 	void StartFields();
+	/** The fields of step 0 again, with the sun of a morning over the animals alive. */
+	void BeginInTheMorning();
 	void SaveFields(TArray<FEvoFieldSave>& Out) const;
 	/** Saved channels found again by Id; pure fields rebuilt at their last step; nothing emitted, carried or drawn. */
 	void RestoreFields(const TArray<FEvoFieldSave>& Saved);

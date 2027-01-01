@@ -324,6 +324,11 @@ void UEvoSimulation::StartGame(UEvoLevelDefinition* InLevel, const FEvoGameSetup
 			SpawnCreatures(SpeciesId, Spawn.Genome, FindSpawnCell(true), Spawn.Count, Spawn.SpreadRadius);
 		}
 		EndEventCause();
+		// The challenges, where it rains evenly, keep the hour they were balanced on.
+		if (!Rainfall.IsEmpty())
+		{
+			BeginInTheMorning();
+		}
 	}
 
 	++TerrainVersion;

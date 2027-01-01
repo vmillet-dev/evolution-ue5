@@ -113,11 +113,14 @@ struct EVOLUTION_API FEvoSkyLevers
 	/** Simulated seconds of a day and of a year (0: the config's). */
 	UPROPERTY(BlueprintReadOnly, Category = "Sky") float DaySeconds = 0.f;
 	UPROPERTY(BlueprintReadOnly, Category = "Sky") float YearSeconds = 0.f;
-	/** Kept continuous across a change of length: degrees added to the angle of the sun, share of a year added to the calendar. */
+	/**
+	 * Degrees added to the angle of the sun, share of a year added to the calendar. A new planet begins in the morning of its first herd, and both stay continuous across
+	 * a change of length.
+	 */
 	UPROPERTY() double DayShift = 0.0;
 	UPROPERTY() double YearShift = 0.0;
 
-	/** True once the player changed anything (neutral levers leave the checksum and the print of a model as before). */
+	/** True once anything differs from the rules (neutral levers leave the checksum and the print of a model as before). */
 	bool IsSet() const { return SeasonTilt >= 0.f || DaySeconds > 0.f || YearSeconds > 0.f || DayShift != 0.0 || YearShift != 0.0; }
 };
 

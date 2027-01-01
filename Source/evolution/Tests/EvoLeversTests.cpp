@@ -235,7 +235,7 @@ void FEvoLeversSpec::Define()
 		Setup.bFreeEvolution = true;
 		Game->Start(EvoTest::FindLevel(EvoTest::Sandbox), Setup, &Model);
 		TestTrue(TEXT("La partie qui en part a les réglages durables"), Sim().GetCalendar().GetTilt() == 35.f && Sim().GetCalendar().GetYearSeconds() == 900.f && Sim().GetCellLevers().GetWind(Valley) == Left && Sim().GetCellLevers().GetWeather(Coast) < -0.95f);
-		TestTrue(TEXT("Elle n'a ni la source de chaleur ni l'heure du soleil"), Sim().GetExperimentZones().IsEmpty() && Sim().GetCalendar().GetLevers().DayShift == 0.);
+		TestTrue(TEXT("Elle n'a ni la source de chaleur ni l'année déjà passée"), Sim().GetExperimentZones().IsEmpty() && Sim().GetCalendar().GetLevers().YearShift == 0.);
 	});
 
 	It(TEXT("Avec l'arbre de recherche, chaque levier attend sa piste"), [this]()
