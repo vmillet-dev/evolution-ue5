@@ -559,7 +559,7 @@ Tout ce que sème `DA_Flora` garde sa place, son rôle et ses réglages (biomes,
 | `Cactus` | Cactus, figuier de Barbarie, agave | |
 | `Fern`, `ForestFerns` | Fougère | |
 | `Grass`, `MeadowGrass`, `DryGrass`, `DryTufts` | Herbe et herbe sèche, colorées par le sol comme aujourd'hui | Essai : trois formes de chaque |
-| `Flowers`, `Wildflowers`, `Clover` | Six fleurs, petites fleurs, trèfle | Essai : le coquelicot |
+| `Flowers`, `Wildflowers`, `Clover` | Six fleurs, petites fleurs, trèfle | Essai : deux formes de chaque fleur et du trèfle, petites fleurs de quatre couleurs. `Flowers` se partage entre plaine et côte, forêt (`WoodFlowers`) et toundra (`ColdFlowers`) |
 | `LeafLitter`, `Deadwood`, `Mushrooms` | Feuilles mortes, bois mort et souche, champignons | |
 | `Reeds` | Massettes ; nénuphars en plus | |
 | `Rock`, `Pebbles`, `Stones`, `SeaRock` | Rocher moussu, à lichen, gris, rouge ou marin selon le biome ; colonne de grès au désert, bloc de glace sur la glace ; cailloux | Essai : le premier rocher moussu |
@@ -950,9 +950,17 @@ Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux pass
 - **Le [budget](#6-budget-et-ordre) s'arrête donc au double.** Il reste de la place pour les animaux.
 - **Limites** : deux passages par vue, sans fenêtre, avec des formes provisoires, toutes faites dans Blender, herbe comprise. Les familles à venir ajouteront des images et des matières : à mesurer à nouveau quand elles seront semées.
 
-**Les trois modèles finis ne coûtent rien de mesurable.** L'essai fait 6,40 ms au plus avec eux, 6,41 sans eux, et 5,78 contre 5,77 en moyenne des sept vues. 
-**L'herbe de Blender supprime des saccades.** Au-dessus d'une prairie vue de mi-hauteur, une image sur cent dépasse 18 à 29 ms avec la flore du jeu, et dépassait 42 ms avec l'essai, sans que la moyenne le montre. Avec la nouvelle herbe, l'essai y reste sous 7,2 ms, et cette vue passe de 6,40 à 5,30 ms.
-Elles viennent donc de l'herbe du générateur, que le jeu garde jusqu'à la fin de ce lot. Dans la même mesure, l'essai fait 6,00 ms au plus et 5,61 en moyenne, le jeu 6,09 et 5,70.
+**Les modèles finis, famille par famille.** L'essai tout entier, mesuré de la même façon à chaque livraison, en millisecondes :
+
+| Essai | Pire des sept vues | Moyenne des sept | Prairie à mi-hauteur | Une image sur cent y dépasse |
+|---|---|---|---|---|
+| Avant ce lot | 6,41 | 5,77 | 6,41 | 42 à 44 |
+| Avec un buisson, un coquelicot et une pierre | 6,40 | 5,78 | 6,40 | 42 à 44 |
+| Puis l'herbe | 6,00 | 5,61 | 5,30 | 7,2 |
+| Puis les fleurs | 6,10 | 5,75 | 5,46 | 7,4 |
+| *La flore du jeu, dans la dernière mesure* | *6,12* | *5,77* | *5,82* | *17,2* |
+
+**L'herbe du générateur donnait des saccades**, que la moyenne ne montre pas : une image sur cent à plus de 17 ms au-dessus d'une prairie vue de mi-hauteur. Celle de Blender les supprime. Le jeu les garde jusqu'à la fin de ce lot.
 
 <a id="reste-arbres"></a>
 
@@ -974,7 +982,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
 | [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
-| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue, validés par le propriétaire avec leur budget ; puis l'herbe et l'herbe sèche. Le reste suit, famille par famille, toujours dans l'essai ; puis, après son accord, dans le jeu. [Où en est chaque plante](#aucune-plante-du-jeu-ne-disparaît)* | Oui |
+| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue, validés par le propriétaire avec leur budget ; puis l'herbe, l'herbe sèche et les fleurs. Le reste suit, famille par famille, toujours dans l'essai ; puis, après son accord, dans le jeu. [Où en est chaque plante](#aucune-plante-du-jeu-ne-disparaît)* | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |

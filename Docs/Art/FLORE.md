@@ -216,8 +216,8 @@ Les plantes et les pierres du lot V4 de la [refonte de l'univers 3D](UNIVERS.md)
 |---|---|
 | `Content/Art/DA_FoliageRecipes` | Une seconde série de recettes, avec les mêmes boutons que `DA_FloraRecipes`. **Material** y est rempli : les modèles portent de vraies feuilles et cette matière, et Nanite les allège |
 | `Content/Meshes/Decor/SM_*` | Les modèles finis, à la place de ceux du générateur : [lesquels](UNIVERS.md#aucune-plante-du-jeu-ne-disparaît) |
-| `Content/Foliage/SM_*` | Formes provisoires du générateur : les nappes de fleurs, et les buissons que garde `DwarfWillow` |
-| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces modèles et cette prairie : des plaques d'herbe de 2,4 m (`MeadowPatch`), vues de plus haut que le tapis, et qui s'arrêtent à la neige |
+| `Content/Foliage/SM_*` | Formes provisoires du générateur. Seul `DwarfWillow` en garde, des buissons |
+| `Content/Foliage/DA_FloraLeafy` | Une copie de `DA_Flora`, arbres compris, avec ces modèles et cette prairie : des plaques d'herbe de 2,4 m (`MeadowPatch`), vues de plus haut que le tapis, et qui s'arrêtent à la neige ; et des nappes de fleurs de 2 m, d'une ou deux espèces, propres à la plaine et à la côte (`FlowerPatch`), à la forêt (`WoodFlowerPatch`), à la toundra et à la montagne (`ColdFlowerPatch`) |
 | `Content/Foliage/M_Foliage`, `T_FoliagePaint` | La matière des feuilles, celle des [modèles de Blender](#4-matériaux), et sa texture, peinte par le code |
 
 Une recette y a quelques réglages de plus : **Leaves** (nombre de feuilles), **Leaf Size**, **Leaf Width**.

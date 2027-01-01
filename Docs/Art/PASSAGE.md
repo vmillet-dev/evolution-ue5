@@ -37,6 +37,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `arbres/sapins.blend`, `sapins_elances.blend`, `bouleaux.blend`, `parasols.blend`, `palmiers.blend`, `cerisiers.blend`, `saules.blend`, `arbres_morts.blend` | Quatre arbres chacun | `SM_Fir`, `SM_SlimFir`, `SM_Birch`, `SM_Parasol`, `SM_Palm`, `SM_Cherry`, `SM_Willow`, `SM_DeadTree` ; puis `_2`, `_3`, `_4` |
 | `decors/buissons.blend`, `fleurs.blend`, `pierres.blend` | Un modèle chacun, les trois premiers : buisson fleuri, coquelicot, pierre moussue | `SM_Bush`, `SM_Poppy`, `SM_MossyRock` |
 | `decors/herbes.blend` | Herbe et herbe sèche : trois touffes, trois brins de tapis et trois plaques de 2,4 m ; trois touffes sèches et trois petites | `SM_Grass`, `SM_MeadowGrass`, `SM_MeadowPatch`, `SM_DryGrass`, `SM_DryTuft` ; puis `_2`, `_3` |
+| `decors/fleurs_des_champs.blend` | Un second coquelicot, deux marguerites, lupins, campanules, tulipes, linaigrettes et trèfles, quatre petites fleurs, et huit nappes de 2 m faites de ces fleurs | `SM_Daisy`, `SM_Lupin`, `SM_Bellflower`, `SM_Tulip`, `SM_Cottongrass`, `SM_TinyFlowers`, `SM_Clover`... ; `SM_DaisyPatch` et les autres nappes |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
