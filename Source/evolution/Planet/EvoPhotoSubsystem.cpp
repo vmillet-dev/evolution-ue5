@@ -85,9 +85,11 @@ bool UEvoPhotoSubsystem::TakeNow(TFunction<void(int32, int32, const TArray<FColo
 	if (IsBusy() || CapturedNow.IsValid() || FScreenshotRequest::IsScreenshotRequested() || !GetWorld()->GetGameViewport() || !FApp::CanEverRender()) { return false; }
 	CapturedNow = UGameViewportClient::OnScreenshotCaptured().AddWeakLambda(this, [this, Done = MoveTemp(Done)](int32 Width, int32 Height, const TArray<FColor>& Pixels)
 	{
+		// Out of the list, this function is destroyed with all it holds, even while it runs: it takes first what it still needs, itself included.
+		UEvoPhotoSubsystem* const Photos = this;
 		const TFunction<void(int32, int32, const TArray<FColor>&)> Give = Done;
-		UGameViewportClient::OnScreenshotCaptured().Remove(CapturedNow);
-		CapturedNow.Reset();
+		UGameViewportClient::OnScreenshotCaptured().Remove(Photos->CapturedNow);
+		Photos->CapturedNow.Reset();
 		Give(Width, Height, Pixels);
 	});
 	FScreenshotRequest::RequestScreenshot(false);

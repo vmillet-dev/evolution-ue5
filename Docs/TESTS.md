@@ -70,7 +70,8 @@ Sur la révision livrée, dans cet ordre. Un échec se corrige, puis la liste re
    chartes donnent des avertissements. `.\Tools\Localize.ps1` ne laisse [aucun texte à traduire](CONTENU.md#traduire).
 3. Le groupe **Evolution** entier, écrans compris, puis les tests longs. Un nombre de tests qui change s’explique.
 4. Un paquet Development et un paquet Shipping ([comment](../README.md#lancer)). Jouer le second dans un espace vide : créer une planète, agir,
-   fermer, reprendre, changer de langue.
+   fermer, reprendre, changer de langue. Créer aussi une planète dans le premier : lui seul efface la mémoire libérée, donc une fonction qui se sert d’un objet déjà détruit
+   y plante à chaque fois, alors qu’elle passe par chance dans l’éditeur et dans le jeu livré.
 5. Si le pas ou l’affichage a changé, [comparer les performances](PERFORMANCES.md#mesurer) en alternance.
 
 <a id="echec"></a>
