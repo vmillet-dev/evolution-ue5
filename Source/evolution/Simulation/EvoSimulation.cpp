@@ -517,36 +517,35 @@ int32 UEvoSimulation::FindSpawnCell(bool bPreferCoast)
 {
 	int32 BestCell = 0;
 	float BestScore = -MAX_flt;
-	// Where the rain is uneven, a green cell may stand alone in dry lands: a herd needs a whole pasture, in the open. The challenges, where it is even, keep the place they were
-	// balanced on.
+	// The challenges, where it rains evenly, keep the place they were balanced on.
 	const bool bUneven = !Rainfall.IsEmpty();
 	TArray<int32> Around;
 	TArray<float> Weights;
-	auto GetPasture = [&](int32 Cell)
-	{
-		if (!bUneven)
-		{
-			return BiomassCapacity[Cell];
-		}
-		constexpr float PastureRadius = 4.f;
-		Grid->GatherCellsInRadius(Cell, PastureRadius, Around, Weights);
-		float Grass = 0.f;
-		for (const int32 Near : Around)
-		{
-			Grass += BiomassCapacity[Near];
-		}
-		return Grass / Around.Num();
-	};
 	auto Judge = [&](int32 Cell)
 	{
 		if (!IsWalkable(Cell) || (bUneven && HasCanopy(Cell)))
 		{
 			return;
 		}
-		float Score = GetPasture(Cell) - FMath::Abs(Temperature[Cell] - 18.f) * 1.5f;
-		if (bPreferCoast && NextToWater[Cell])
+		float Score = 0.f;
+		if (bUneven)
 		{
-			Score += 25.f;
+			// In the open, in the middle of the greenest land: the first generations of a herd walk that far, and live on what grows there. Neither a shore nor the grass at its
+			// feet saves the one born in an oasis.
+			constexpr float LandRadius = 9.f;
+			Grid->GatherCellsInRadius(Cell, LandRadius, Around, Weights);
+			for (const int32 Near : Around)
+			{
+				Score += BiomassCapacity[Near] / Around.Num();
+			}
+		}
+		else
+		{
+			Score = BiomassCapacity[Cell] - FMath::Abs(Temperature[Cell] - 18.f) * 1.5f;
+			if (bPreferCoast && NextToWater[Cell])
+			{
+				Score += 25.f;
+			}
 		}
 		if (Score > BestScore)
 		{

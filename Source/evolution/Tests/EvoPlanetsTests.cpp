@@ -154,7 +154,7 @@ void FEvoPlanetsSpec::Define()
 			TestEqual(When + TEXT(" : monde gardé"), Load(Now->Id, Card.Number), World);
 		};
 		// A planet that enters an era within its first twenty minutes.
-		Game->Start(EvoTest::Sandbox, 48514);
+		Game->Start(EvoTest::Sandbox, 56433);
 		for (int32 I = 0; I < 120; ++I) { Game->Simulation().RunFor(10.f); Look(FString::Printf(TEXT("À %.0f s"), Game->Simulation().GetSimTime())); }
 		// A birth is rare in twenty minutes: the event is written as the simulation writes it.
 		FEvoEvent Birth;

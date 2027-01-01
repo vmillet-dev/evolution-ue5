@@ -385,6 +385,11 @@ FText UEvoJournalSubsystem::DescribeSimulationEvent(const UEvoSimulation& Simula
 		{
 			if (Result.Trait == StaticEnum<EEvoAdaptation>()->GetNameByValue(static_cast<int64>(Rule.Ability)))
 			{
+				if (Cause.Source.IsNone())
+				{
+					// No trait to name: a long body without legs slips into burrows, as claws dig them.
+					return FText::Format(LOCTEXT("ObservedShape", "{0} · {1} observed for the first time, thanks to the shape of the body."), Subject, Rule.Name);
+				}
 				return FText::Format(LOCTEXT("Observed", "{0} · {1} observed for the first time with {2} at level {3}."), Subject, Rule.Name, TraitName(Simulation, Cause.Source), Count(Cause.Value));
 			}
 		}

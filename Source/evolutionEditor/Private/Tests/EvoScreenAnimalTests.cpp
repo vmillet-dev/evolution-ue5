@@ -45,7 +45,14 @@ BEGIN_DEFINE_SPEC(FEvoScreenAnimalSpec, "Evolution.Interface.Animaux", EvoScreen
 			const UEvoSimulation& Sim = *FEvoScreen::GetSimulation();
 			int32 Crowded = 0;
 			for (int32 Cell = 0; Cell < Sim.GetNumCells(); ++Cell) { if (Sim.GetCreatureCounts()[Cell] > Sim.GetCreatureCounts()[Crowded]) { Crowded = Cell; } }
-			FEvoScreen::LookAt(Crowded, 0.16f);
+			// Over the animal, not over its cell: when few live there, it may graze at the edge of the view.
+			const FEvoCreature* Animal = Sim.GetCreatures().FindByPredicate([Crowded](const FEvoCreature& C) { return C.Cell == Crowded; });
+			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+			FVector Feet;
+			if (Animal && Planet.GetCreatureLocation(Animal->Id, Feet))
+			{
+				FEvoScreen::GetPlayer()->GetSelection().GetCamera()->JumpTo((Feet - Planet.GetPlanetCenter()).GetSafeNormal(), 0.16f);
+			}
 			// An announcement would stand over the animals.
 			UEvoNewsSubsystem::Get(&Sim)->Clear();
 		});
@@ -73,7 +80,7 @@ void FEvoScreenAnimalSpec::Define()
 	BeforeEach(EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		Screen = MakeUnique<FEvoScreen>(*this);
-		Screen->OpenPlanet(1000, 4.f, true);
+		Screen->OpenPlanet(8919, 4.f, true);
 	});
 
 	It(TEXT("Un clic sur un animal ouvre sa carte, on le suit, on lit sa fiche, et Échap revient pas à pas"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
@@ -305,7 +312,7 @@ void FEvoScreenAnimalSpec::Define()
 	{
 		FEvoScreen& S = *Screen;
 		S.ExpectShown(TEXT("WBP_HUD/MiniPlanet"));
-		// A place on the side it shows, away from its middle and from its rim. The globe turns with the camera: read once both are still.
+		// A place on the side it shows, away from its middle and from its rim. The globe turns with the camera, which flies to the herd at first: read once both are still.
 		static auto Globe = []() -> const UEvoMiniPlanetWidget& { return *CastChecked<UEvoMiniPlanetWidget>(FEvoScreen::Find(TEXT("WBP_HUD/MiniPlanet"))); };
 		const FVector2D Place(148., 72.);
 		int32 Target = INDEX_NONE, Still = 0;
@@ -314,7 +321,7 @@ void FEvoScreenAnimalSpec::Define()
 			const int32 Now = Globe().GetCellAt(Place);
 			Still = Now == Target ? Still + 1 : 0;
 			Target = Now;
-			return Target != INDEX_NONE && Still >= 5;
+			return Target != INDEX_NONE && Still >= 5 && !FEvoScreen::GetPlayer()->GetSelection().GetCamera()->GetPlace().bFocus;
 		});
 		S.ClickIn(TEXT("WBP_HUD/MiniPlanet"), Place / S.InGame([]() { return FVector2D(Globe().GetCachedGeometry().GetLocalSize()); }));
 		S.Expect(TEXT("La case cliquée arrive au milieu de l'écran"), [Target]() { return GetGap(FEvoScreen::GetSimulation()->GetGrid().GetCellCenter(Target)) < 4.; });

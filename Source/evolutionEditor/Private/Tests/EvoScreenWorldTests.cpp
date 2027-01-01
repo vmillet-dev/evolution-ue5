@@ -145,8 +145,8 @@ void FEvoScreenWorldSpec::Define()
 				Told += Herds[Mark.Herd].Count;
 				Chosen += Mark.bChosen;
 				if (Mark.Number.ToString() != FText::AsNumber(Herds[Mark.Herd].Count).ToString()) { Out.Add(FString::Printf(TEXT("Une marque dit %s pour %d animaux"), *Mark.Number.ToString(), Herds[Mark.Herd].Count)); }
-				// The foot of the mark, against where the camera sees the cell of the herd.
-				const TOptional<FVector2D> Seen = FEvoScreen::LocateCell(Herds[Mark.Herd].Cell);
+				// The foot of the mark, against where the camera sees the middle of the herd: its closest animal may graze further.
+				const TOptional<FVector2D> Seen = FEvoScreen::LocateCell(Grid.FindNearestCell(Herds[Mark.Herd].Middle));
 				const FVector2D Size = Hud.GetCachedGeometry().GetLocalSize();
 				if (Seen && FVector2D::Distance(*Seen * Size, Mark.Foot) > 40.) { Out.Add(FString::Printf(TEXT("Une marque à %.0f pixels de son troupeau"), FVector2D::Distance(*Seen * Size, Mark.Foot))); }
 				for (int32 J = 0; J < I; ++J) { if (Marks[J].Pill.Intersect(Mark.Pill)) { Out.Add(FString::Printf(TEXT("Les marques %s et %s se recouvrent"), *Mark.Number.ToString(), *Marks[J].Number.ToString())); } }

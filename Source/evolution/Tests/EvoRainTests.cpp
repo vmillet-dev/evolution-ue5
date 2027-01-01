@@ -94,17 +94,17 @@ void FEvoRainSpec::Define()
 		TestEqual(TEXT("Cases boisées loin de l'eau"), CountWoods().Inland, 0);
 	});
 
-	It(TEXT("Le premier troupeau naît à découvert, dans un pâturage entier et non sur une tache verte au milieu du sec"), [this]()
+	It(TEXT("Le premier troupeau naît à découvert, au milieu des terres les plus vertes et non dans une oasis"), [this]()
 	{
 		for (int32 Index = 0; Index < 10; ++Index)
 		{
 			Game->StartAlone(1000 + 7919 * Index);
-			// Grass the land around a place can bear: of the best open place of the planet, and of the one where the herd was released.
+			// Grass the land its first generations walk can bear: around the best open place of the planet, and around the one where the herd was released.
 			auto GetGrass = [this](int32 Middle)
 			{
 				TArray<int32> Around;
 				TArray<float> Weights;
-				Sim().GetGrid().GatherCellsInRadius(Middle, 4.f, Around, Weights);
+				Sim().GetGrid().GatherCellsInRadius(Middle, 9.f, Around, Weights);
 				float Out = 0.f;
 				for (const int32 Cell : Around) { Out += Sim().GetBiomassCapacity()[Cell] / Around.Num(); }
 				return Out;
@@ -114,7 +114,7 @@ void FEvoRainSpec::Define()
 			const int32 Born = Sim().GetEvents()[0].Context.Cell;
 			const float Share = GetGrass(Born) / Best;
 			TestTrue(FString::Printf(TEXT("Graine %d : %.0f %% de l'herbe du meilleur endroit, %s"), 1000 + 7919 * Index, 100.f * Share, Sim().HasCanopy(Born) ? TEXT("sous les arbres") : TEXT("à découvert")),
-				Share > 0.4f && !Sim().HasCanopy(Born));
+				Share > 0.9f && !Sim().HasCanopy(Born));
 		}
 	});
 

@@ -217,6 +217,19 @@ void FEvoNewsSpec::Define()
 		TestGreaterThan(TEXT("Événements de la planète annoncés"), Told, 0);
 	});
 
+	It(TEXT("Une capacité observée pour la première fois dit d'où elle vient, un trait ou la forme du corps"), [this]()
+	{
+		for (const FEvoAdaptationRule& Rule : Sim().GetConfig()->Adaptations)
+		{
+			FEvoEvent Event = MakeEvent(EEvoEventType::Innovation);
+			Event.Consequence.Trait = StaticEnum<EEvoAdaptation>()->GetNameByValue(static_cast<int64>(Rule.Ability));
+			Event.Cause.Source = Rule.Module;
+			Event.Cause.Value = Rule.Module.IsNone() ? 0.f : Rule.Level;
+			const FString Sentence = UEvoJournalSubsystem::DescribeSimulationEvent(Sim(), Event).ToString();
+			TestFalse(FString::Printf(TEXT("Un trou, ou un nom interne, dans « %s »"), *Sentence), Sentence.Contains(TEXT("{")) || Sentence.Contains(TEXT("None")));
+		}
+	});
+
 	It(TEXT("Un titre par sorte d'événement, et une dernière extinction ne se lit pas comme les autres"), [this]()
 	{
 		auto GetTitle = [this](EEvoEventType Type) { FEvoEvent E; E.Type = Type; E.Importance = EEvoEventImportance::Major; return UEvoJournalSubsystem::GetEventTitle(Sim(), E).ToString(); };

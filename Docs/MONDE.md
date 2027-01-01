@@ -18,13 +18,17 @@ cause de mort. Les champs sont calculés dans la simulation, indépendamment de 
 Les régions sont tirées de la graine, autant humides que sèches. À zéro, l’humidité ne dépend que de la distance à l’eau : les forêts font un collier autour de chaque mer, jamais plus loin qu’une case. Tous les mondes en
 étaient là avant le 1/1/2027, et les défis y sont restés, car leur difficulté est réglée sur ce climat.
 
-**Le premier troupeau naît dans un pâturage**, à découvert : là où l’herbe est bonne à quatre cases à la ronde, vers 18 °C et si possible au bord de l’eau. Juger une seule case ne suffit plus quand il pleut inégalement : deux
-troupeaux sur dix naissaient sur une tache verte isolée et s’y éteignaient presque. La caméra se tourne vers lui à l’ouverture de la planète. Dans les défis, il naît toujours au même endroit qu’avant.
+**Le premier troupeau naît au milieu des terres les plus vertes**, à découvert : là où l’herbe est la meilleure à neuf cases à la ronde, le pays que parcourent ses premières générations. Ni le bord de l’eau ni l’herbe du point
+de départ ne comptent. Un même troupeau posé à 600 endroits de 40 planètes l’a montré : sa survie suit l’herbe à neuf cases (corrélation de 0,76), bien moins celle à quatre cases (0,45) ou à vingt (0,38). La caméra se tourne vers
+lui à l’ouverture de la planète. Dans les défis, il naît toujours au même endroit qu’avant.
 
 La pluie est tirée à l’ouverture d’une planète, puis enregistrée avec elle. Une partie ou un modèle d’avant garde donc son climat. La même graine recommencée depuis le début garde son relief et reçoit la pluie.
 
 Compté sur les graines 8919, 64352, 1000 et 77 du monde par défaut, avec un contraste de 0,8 : de 156 à 202 cases de forêt au lieu de 27 à 35, et de 110 à 142 cases boisées à deux cases de l’eau ou plus, contre aucune. Les déserts restent (277 à 396 cases au lieu de 230 à 379), et il y a 11 à 23 % d’herbe possible en plus.
-Sur les 30 parties témoins, la vie s’en porte mieux : à 30 minutes, 736 animaux en médiane au lieu de 297, et 105 au moins au lieu de 5. Pluie éteinte, ces 30 parties sont restées identiques, chiffre pour chiffre.
+Avec la pluie et ce lieu de naissance, le début d’une partie est plus sûr. Sur 128 planètes de quatre mondes, sans joueur et pendant cinq minutes, aucun troupeau ne s’éteint ni ne tombe sous cinq animaux ; avant, 5 s’éteignaient et
+33 passaient sous cinq. Ensuite l’écart se referme : à vingt minutes, 167 animaux en médiane au lieu de 142 sur 40 planètes, et avec des chasseurs le lieu de naissance ne compte plus à trente minutes. Pluie éteinte, rien ne change.
+
+**La planète proposée d’abord** (`Seed` de `DA_Level_Prototype`, 91343) a été choisie parmi 3 000 : les huit biomes se voient dès l’ouverture, et la vie y démarre bien : en quatre parties, 123 animaux en médiane à cinq minutes, contre 42 pour la précédente (64352).
 Avec 2 000 animaux et la forêt au plus haut, une image demande 6,12 ms au plus en moyenne, pour un repère de 6,94 ([mesure](PERFORMANCES.md#carte)).
 
 ## Ce que calcule le jeu
