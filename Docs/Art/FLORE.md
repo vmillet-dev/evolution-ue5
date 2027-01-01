@@ -126,7 +126,7 @@ nourritures. Par type :
 - **Density**, **BiomeWeights**, **TemperatureRange**, **CullDistance** : présence et distance d'affichage. Les poids sont des parts d'emplacements : sous un total de 1, le reste demeure vide. Une forêt doit avoir des arbres pour un total de 1 à
   chaque température de 0 à 40 °C, saules non compris : l'éditeur refuse la flore sinon. [Le climat de chaque arbre](UNIVERS.md#semer).
 - **Lakeside** : seulement au bord d'un lac, une eau fermée de **Largest Lake** cases au plus.
-- **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide.
+- **Align To Ground** : couché sur la pente, jamais sur la plage ni sur la roche raide. Sur une bosse, il s'y enfonce : ce qui est large, une nappe de fleurs par exemple, y flotterait.
 - **Wind Distance** : immobile au-delà. **Shadow Cache** : avec `Rigid`, l'ombre ne suit pas le vent.
 
 <a id="modeles-de-blender"></a>

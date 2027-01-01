@@ -561,9 +561,9 @@ Tout ce que sème `DA_Flora` garde sa place, son rôle et ses réglages (biomes,
 | `Grass`, `MeadowGrass`, `DryGrass`, `DryTufts` | Herbe et herbe sèche, colorées par le sol comme aujourd'hui | Essai : trois formes de chaque |
 | `Flowers`, `Wildflowers`, `Clover` | Six fleurs, petites fleurs, trèfle | Essai : deux formes de chaque fleur et du trèfle, petites fleurs de quatre couleurs. `Flowers` se partage entre plaine et côte, forêt (`WoodFlowers`) et toundra (`ColdFlowers`) |
 | `LeafLitter`, `Deadwood`, `Mushrooms` | Feuilles mortes, bois mort et souche, champignons | Essai : trois formes de chaque, et deux souches. Les troncs se couchent sur la pente |
-| `Reeds` | Massettes ; nénuphars en plus | |
+| `Reeds` | Massettes ; nénuphars en plus | Essai : trois formes de chaque. Les nénuphars (`WaterLily`) flottent sur les lacs seulement, de 4 à 40 °C |
 | `Rock`, `Pebbles`, `Stones`, `SeaRock` | Rocher moussu, à lichen, gris, rouge ou marin selon le biome ; colonne de grès au désert, bloc de glace sur la glace ; cailloux | Essai : trois formes de chaque, quatre blocs de glace. La quantité de chaque biome se partage entre ses pierres (`Rock`, `GreyRock`, `ShoreRock`, `LichenRock`, `RedRock`, `Sandstone`, `IceBlock`) |
-| `Coral` | Coraux en corne, en table et en cerveau, éponge, anémone, gorgone | |
+| `Coral` | Coraux en corne, en table et en cerveau, éponge, anémone, gorgone | Essai : trois formes et trois couleurs de chacun, tirées au sort dans la quantité d'aujourd'hui. Le vent ne les touche pas |
 | Aliments | Tableau précédent | Lot V5 |
 | Planté par le joueur : `ThicketBush`, `HealingHerb`, `DwarfWillow`, `PlantedReef` | Fourré épineux, herbe qui soigne, saule nain, récif. **À reconnaître d'un coup d'œil, car ce sont ses choix** : plus hauts et plus serrés que les plantes du décor qui leur ressemblent | Lot V5 |
 | `Seedlings` | Jeune pousse, feuillue ou à aiguilles selon le climat | Essai : deux formes de chaque. À aiguilles au-dessous de 8 °C (`FirSeedlings`) |
@@ -959,9 +959,18 @@ Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux pass
 | Puis l'herbe | 6,00 | 5,61 | 5,30 | 7,2 |
 | Puis les fleurs | 6,10 | 5,75 | 5,46 | 7,4 |
 | Puis arbustes, sous-bois, cactus et pierres | 6,06 | 5,60 | 5,22 | 7,2 |
-| *La flore du jeu, dans la dernière mesure* | *6,17* | *5,64* | *5,80* | *28,5* |
+| **Tout, rivage et fonds marins compris** | **6,10** | **5,56** | **5,14** | **6,7** |
+| *La flore du jeu, dans la dernière mesure* | *6,07* | *5,60* | *5,73* | *26,5* |
 
 **L'herbe du générateur donnait des saccades**, que la moyenne ne montre pas : une image sur cent à plus de 17 ms au-dessus d'une prairie vue de mi-hauteur. Celle de Blender les supprime. Le jeu les garde jusqu'à la fin de ce lot.
+
+**Vérifié sur une même planète**, le jeu puis l'essai (`evo.Visuals`) : aucune plante ni aucun aliment ne manque, et les quantités sont les mêmes, au hasard du tirage près : 1 192 et 1 190 pierres, 2 820 et 2 858 buissons, 181 et 161 cactus, 40 et 51 coraux. Les fleurs isolées passent
+de 1 185 à 1 335, avec celles de la toundra.
+
+**Demandé au propriétaire le 1/1/2027**, sans attendre pour le reste :
+
+- *Les colonnes de grès.* À 2 000 triangles, le budget d'une pierre, leurs facettes se font des ombres cassées, vues de très près sous un soleil bas. À 6 000, elles sont douces.
+- *Les coraux.* Il y en a une cinquantaine sur une planète, autant qu'aujourd'hui, loin de l'image de l'océan. En semer plus se règle dans la flore (**Biome Weights** et **Temperature Range** de `Coral`).
 
 <a id="reste-arbres"></a>
 
@@ -983,7 +992,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | V1 | **Mesurer les arbres et la prairie** avec des formes provisoires, fait le 31/12/2026 : vent de la simulation, ombres figées, et une prairie aussi dense que l'image de la plaine là où l'herbe est haute. [Mesures](#mesure-v1), puis choix du propriétaire : **Nanite, 10 000 triangles par arbre**. Nos niveaux de détail sont retirés de la commande et de l'essai. Éteint dans le jeu ; `evo.FloraSet Leafy` le montre | Oui |
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
 | [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
-| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue, validés par le propriétaire avec leur budget ; puis l'herbe, les fleurs, les arbustes, le sous-bois, les cactus et les pierres. Le reste suit, famille par famille, toujours dans l'essai ; puis, après son accord, dans le jeu. [Où en est chaque plante](#aucune-plante-du-jeu-ne-disparaît)* | Oui |
+| [ ] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés : le reste des planches `arbres.jpg` et `petites_plantes.jpg`, 2 ou 3 formes chacun, dans leur [budget](#6-budget-et-ordre). Chaque ligne du tableau « Aucune plante du jeu ne disparaît » est cochée. *En cours. Fait le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), la [mesure](#mesure-v4), et trois modèles finis dans [l'essai](FLORE.md#essai), buisson fleuri, coquelicot et pierre moussue, validés par le propriétaire avec leur budget ; puis toutes les autres familles : herbe, fleurs, arbustes, sous-bois, cactus, pierres, rivage et fonds marins, dans l'essai. Ensuite, après son accord, dans le jeu, et les anciens modèles s'en vont. [Où en est chaque plante](#aucune-plante-du-jeu-ne-disparaît)* | Oui |
 | [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |

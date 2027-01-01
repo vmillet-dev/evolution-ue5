@@ -669,12 +669,13 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		{
 			if (Slot.GroundNormal.IsZero())
 			{
-				// Slope of the rendered ground across the plant.
-				const FVector Side = FVector::CrossProduct(Dir, FMath::Abs(Dir.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal();
-				const double Reach = 0.15 * Spacing / Slot.GroundRadius;
-				const FVector East = (Dir + Side * Reach).GetSafeNormal(), North = (Dir + FVector::CrossProduct(Dir, Side) * Reach).GetSafeNormal();
-				const FVector Across = FVector::CrossProduct(East * Planet->GetSurfaceRadius(East, Cell) - Position, North * Planet->GetSurfaceRadius(North, Cell) - Position).GetSafeNormal();
+				// Slope of the rendered ground across the plant. On a bump, its middle stands above the four points around: as wide as it is, its edges would hang in the air.
+				const FVector Side = FVector::CrossProduct(Dir, FMath::Abs(Dir.Z) < 0.9 ? FVector::UpVector : FVector::ForwardVector).GetSafeNormal(), Front = FVector::CrossProduct(Dir, Side);
+				auto Around = [&](const FVector& Way) { const FVector Point = (Dir + Way * (0.2 * Spacing / Slot.GroundRadius)).GetSafeNormal(); return Point * Planet->GetSurfaceRadius(Point, Cell); };
+				const FVector East = Around(Side), West = Around(-Side), North = Around(Front), South = Around(-Front);
+				const FVector Across = FVector::CrossProduct(East - West, North - South).GetSafeNormal();
 				Slot.GroundNormal = FVector3f((Across | Up) < 0.0 ? -Across : Across);
+				Slot.GroundBump = FMath::Max(0.f, static_cast<float>((Position - (East + West + North + South) * 0.25) | FVector(Slot.GroundNormal)));
 			}
 			// What lies on the ground grows where the carpet of grass does: neither on the beaches nor on steep rock.
 			if (Slot.GroundRadius < BeachRadius || 1.f - (FVector(Slot.GroundNormal) | Up) > Flora->GroundCoverMaxSlope)
@@ -682,6 +683,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 				continue;
 			}
 			Stand = FMath::Lerp(Up, FVector(Slot.GroundNormal), Type.AlignToGround).GetSafeNormal();
+			Position -= Up * (Slot.GroundBump * Type.AlignToGround);
 		}
 		const FQuat Upright = FRotationMatrix::MakeFromZ(Stand).ToQuat();
 		const FQuat Tilt = FQuat(FVector(Slot.Tilt.X, Slot.Tilt.Y, 0.f).GetSafeNormal(), FMath::DegreesToRadians(Type.TiltDegrees * Slot.Tilt.Size()));

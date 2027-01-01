@@ -379,6 +379,62 @@ void FEvoScreenWorldSpec::Define()
 		TestEqual(TEXT("Fruits restés en l'air près de la caméra, sans leur arbre"), Low.Left, 0);
 	});
 
+	It(TEXT("Une plaque qui couvre le sol s'enfonce sur une bosse au lieu de flotter"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
+	{
+		FEvoScreen& S = *Screen;
+		S.InGame([]()
+		{
+			// One plant in every cell, and nothing else: a disc two metres wide, as flat as the ground can be.
+			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+			UEvoVegetationComponent& Plants = *Planet.GetVegetation();
+			UEvoFloraSet* Flora = DuplicateObject<UEvoFloraSet>(Plants.Flora, GetTransientPackage());
+			FEvoFloraType Disc;
+			Disc.Name = TEXT("Disc");
+			Disc.Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+			for (float& Weight : Disc.BiomeWeights) { Weight = 1.f; }
+			Disc.OwnSlots = 1;
+			Disc.Density = 2.f;
+			Disc.bFollowsPlants = false;
+			Disc.AlignToGround = 1.f;
+			Disc.Size = 200.f / Planet.GetCellSpacing();
+			Disc.SizeJitter = FVector2D(1.f, 1.f);
+			Disc.TiltDegrees = Disc.Sink = 0.f;
+			Flora->Types = { Disc };
+			Plants.SetFlora(Flora);
+		});
+		S.Wait(3.);
+		struct FSeen { int32 Discs = 0, Afloat = 0; };
+		const FSeen Seen = S.InGame([]()
+		{
+			FSeen Out;
+			const AEvoPlanet& Planet = *FEvoScreen::GetPlayer()->GetSelection().GetPlanet();
+			TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(&Planet);
+			for (const UEvoInstancedMeshComponent* Mesh : Meshes)
+			{
+				if (GetNameSafe(Mesh->GetStaticMesh()) != TEXT("Cylinder")) { continue; }
+				for (int32 Index = 0; Index < Mesh->PerInstanceSMData.Num(); ++Index)
+				{
+					const FTransform Place(Mesh->PerInstanceSMData[Index].Transform);
+					if (Place.GetScale3D().IsNearlyZero()) { continue; }
+					const int32 Cell = int32(Mesh->PerInstanceSMCustomData[Index * Mesh->NumCustomDataFloats + 3]);
+					int32 Hanging = 0;
+					for (int32 Side = 0; Side < 8; ++Side)
+					{
+						const FVector Edge = Place.GetLocation() + Place.GetRotation().RotateVector(FVector(100., 0., 0.).RotateAngleAxis(45. * Side, FVector::UpVector));
+						Hanging += Edge.Size() - Planet.GetSurfaceRadius(Edge.GetSafeNormal(), Cell) > 5.;
+					}
+					++Out.Discs;
+					// At the top of a cliff one side hangs, whatever is done: a disc that floats does so nearly all around.
+					Out.Afloat += Hanging > 5;
+				}
+			}
+			return Out;
+		});
+		AddInfo(FString::Printf(TEXT("%d plaques, %d qui flottent"), Seen.Discs, Seen.Afloat));
+		TestGreaterThan(TEXT("Plaques posées"), Seen.Discs, 1000);
+		TestLessThan(TEXT("Part des plaques dont le bord est en l'air presque tout autour, à plus de 5 cm"), float(Seen.Afloat) / FMath::Max(Seen.Discs, 1), 0.005f);
+	});
+
 	It(TEXT("Regarder ne change rien : de loin, de près, à la suite d'un animal, sous les cartes, en photographiant, la partie finit comme sans écran"), EAsyncExecution::ThreadPool, EvoScreen::Limit, [this]()
 	{
 		FEvoScreen& S = *Screen;

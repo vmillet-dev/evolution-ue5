@@ -100,6 +100,7 @@ private:
 		float GroundRadius = -1.f;	// rendered ground under the slot (cached per terrain surface version)
 		int32 GroundVersion = INDEX_NONE;
 		FVector3f GroundNormal = FVector3f::ZeroVector;	// the same for its slope, asked for by the types that lie on it
+		float GroundBump = 0.f;		// and for how far it stands above what is around
 		int16 Type = INDEX_NONE;
 		/** Type owning this slot (FEvoFloraType::OwnSlots), INDEX_NONE for a shared slot of its layer. */
 		int16 FixedType = INDEX_NONE;
