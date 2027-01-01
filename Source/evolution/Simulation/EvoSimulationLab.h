@@ -66,6 +66,8 @@ public:
 	void GrantChoices(int32 Count) { S.Research.Choices += Count; }
 	/** The fields as they stand, to set a wind, a fog or a ground for a controlled test, which puts them back. */
 	FEvoWorldFields& Fields() { return S.WorldFields; }
+	/** Leaves that much of a food in a cell. */
+	void SetStock(int32 FoodIndex, int32 Cell, float Amount) { S.GetFoodLayer(FoodIndex)[Cell] = Amount; }
 	/** Works out again the effects of the ground from its shares, the felt temperature, and the calendar and the sun of a step. */
 	void RemixGround() { S.MixSubstrateEffects(); }
 	void RefreshHeat() { S.ComputeFeltTemperature(); }

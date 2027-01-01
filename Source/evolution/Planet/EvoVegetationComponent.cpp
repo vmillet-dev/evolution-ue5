@@ -19,6 +19,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
 
+/** A plant that has been eaten is whole again once this much more of its food is there: under a herd, the stock of a cell goes up and down all the time. */
+static constexpr float RegrownMargin = 0.2f;
+
 UEvoVegetationComponent::UEvoVegetationComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -61,7 +64,8 @@ int32 UEvoVegetationComponent::GetDrawnInstances(int32 TypeIndex) const
 		return 0;
 	}
 	int32 Count = 0;
-	for (int32 M = Types[TypeIndex].FirstMesh; M < Types[TypeIndex].FirstMesh + Types[TypeIndex].NumMeshes; ++M)
+	const FTypeRuntime& Type = Types[TypeIndex];
+	for (int32 M = Type.FirstMesh; M < Type.FirstMesh + Type.NumMeshes + Type.NumEaten; ++M)
 	{
 		Count += Meshes[M].Drawn;
 	}
@@ -203,6 +207,14 @@ void UEvoVegetationComponent::BuildSlots()
 		FTypeRuntime& Runtime = Types[TypeIndex];
 		Runtime.FirstMesh = Meshes.Num();
 		Runtime.NumMeshes = Models.Num();
+		for (UStaticMesh* Model : Type.Eaten)
+		{
+			if (Model)
+			{
+				Models.Add(Model);
+			}
+		}
+		Runtime.NumEaten = Models.Num() - Runtime.NumMeshes;
 		Runtime.Food = Type.FoodResource.IsNone() ? INDEX_NONE : Planet->GetSimulation()->FindFood(Type.FoodResource);
 		if (Runtime.Food == INDEX_NONE && !Type.FoodResource.IsNone())
 		{
@@ -579,6 +591,9 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 			}
 			const float Presence = bFollows ? Growth * Type.Density : Type.Density;
 			bVisible = Presence >= Slot.Threshold;
+			// As many plants stay whole as there is stock left, always the same ones first.
+			const float Full = FMath::Min(Presence, 1.f);
+			Slot.bEaten = Types[Desired].NumEaten > 0 && Ripeness * Full < FMath::Min(Slot.Threshold + (Slot.bEaten ? RegrownMargin : 0.f), 0.9f * Full);
 			DesiredGrowth = FMath::Clamp(Growth, 0.f, 1.f);
 		}
 
@@ -605,7 +620,7 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 			continue;
 		}
 		const FEvoFloraType& Type = Flora->Types[Slot.Type];
-		const bool bRipeness = Slot.Type == Desired && Types[Slot.Type].Food != INDEX_NONE && Type.FoodDisplay == EEvoFoodDisplay::Ripeness;
+		const bool bRipeness = Slot.Type == Desired && Types[Slot.Type].Food != INDEX_NONE && Type.FoodDisplay == EEvoFoodDisplay::Ripeness && Types[Slot.Type].NumEaten == 0;
 
 		// Position on the rendered ground (smooth terrain surface), on the sea surface or around a tree crown.
 		const FVector3f& W = Slot.Barycentric;
@@ -696,7 +711,9 @@ void UEvoVegetationComponent::UpdateSlots(int32 FirstRange, int32 LastRange)
 		// Young plants where they barely grow (thin woods, forest edges), tall ones where they thrive.
 		const float GrowthScale = Slot.Type == Desired ? FMath::Lerp(1.f - Type.SizeFromGrowth, 1.f, DesiredGrowth) : 1.f;
 		const FTypeRuntime& Runtime = Types[Slot.Type];
-		const int32 MeshIndex = Runtime.FirstMesh + FMath::Min(FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), Runtime.NumMeshes - 1);
+		const bool bEaten = Slot.bEaten && Slot.Type == Desired;
+		const int32 Variant = FMath::Min(FMath::FloorToInt(Slot.VariantPick * Runtime.NumMeshes), (bEaten ? Runtime.NumEaten : Runtime.NumMeshes) - 1);
+		const int32 MeshIndex = Runtime.FirstMesh + (bEaten ? Runtime.NumMeshes : 0) + Variant;
 		const FMeshRuntime& Model = Meshes[MeshIndex];
 		float Height = Type.Size * Spacing * FMath::Lerp(Type.SizeJitter.X, Type.SizeJitter.Y, Slot.SizeJitter) * Eased * RipeScale * GrowthScale;
 		if (Type.bReef) { Height = FMath::Min(Height, 0.9f * (WaterRadius - Slot.GroundRadius) * Type.MeshHeight / Model.Top); }

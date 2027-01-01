@@ -37,7 +37,7 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
 
-	/** Instances drawn for a flora type (all its variants) at the last update, and slots per planet (evo.Visuals). */
+	/** Instances drawn for a flora type (all its variants, whole or eaten) at the last update, and slots per planet (evo.Visuals). */
 	int32 GetDrawnInstances(int32 TypeIndex) const;
 	int32 GetSlotCount() const { return Slots.Num(); }
 	/** Shows another flora set: every plant is placed again at the next frame. Rendering only. */
@@ -105,6 +105,8 @@ private:
 		/** Type owning this slot (FEvoFloraType::OwnSlots), INDEX_NONE for a shared slot of its layer. */
 		int16 FixedType = INDEX_NONE;
 		uint8 Layer = 0;
+		/** Shown eaten (FEvoFloraType::Eaten). */
+		bool bEaten = false;
 	};
 
 	/** One instanced mesh: a model of a flora type (its Mesh or one of its Variants). */
@@ -134,9 +136,10 @@ private:
 
 	struct FTypeRuntime
 	{
-		/** Its models in Meshes: FirstMesh .. FirstMesh + NumMeshes - 1. */
+		/** Its models in Meshes: FirstMesh .. FirstMesh + NumMeshes - 1, then NumEaten more, the same ones once eaten. */
 		int32 FirstMesh = 0;
 		int32 NumMeshes = 0;
+		int32 NumEaten = 0;
 		/** Simulation food resource it follows (FEvoFloraType::FoodResource), INDEX_NONE for plants and minerals. */
 		int32 Food = INDEX_NONE;
 	};

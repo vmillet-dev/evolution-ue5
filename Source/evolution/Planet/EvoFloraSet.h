@@ -58,7 +58,8 @@ enum class EEvoFoodDisplay : uint8
 {
 	/** More items where the stock is higher (bones, fruit): an eaten cell empties, a growing one fills. */
 	Stock,
-	/** Items where the cell can grow the food; each one shrinks and fades as the stock is eaten, and ripens again as it grows back. */
+	/** Items where the cell can grow the food: one after the other, they are eaten as the stock is, and whole again as it grows back (FEvoFloraType::Eaten). Without models for
+	 *  that, each one shrinks and fades instead. */
 	Ripeness
 };
 
@@ -95,6 +96,11 @@ struct EVOLUTION_API FEvoFloraType
 	 *  or models of your own). Variants should share MeshHeight. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")
 	TArray<TObjectPtr<UStaticMesh>> Variants;
+
+	/** A food: what Mesh and each of its Variants look like once eaten, in the same order (bare straw, empty stalks). As many plants of a cell stay whole as it has of its food left,
+	 *  the others are shown eaten. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora", meta = (EditCondition = "FoodDisplay == EEvoFoodDisplay::Ripeness"))
+	TArray<TObjectPtr<UStaticMesh>> Eaten;
 
 	/** Optional override (must read per-instance custom data 0..2 for its colour). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Flora")

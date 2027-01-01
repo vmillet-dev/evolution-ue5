@@ -1,0 +1,252 @@
+// Evolution — what is left to eat in a cell can be seen in it: its plants, whole or eaten, its insects, and what the player has planted.
+
+#include "Tests/EvoTestGame.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Algo/MaxElement.h"
+#include "AssetRegistry/AssetData.h"
+#include "AssetRegistry/IAssetRegistry.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Planet/EvoCellParticlesComponent.h"
+#include "Planet/EvoFloraSet.h"
+#include "Planet/EvoInstancedMeshComponent.h"
+#include "Planet/EvoOrbitCameraPawn.h"
+#include "Planet/EvoPlanet.h"
+#include "Planet/EvoVegetationComponent.h"
+#include "Simulation/EvoSimulation.h"
+#include "Simulation/EvoSimulationLab.h"
+#include "Simulation/EvoSimulationSubsystem.h"
+#include "UObject/Package.h"
+
+BEGIN_DEFINE_SPEC(FEvoFoodDisplaySpec, "Evolution.Environnement.Aliments", EvoTest::Quick)
+	TUniquePtr<FEvoTestProfile> Profile;
+	TUniquePtr<FEvoTestGame> Game;
+	AEvoPlanet* Planet = nullptr;
+	TArray<int32> Every;
+
+	/** What a flora draws of a food over the whole planet: its whole plants, how high they are put end to end (one that shrinks counts for less), and its eaten ones. */
+	struct FShown
+	{
+		int32 Whole = 0, Eaten = 0;
+		double Height = 0.;
+	};
+
+	UEvoSimulation& Sim() const { return Game->Simulation(); }
+	/** The flora of the game, then those on trial, if there are any (Docs/Art/FLORE.md). */
+	TArray<UEvoFloraSet*> FindFloras() const
+	{
+		TArray<UEvoFloraSet*> Out = { Planet->GetVegetation()->Flora };
+		TArray<FAssetData> Trials;
+		IAssetRegistry::GetChecked().GetAssetsByPath(TEXT("/Game/Foliage"), Trials);
+		for (const FAssetData& Trial : Trials)
+		{
+			if (Trial.AssetClassPath == UEvoFloraSet::StaticClass()->GetClassPathName())
+			{
+				Out.Add(CastChecked<UEvoFloraSet>(Trial.GetAsset()));
+			}
+		}
+		return Out;
+	}
+	/** Shows nothing but what follows this food or planting, and the trees it hangs from: a model may also serve another plant. */
+	const UEvoFloraSet& ShowOnly(const UEvoFloraSet& Flora, FName Id) const
+	{
+		UEvoFloraSet* Out = DuplicateObject<UEvoFloraSet>(&Flora, GetTransientPackage());
+		const bool bHangs = Out->Types.ContainsByPredicate([Id](const FEvoFloraType& Type) { return Type.FoodResource == Id && Type.Anchor == EEvoFloraAnchor::TreeCrown; });
+		Out->Types.RemoveAll([Id, bHangs](const FEvoFloraType& Type) { return Type.FoodResource != Id && !(bHangs && Type.Layer == EEvoFloraLayer::Canopy); });
+		Planet->GetVegetation()->SetFlora(Out);
+		return *Out;
+	}
+	FShown Look(const UEvoFloraSet& Flora, FName Id) const
+	{
+		// Long enough for a plant to grow, or to wither.
+		Game->Frames(15, 0.1f);
+		FShown Out;
+		TInlineComponentArray<UEvoInstancedMeshComponent*> Meshes(Planet);
+		for (const UEvoInstancedMeshComponent* Mesh : Meshes)
+		{
+			UStaticMesh* Model = Mesh->GetStaticMesh();
+			const bool bWhole = Flora.Types.ContainsByPredicate([Id, Model](const FEvoFloraType& Type) { return Type.FoodResource == Id && (Type.Mesh == Model || Type.Variants.Contains(Model)); });
+			const bool bEaten = Flora.Types.ContainsByPredicate([Id, Model](const FEvoFloraType& Type) { return Type.FoodResource == Id && Type.Eaten.Contains(Model); });
+			if (Mesh->GetFamily() != EEvoInstanceFamily::Flora || (!bWhole && !bEaten))
+			{
+				continue;
+			}
+			for (const FInstancedStaticMeshInstanceData& Instance : Mesh->PerInstanceSMData)
+			{
+				if (const double Scale = Instance.Transform.GetScaleVector().Z; Scale > 0.01)
+				{
+					Out.Whole += bWhole;
+					Out.Eaten += bEaten;
+					Out.Height += bWhole ? Scale * Model->GetBoundingBox().Max.Z : 0.;
+				}
+			}
+		}
+		return Out;
+	}
+	/** Leaves this share of what every cell can hold of a food. */
+	void Leave(int32 Food, float Share) const
+	{
+		FEvoSimulationLab Lab(Sim());
+		for (const int32 Cell : Every)
+		{
+			Lab.SetStock(Food, Cell, Share * Sim().GetFoodPotential(Food, Cell));
+		}
+	}
+END_DEFINE_SPEC(FEvoFoodDisplaySpec)
+
+void FEvoFoodDisplaySpec::Define()
+{
+	BeforeEach([this]()
+	{
+		Profile = MakeUnique<FEvoTestProfile>();
+		Game = MakeUnique<FEvoTestGame>();
+		Game->StartAlone(EvoTest::Seed);
+		Game->Clock().SetTimeSpeed(EEvoTimeSpeed::Paused);
+		Planet = Game->GetWorld()->SpawnActor<AEvoPlanet>(LoadClass<AEvoPlanet>(nullptr, TEXT("/Game/Blueprints/BP_Planet.BP_Planet_C")));
+		Every.Reset();
+		for (int32 Cell = 0; Cell < Sim().GetNumCells(); ++Cell)
+		{
+			Every.Add(Cell);
+		}
+		Game->Frame();
+	});
+
+	It(TEXT("Sur une planète neuve, où rien n'a été mangé, aucune plante ne paraît mangée"), [this]()
+	{
+		for (const UEvoFloraSet* Flora : FindFloras())
+		{
+			for (const TCHAR* Name : { TEXT("Fruit"), TEXT("Leaves"), TEXT("Seeds"), TEXT("Tubers"), TEXT("Algae"), TEXT("Kelp") })
+			{
+				const FShown Seen = Look(ShowOnly(*Flora, Name), Name);
+				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
+				TestGreaterThan(What + TEXT(", plantes entières"), Seen.Whole, 50);
+				TestEqual(What + TEXT(", plantes mangées"), Seen.Eaten, 0);
+			}
+		}
+	});
+
+	It(TEXT("Une case montre ce qu'il lui reste d'un aliment : tout entier, à moitié, plus rien, puis de nouveau tout"), [this]()
+	{
+		for (const TCHAR* Planted : { TEXT("Lichen"), TEXT("Mushrooms"), TEXT("Cacti") })
+		{
+			Sim().Plant(Planted, Every, {}, 1.f);
+		}
+		for (const UEvoFloraSet* Flora : FindFloras())
+		{
+			for (const TCHAR* Name : { TEXT("Fruit"), TEXT("Leaves"), TEXT("Seeds"), TEXT("Tubers"), TEXT("Algae"), TEXT("Kelp"), TEXT("Lichen"), TEXT("Mushrooms"), TEXT("Cacti"), TEXT("Carcass") })
+			{
+				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
+				const int32 Food = Sim().FindFood(Name);
+				if (!TestNotEqual(What + TEXT(", rang parmi les aliments"), Food, int32(INDEX_NONE)))
+				{
+					continue;
+				}
+				const UEvoFloraSet& Only = ShowOnly(*Flora, Name);
+				FShown Seen[5];
+				const float Shares[] = { 1.f, 0.5f, 0.6f, 0.f, 1.f };
+				for (int32 Step = 0; Step < 5; ++Step)
+				{
+					Leave(Food, Shares[Step]);
+					Seen[Step] = Look(Only, Name);
+				}
+				const FShown &Full = Seen[0], &Half = Seen[1], &More = Seen[2], &Empty = Seen[3], &Again = Seen[4];
+				AddInfo(FString::Printf(TEXT("%s : %d plantes entières, %d à moitié mangé, %d vide"), *What, Full.Whole, Half.Whole, Empty.Whole));
+				if (!TestGreaterThan(What + TEXT(", plantes entières sur une planète pleine"), Full.Whole, 50))
+				{
+					continue;
+				}
+				TestEqual(What + TEXT(", plantes entières une fois repoussé"), Again.Whole, Full.Whole);
+				if (Only.Types.ContainsByPredicate([Name](const FEvoFloraType& Type) { return Type.FoodResource == Name && !Type.Eaten.IsEmpty(); }))
+				{
+					TestEqual(What + TEXT(", plantes mangées sur une planète pleine"), Full.Eaten, 0);
+					TestNearlyEqual(What + TEXT(", part des plantes entières à moitié mangé"), double(Half.Whole) / Full.Whole, 0.5, 0.15);
+					TestEqual(What + TEXT(", plantes en tout à moitié mangé"), Half.Whole + Half.Eaten, Full.Whole);
+					// Under a herd it does so all the time: a plant that changed each time would flicker.
+					TestEqual(What + TEXT(", plantes entières quand il en revient une bouchée"), More.Whole, Half.Whole);
+					TestEqual(What + TEXT(", plantes entières quand il n'en reste rien"), Empty.Whole, 0);
+					TestEqual(What + TEXT(", plantes mangées quand il n'en reste rien"), Empty.Eaten, Full.Whole);
+				}
+				else
+				{
+					// Fewer plants, or smaller ones.
+					TestLessThan(What + TEXT(", hauteur à moitié mangé, contre plein"), Half.Height / Full.Height, 0.9);
+					TestLessThan(What + TEXT(", hauteur quand il n'en reste rien, contre à moitié"), Empty.Height / Half.Height, 0.9);
+				}
+			}
+		}
+	});
+
+	It(TEXT("Ce que le joueur plante se voit là où il l'a planté, plus clairsemé sous un couvert de moitié, et plus du tout sans couvert"), [this]()
+	{
+		for (const UEvoFloraSet* Flora : FindFloras())
+		{
+			for (const TCHAR* Name : { TEXT("Thicket"), TEXT("HealingHerbs"), TEXT("DwarfWillows") })
+			{
+				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
+				const UEvoFloraSet& Only = ShowOnly(*Flora, Name);
+				TestEqual(What + TEXT(", plantes avant d'en planter"), Look(Only, Name).Whole, 0);
+				Sim().Plant(Name, Every, {}, 1.f);
+				const int32 Full = Look(Only, Name).Whole;
+				Sim().Plant(Name, Every, {}, -0.5f);
+				const int32 Half = Look(Only, Name).Whole;
+				Sim().Plant(Name, Every, {}, -0.5f);
+				AddInfo(FString::Printf(TEXT("%s : %d plantes, %d sous un couvert de moitié"), *What, Full, Half));
+				if (TestGreaterThan(What + TEXT(", plantes sous un plein couvert"), Full, 50))
+				{
+					TestTrue(What + TEXT(", moins de plantes sous un couvert de moitié"), Half > 0 && Half < 0.9 * Full);
+				}
+				TestEqual(What + TEXT(", plantes sans couvert"), Look(Only, Name).Whole, 0);
+			}
+		}
+	});
+
+	It(TEXT("Un nuage d'insectes s'éclaircit quand on le mange, et s'en va avec le dernier"), [this]()
+	{
+		AEvoOrbitCameraPawn* Camera = Game->GetWorld()->SpawnActor<AEvoOrbitCameraPawn>(LoadClass<AEvoOrbitCameraPawn>(nullptr, TEXT("/Game/Blueprints/BP_OrbitCamera.BP_OrbitCamera_C")));
+		Game->AddPlayer();
+		if (!TestNotNull(TEXT("La caméra"), Camera))
+		{
+			return;
+		}
+		Game->GetWorld()->GetFirstPlayerController()->Possess(Camera);
+		for (UEvoFloraSet* Flora : FindFloras())
+		{
+			Planet->GetVegetation()->SetFlora(Flora);
+			for (const TCHAR* Name : { TEXT("Insects"), TEXT("Swarm") })
+			{
+				const FString What = FString::Printf(TEXT("%s, %s"), *Flora->GetName(), Name);
+				const int32 Food = Sim().FindFood(Name), Cloud = Flora->Particles.IndexOfByPredicate([Name](const FEvoCellParticles& One) { return One.FoodResource == Name; });
+				if (!TestNotEqual(What + TEXT(", rang parmi les aliments"), Food, int32(INDEX_NONE)) || !TestNotEqual(What + TEXT(", rang parmi les nuages"), Cloud, int32(INDEX_NONE)))
+				{
+					continue;
+				}
+				Leave(Food, 1.f);
+				const TArray<float>& Stock = Sim().GetFoodStock(Food);
+				Camera->JumpTo(Planet->GetCellNormal(int32(Algo::MaxElement(Stock) - Stock.GetData())), 0.1f);
+				int32 Seen[3];
+				const float Shares[] = { 1.f, 0.5f, 0.f };
+				for (int32 Step = 0; Step < 3; ++Step)
+				{
+					Leave(Food, Shares[Step]);
+					Game->Frames(40, 0.1f);
+					Seen[Step] = Planet->GetCellParticles()->GetEffectParticles(Cloud);
+				}
+				AddInfo(FString::Printf(TEXT("%s : %d insectes, %d à moitié mangé"), *What, Seen[0], Seen[1]));
+				TestTrue(What + TEXT(", moins d'insectes à moitié mangé"), Seen[1] > 0 && Seen[1] < Seen[0]);
+				TestEqual(What + TEXT(", insectes quand il n'en reste rien"), Seen[2], 0);
+			}
+		}
+	});
+
+	AfterEach([this]()
+	{
+		Planet = nullptr;
+		Game.Reset();
+		Profile.Reset();
+	});
+}
+
+#endif

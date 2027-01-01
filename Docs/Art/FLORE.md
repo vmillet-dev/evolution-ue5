@@ -101,7 +101,7 @@ Chaque case de la planète a quelques emplacements par étage (`SlotsPerLayer` :
 Il pousse et dépérit avec la simulation : couvert forestier pour les arbres, herbe pour les plantes, stock pour les
 nourritures. Par type :
 
-- **Mesh** et **Variants** : chaque emplacement tire l'un de ces modèles.
+- **Mesh** et **Variants** : chaque emplacement tire l'un de ces modèles. **Eaten** : les mêmes une fois mangés, pour [un aliment](#reste).
 - **Size**, **SizeJitter** : hauteur, en fraction de la taille d'une case.
 - **WidthJitter** : largeur relative tirée par plante (individus élancés ou étalés).
 - **SizeFromGrowth** : arbres plus petits là où le couvert est faible, grands dans les vieilles forêts.
@@ -121,6 +121,16 @@ nourritures. Par type :
 - **Tint** : la couleur que prend ce qui est vert en lui. `Leaves` pour presque tout, même une fleur ou une pierre moussue : ses feuilles et sa mousse suivent le lieu. `Fixed`, avec la couleur de **Lush Leaf Color**, pour une plante qui reste
   verte en plein désert ; une autre couleur la reteint.
 - **Wind Distance** : 1 pour une plante que le vent ne bouge jamais, comme un cactus à épines.
+
+<a id="reste"></a>
+
+**Un aliment montre ce qu'il en reste.** Il a deux modèles par forme : l'entier dans **Mesh** et **Variants**, le même une fois mangé dans **Eaten**, dans le même ordre, et **Food Display** sur `Ripeness`. Ses plantes se
+tiennent partout où la case peut en porter, et il y en a autant d'entières qu'il reste de stock : une sur deux dans une case à moitié mangée, aucune dans une case vide, toutes quand elle a repoussé. Rien d'autre à régler.
+
+- **Une plante mangée attend un peu avant de redevenir entière** : un cinquième de ce que la case peut porter. Sans cela, elle [clignoterait sous un troupeau](UNIVERS.md#mesure-v5).
+- **Ce que le joueur plante commence à 10 % de ce que la case peut porter.** Le modèle mangé est donc aussi celui d'un jeune plant : petit et terne, jamais mort.
+- Sans **Eaten**, l'ancien affichage reste : chaque plante pâlit et rapetisse (**Depleted Color**, **Depleted Scale**), ou il y en a moins (`Stock`).
+- `Evolution.Environnement.Aliments` remplit et vide chaque aliment, dans la flore du jeu et dans chaque [essai](#essai), et compte ce qui s'en voit.
 
 Deux réglages valent pour toute la flore : **Wind Map**, la texture où s'écrit [le vent de la simulation](UNIVERS.md#vent), et **Clear Around Camera**, sous laquelle les arbres que la caméra traverse ne sont pas dessinés.
 
@@ -196,6 +206,8 @@ Un seul modèle suffit, Unreal se charge du reste :
 ## 6. Comparer une autre flore à celle du jeu
 
 Pour montrer des plantes avant de les mettre dans le jeu, comme au lot V4 de la [refonte](UNIVERS.md) :
+
+*Un essai est en cours : `DA_FloraEssai`, les aliments du lot V5.*
 
 1. Dans l'éditeur, dupliquer `DA_Flora` dans `Content/Foliage`, sous un nom qui commence par `DA_Flora`, par exemple `DA_FloraEssai`, et y changer ce que l'on veut. La flore du jeu n'en dépend pas.
 2. `evo.FloraSet Essai` la montre dans la partie en cours, `evo.FloraSet` seul rend celle du jeu. Seul l'affichage change.

@@ -542,9 +542,19 @@ Le joueur doit voir ce qui reste à manger dans une case. **Le nouvel habillage 
 | Insectes | effets `UndergrowthInsects`, `FlyingSwarms` | Herbe, zones humides | Nuage de petits corps sombres | Rien |
 | Carcasses | `Remains`, puis `Fungi`, et les mouches `CarrionFlies` | Où un animal est mort | Squelette | Os épars, champignons pâles |
 
-- **Aujourd'hui**, certains aliments montrent plus ou moins de plantes selon le stock (`FoodDisplay` = `Stock`), les autres changent de couleur et de taille (`Ripeness`, `DepletedColor`, `DepletedScale`).
-- **Proposition** : deux modèles pour ces derniers, plein et mangé. Dans une case à moitié mangée, une plante sur deux montre le second. Il suffit d'un champ de plus dans `FEvoFloraType` et d'un choix par emplacement dans `UEvoVegetationComponent`.
+- **Dans le jeu aujourd'hui**, certains aliments montrent plus ou moins de plantes selon le stock, les autres pâlissent et rapetissent.
+- **À l'essai depuis le 1/1/2027, à valider par le propriétaire** : [deux modèles par plante](FLORE.md#reste), l'entier et le même mangé. Dans une case à moitié mangée, une plante sur deux montre le second. Trois aliments sont finis : un blé, des pommes, un
+  cactus juteux. `evo.FloraSet Essai` les montre dans une partie.
 - **Une carcasse reste sobre** : des os clairs, jamais de sang.
+
+![La même case pleine, à moitié mangée, vide, puis repoussée, dans le vrai jeu : le blé, les pommes, le cactus juteux](Univers/aliments_reste.jpg)
+
+Vu pendant l'étape 1, à régler avec les autres aliments :
+
+- **Un récif planté ne se voit jamais** dans le jeu d'aujourd'hui : sa couche, `Remains`, n'est pas dessinée sous l'eau. Il lui faut `Aquatic`.
+- **Les laminaires** sortent de l'eau deux fois sur trois (401 sur 585 mesurées), et ne se montrent pas dans les eaux très basses, où les animaux en trouvent pourtant.
+- **Les fruits** sont tirés au hasard : des pommes rouges pendent à un sapin.
+- **Les insectes** sont des hexagones beiges vus de près.
 
 ### Aucune plante du jeu ne disparaît
 
@@ -610,6 +620,9 @@ Le budget d'un modèle se fixe **après la mesure et avant de modeler** : le dé
 - **Une petite plante, une pierre** : 10 000 triangles au plus pour un buisson, 2 000 pour une pierre, 1 000 pour une fleur, 400 pour une touffe d'herbe, validé par le propriétaire le 1/1/2027 après la [mesure](#mesure-v4). Une colonne de grès en a 6 000, de son choix : à 2 000, ses facettes se font des ombres cassées, vues de très près sous un soleil bas.
 - **Une pièce d'animal** : 40 000 triangles au plus telle qu'on la modèle, mèches comprises, et 100 000 pour un quadrupède entier, décidé par le propriétaire le 31/12/2026 après la [mesure](#mesure-a1). Les pièces provisoires en ont 500 à 37 000, et le
   quadrupède 84 000 ; quatre fois plus tenait encore. **Garder toutes les mèches de la planche de référence**, environ 4 500 par quadrupède. Le vrai plafond est le nombre de morceaux par animal, donc le calcul de ses os.
+
+- **Un aliment, une plante du joueur** : proposé le 1/1/2027 après la [mesure](#mesure-v5), *à valider par le propriétaire*. 2 500 triangles au plus pour un aliment (un pied de blé en a 2 270, un bouquet de pommes 902), 5 000 pour une plante du joueur (le cactus juteux en a 2 699),
+  10 000 pour un fourré ou un saule nain, comme un buisson. Le même modèle mangé en a moins.
 
 Les autres nombres de triangles donnés dans cette note décrivent des essais, pas des limites.
 
@@ -981,6 +994,39 @@ Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux pass
 - **Toujours sous l'eau**, et jamais dans un lac (**Reef**), où poussent les nénuphars. Là où la mer est basse, un corail reste petit. Le test `Evolution.Interface.Monde` y veille.
 - **L'eau les teinte de vert dès un mètre de fond.** Leurs couleurs ne se voient qu'au bord, en attendant l'eau claire du lot M2.
 
+<a id="mesure-v5"></a>
+
+### Aliments et plantes du joueur : ce qu'ils coûtent
+
+Mesuré le 1/1/2027 comme les petites plantes : la flore du jeu, la même avec ses anciens cactus partout, puis l'essai avec un blé, des pommes et un cactus juteux de plus en plus détaillés. Le cactus y couvre toutes les terres, comme si le joueur en
+avait planté partout : trois par case.
+
+| Triangles | Pied de blé | Bouquet de pommes | Cactus juteux |
+|---|---|---|---|
+| Simple | 1 795 | 316 | 1 671 |
+| Double | 2 270 | 682 | 2 699 |
+| Quadruple | 4 540 | 1 606 | 7 035 |
+
+Millisecondes par image, 6,94 au plus. « Hasard » est l'écart entre deux passages de la même flore.
+
+| Vue | Flore du jeu | Anciens cactus partout | Simple | Double | Quadruple | Hasard |
+|---|---|---|---|---|---|---|
+| Orbite | 6,02 | 6,03 | 5,96 | 5,94 | 5,97 | 0,10 |
+| Forêt à mi-hauteur | 6,22 | 6,25 | 6,30 | 6,24 | 6,29 | 0,08 |
+| Forêt de près | 5,71 | 5,71 | 5,62 | 5,62 | 5,63 | 0,26 |
+| Prairie à mi-hauteur | 5,62 | 5,54 | 5,54 | 5,55 | 5,62 | 0,07 |
+| Prairie de près | 5,55 | 5,83 | 5,79 | 5,75 | 5,66 | 0,28 |
+| Forêt, la caméra avance | 5,86 | 5,89 | 5,94 | 5,82 | 5,79 | 0,35 |
+| Prairie, la caméra avance | 5,72 | 5,76 | 5,68 | 5,68 | 5,71 | 0,13 |
+
+- **Là encore, les triangles ne se sentent pas** : 5,80 à 5,86 ms en moyenne quel que soit le détail, 6,30 au pire. Le [budget](#6-budget-et-ordre) s'arrête au double : il reste de la place pour les animaux.
+- **Ce qui compte pour l'œil est ailleurs.** Un pied de blé clairsemé disparaissait dans l'herbe, vu de mi-hauteur. Une gerbe serrée et claire s'y voit.
+- **L'essai définitif, face au jeu** : 5,65 ms en moyenne contre 5,67, et 6,09 au pire contre 6,06. Les trois aliments ne coûtent rien de plus que ceux d'aujourd'hui.
+- **Limites** : deux passages par vue, sans fenêtre, une seule carte graphique. Les autres aliments et plantes ajouteront des images et des matières : à mesurer à nouveau quand ils seront semés.
+
+**Une plante ne clignote pas sous un troupeau.** Sous 2 000 animaux, le stock d'une case monte et descend sans cesse : 150 plantes sur 1 770 passaient quatre fois ou plus d'entières à mangées en huit secondes, jusqu'à quinze fois pour une seule. Une plante mangée attend donc qu'il revienne
+un cinquième de plus de son aliment (`RegrownMargin`) : une seule change encore quatre fois. Dans une partie ordinaire, aucune ne le faisait.
+
 <a id="reste-arbres"></a>
 
 ### Ce qui reste pour les vrais arbres
@@ -1002,7 +1048,7 @@ Une session par lot, dans l'ordre de chaque série. Les séries V et A touchent 
 | [x] | V2 | **Modeler les arbres dans Blender**, 10 000 triangles au plus chacun, fait et validé par le propriétaire le 31/12/2026 : [quatre arbres pour chacune des neuf essences](#variantes), et un grand chêne en plus pour la canopée | Non |
 | [x] | V3 | **Semer les vrais arbres**, fait et validé par le propriétaire le 31/12/2026 : [la scène d'essai](PASSAGE.md#scene), où un modèle de Blender se voit comme dans le jeu, puis [les arbres et leur vent dans la flore du jeu](#semer), mesurés et [vérifiés](FLORE.md#7-vérifier). Chaque arbre a ensuite reçu [son climat](#semer), que le propriétaire doit encore voir. Les formes provisoires, les anciens arbres du générateur et leurs recettes sont retirés | Oui |
 | [x] | V4 | **Les petites plantes, les pierres et les fonds marins**, modelés dans Blender, un fichier par famille, puis semés dans le jeu, fait et validé par le propriétaire le 1/1/2027 : [un seul chemin pour tous les modèles](PASSAGE.md#decors), 129 modèles dans leur [budget](#6-budget-et-ordre), [mesurés](#mesure-v4), [chacun à la place de l'ancien](#aucune-plante-du-jeu-ne-disparaît), et des [récifs](#recifs). Les anciens modèles du générateur, leurs recettes, leur code et l'essai sont retirés | Oui |
-| [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`) | Oui |
+| [ ] | V5 | **Les plantes à manger et celles que le joueur plante** : modèles plein et mangé (planche `a_manger.jpg`), branchés sur le stock de la case. À vérifier : une case qu'on vide se voit, puis repousse (le stock d'une case : `evo.Cell`). *En cours : [comment montrer ce qu'il reste](FLORE.md#reste) est à l'essai sur un blé, des pommes et un cactus juteux, avec leur [mesure](#mesure-v5) ; à valider par le propriétaire avant les autres* | Oui |
 | [x] | A1 | **Mesurer les animaux** avec les pièces provisoires, fait le 31/12/2026. La couleur de chaque animal arrive à la matière. Les animaux du jeu portent une seule peau, avec tous leurs gestes, à 2 000 et avec les arbres de l'essai. [Mesures](#mesure-a1) : Nanite l'emporte sur nos quatre niveaux de détail, retirés de la commande ; pièces côte à côte, mèches entières, places vides du quadrupède fermées d'avance. Éteint dans le jeu, `evo.WholeSkin 1` le montre. **Ce choix et le [budget d'une pièce](#6-budget-et-ordre) sont validés par le propriétaire** | Oui |
 | [ ] | A2 | **Dans Blender** : le gabarit, avec ses huit places de membre par côté, des places sur la tête pour les sens, et ses raccords verrouillés. Puis une seule tête finie, avec ses mèches, comme la planche de référence de la section 4 : partir de `HEADS` (`evo_look.py`), la poser sur le raccord de la nuque, la montrer au propriétaire avant de continuer | Non |
 | [ ] | A3 | **Modeler les pièces dans Blender**, une famille par session et par fichier, sans limite de nombre, chacune avec ses mèches. Pattes et griffes d'abord, les plus courantes. Contrôle des raccords, assemblage d'au moins six animaux différents, images à l'appui | Non |

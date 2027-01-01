@@ -32,7 +32,7 @@ qu’un test y a touché.
 |---|---|---|
 | `Evolution.Rapide` | Calculs, mots, données du jeu, chartes, dépendances au moteur | secondes |
 | `Evolution.Genetique` | Hérédité, corps, membres, ce que chaque caractère apporte et coûte | secondes |
-| `Evolution.Environnement` | Champs, chaleur, effets du milieu, vent senti par les plantes, pluie, lieu et heure de naissance du premier troupeau | secondes |
+| `Evolution.Environnement` | Champs, chaleur, effets du milieu, vent senti par les plantes, ce qu’il reste à manger visible dans une case, pluie, lieu et heure de naissance du premier troupeau | secondes |
 | `Evolution.Creatures` | Gestes, poses, démarches, passages d’une chose à l’autre et d’un milieu à l’autre sans à-coup ; os de la [peau entière](Art/UNIVERS.md#les-os) | secondes |
 | `Evolution.Simulation` | Milieux, mémoire du monde, membres libres | 20 s |
 | `Evolution.Sauvegardes` | Reprise à l’identique, anciennes versions, planètes gardées, disque plein ou fichier abîmé | 20 s |
@@ -54,6 +54,7 @@ qu’un test y a touché.
 | La peau entière (`EvoSkinPose`, `EvoSkinCrowd`) | `Creatures.Poses`, `Rapide.Dessin` et `Modeles`, puis `Performances.Animaux` |
 | La commande des modèles, le gabarit, `M_CreatureHide`, `M_Foliage` | `Modeles` |
 | Une plante, sa matière, le vent des feuilles | `Environnement.VentDesPlantes` et `Interface.Monde`, puis `Performances.Arbres` |
+| Un aliment, ou ce que le joueur plante | `Environnement.Aliments`, puis la ligne précédente |
 
 Les tests longs n’apparaissent que si le menu des filtres est sur **All Tests** ou **Stress Tests** : les 30 parties témoins
 (`Evolution.Regression.Parties`, 2 min), l’écologie et les barrières (`Evolution.Simulation`, 40 s), les [expériences](#experiences).

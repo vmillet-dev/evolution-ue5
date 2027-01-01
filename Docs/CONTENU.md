@@ -32,7 +32,7 @@ géométrie au chargement ou à `BeginPlay`.
 
 Un nom emprunté à un autre asset (gène, aliment, facteur, carte, pictogramme, touche) se choisit dans la liste que propose l’éditeur.
 À l’enregistrement, ou avec **Validate Assets** dans le Content Browser, l’éditeur refuse un nom inconnu, une place vide dans une
-liste, un défi sans but, un outil trop cher pour son niveau, une forêt sans arbres à une température, une herbe si serrée qu’on ne verrait plus ce qui en est mangé. Le message donne l’asset, le champ, sa valeur et ce qui est attendu.
+liste, un défi sans but, un outil trop cher pour son niveau, une forêt sans arbres à une température, une herbe si serrée qu’on ne verrait plus ce qui en est mangé, un aliment à qui il manque un modèle mangé. Le message donne l’asset, le champ, sa valeur et ce qui est attendu.
 
 Une nouvelle règle va dans `IsDataValid` si l’asset se suffit à lui-même, dans `UEvoContentValidator` si elle en compare plusieurs.
 Un `FName` qui emprunte un nom reçoit `meta = (GetOptions = …)`, et ce nom est alors exigé partout. Un widget se contrôle à sa compilation,

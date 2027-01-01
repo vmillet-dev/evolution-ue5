@@ -44,6 +44,7 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | `decors/roches.blend` | Deux autres pierres moussues ; pierres à lichen, grises, rouges et marines, colonnes de grès et tas de cailloux, trois de chaque ; quatre blocs de glace | `SM_MossyRock_2`, `_3` ; `SM_LichenRock`, `SM_GreyRock`, `SM_RedRock`, `SM_SeaRock`, `SM_Sandstone`, `SM_Pebbles`, `SM_IceBlock` |
 | `decors/rivage.blend` | Trois touffes de massettes, trois groupes de nénuphars | `SM_Reeds`, `SM_WaterLily` |
 | `decors/fonds_marins.blend` | Coraux en corne, en table et en cerveau, éponges, anémones et gorgones, trois de chaque | `SM_StaghornCoral`, `SM_TableCoral`, `SM_BrainCoral`, `SM_Sponge`, `SM_Anemone`, `SM_SeaFan` |
+| `decors/graines.blend`, `fruits.blend`, `cactus_juteux.blend` | Un aliment chacun, entier puis mangé : blé, pommes, cactus juteux. À l'essai (lot V5) | `SM_Wheat`, `SM_Apples`, `SM_JuicyCactus` ; puis les mêmes noms avec `_Eaten` |
 | `decors/exemples.blend` | Trois exemples : une image, une matière calculée, une matière qui éclaire | `SM_Exemple_*` |
 
 - **Lancée avec l'éditeur ouvert, la commande lui confie le travail**, et le modèle change sous vos yeux. Pendant une partie jouée dans l'éditeur, elle attend qu'elle finisse, et le menu est grisé.
@@ -102,6 +103,9 @@ Rien à régler : la forme et les couleurs suffisent.
 | **Au loin** | Nanite allège le modèle, et ses feuilles couvrent toujours autant |
 
 **Une plante touffue**, comme le buisson, sème ses feuilles [comme un arbre](#arbres) : un point par feuille, sous l'objet. Un autre semis, des fleurs par exemple, arrive tel quel.
+
+**Un aliment** est fait de deux objets : l'entier, puis le même une fois mangé, `Wheat` et `Wheat_Eaten` par exemple, sur la même origine et à la même échelle. Un fruit pend par le haut : son attache est à la même hauteur dans les deux.
+Il reste à les choisir [dans la flore](FLORE.md#reste), qui passe de l'un à l'autre.
 
 Une plante qui ne doit pas bouger, ou rester verte en plein désert, se dit [dans la flore](FLORE.md#modeles-de-blender), pas dans Blender.
 

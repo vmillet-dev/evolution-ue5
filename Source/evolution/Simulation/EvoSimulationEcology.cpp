@@ -340,6 +340,10 @@ float UEvoSimulation::GetFoodPotential(int32 FoodIndex, int32 Cell) const
 	{
 		return 0.f;
 	}
+	if (Food->Source == EEvoFoodSource::Fruit)
+	{
+		return TreeCover.IsValidIndex(Cell) ? TreeCover[Cell] * Config->FruitCapacity : 0.f;
+	}
 	return Food->Source == EEvoFoodSource::Produced ? ComputeFoodCapacity(FoodIndex, Cell) : GetFoodDisplayMax(FoodIndex);
 }
 

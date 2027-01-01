@@ -410,7 +410,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
 	float GetFoodDisplayMax(int32 FoodIndex) const;
 
-	/** Stock the cell could hold (a produced food's capacity; the display maximum for the others). */
+	/** Stock the cell could hold (a produced food's capacity, what its trees can bear of fruit; the display maximum for the others). */
 	UFUNCTION(BlueprintPure, Category = "Evolution|Food web")
 	float GetFoodPotential(int32 FoodIndex, int32 Cell) const;
 
