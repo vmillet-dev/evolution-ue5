@@ -73,8 +73,12 @@ struct FEvoSkinPose
 struct FEvoSkinBinding
 {
 	explicit FEvoSkinBinding(const USkeletalMesh& Piece);
-	/** The bones of the piece on a body, in the order of its skeleton. Limb: which one of the pose wears it (INDEX_NONE: none). Place: on the trunk. */
-	void Write(const FEvoSkinPose& Pose, int32 Limb, int32 Place, TArrayView<FMatrix3x4> Out) const;
+	/** The bones of the piece on a body, in the order of its skeleton. Limb: which one of the pose wears it (INDEX_NONE: none). Place: on the trunk. Seat: on the head, for
+	 *  what stands on one of its places for a sense (FindSeat). */
+	void Write(const FEvoSkinPose& Pose, int32 Limb, int32 Place, TArrayView<FMatrix3x4> Out, const FMatrix3x4* Seat = nullptr) const;
+
+	/** What carries an ear, modelled on the first place for a sense of the still body, to that place of a head: a head says where its own are (sockets). False: it has none. */
+	static EVOLUTION_API bool FindSeat(const USkeletalMesh& Head, const USkeletalMesh& Sense, int32 Place, bool bLeft, FMatrix3x4& Out);
 
 private:
 	enum class EPart : uint8 { Still, Spine, Head, Limb };

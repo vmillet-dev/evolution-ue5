@@ -9,8 +9,9 @@ Lengths are in metres of Blender. X forward, Y left, Z up. The axes of a bone ar
 import bpy
 import numpy as np
 
-COLLARS, BONES = "Raccords", "Os"  # names in the file
+COLLARS, BONES, SENSE = "Raccords", "Os", "sens"  # names in the file; the last one is the collar of what stands on a place for a sense, on any head
 NORMAL, FAMILIES, SIZE = "normale", "familles", "taille"
+SENSE_BONE = "sense"  # a place for a sense: its name goes on with its side (1 on the left, -1 on the right, 0 in the middle) and its number
 
 
 def coordinates(m):
@@ -42,7 +43,8 @@ def give_weights(o, names, w):
 
 def bones_of(o):
     """Names, places, axes and sizes of the bones of an armature, at rest."""
-    out = [(b.name, b.head_local[:], (b.y_axis[:], (-b.x_axis)[:], b.z_axis[:]), b.get(SIZE, (0, 0, 0))) for b in o.data.bones]
+    wide = lambda b: (b.length,) * 3 if b.name.startswith(SENSE_BONE) else b.get(SIZE, (0, 0, 0))  # a place for a sense is as wide as its bone is long
+    out = [(b.name, b.head_local[:], (b.y_axis[:], (-b.x_axis)[:], b.z_axis[:]), wide(b)) for b in o.data.bones]
     names, place, axes, size = zip(*out)
     return dict(names=list(names), place=np.array(place, float), axes=np.array(axes, float), size=np.array([tuple(s) for s in size], float))
 
@@ -72,6 +74,8 @@ class Guide:
         self.collars = [Collar(o) for o in rings.objects]
         self.bones, (self.tail, self.nose, self.radius) = bones_of(rig), rig[SIZE]
         self.families = {f for c in self.collars for f in c.families}
+        self.sense = next(c for c in self.collars if c.name == SENSE)
+        self.wide = float(self.bones["size"][self.bones["names"].index(self.sense.bones[0])][0])  # of the place it is drawn on
         if path:
             for o in [*rings.objects, rig]:
                 bpy.data.objects.remove(o)

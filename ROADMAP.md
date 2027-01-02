@@ -67,8 +67,11 @@ de Blender à Unreal [en une seule commande](Docs/Art/PASSAGE.md), tous de la m�
 
 - [ ] **A1 à A6 · Animaux.** Mesurer avec des pièces provisoires (A1), gabarit et première tête (A2), pièces dans Blender (A3), assemblage selon les gènes (A4),
   couleurs (A5), foule (A6). *A1 fait et décidé le 31/12/2026 : [les mesures](Docs/Art/UNIVERS.md#mesure-a1), puis Nanite, des pièces côte à côte avec toutes leurs mèches, et 40 000 triangles
-  au plus par pièce. 35 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre. Ensuite A2, le gabarit et une
-  première tête finie.*
+  au plus par pièce. 37 pièces provisoires habillent les animaux du jeu d'une seule peau, avec tous leurs gestes. Éteint dans le jeu, `evo.WholeSkin 1` le montre.*
+  *A2 en cours, arrêté le 2/1/2027 sur la branche `claude/lot-a2-reprise`. La taille des animaux est choisie et livrée. Le [gabarit](Docs/Art/UNIVERS.md#places-de-la-tete) est refait et contrôlé sur cent animaux, mais pas encore livré :
+  jouer d'abord `Evolution.Creatures` en entier, `Evolution.Rapide` et `Evolution.Interface.Monde`, et regarder de près dans le jeu des oreilles et un nageur. La première tête finie n'est qu'un essai dans Blender : il reste à
+  faire accepter par la commande une truffe, un bord de paupière et une bouche qui soient des faces de la peau (`evo_piece.py` n'y compte que la matière Peau), à finir le pelage, les narines et les oreilles, à lui donner son propre
+  fichier, puis à la montrer au propriétaire et à attendre son accord.*
 - [ ] **Monde cohérent.** Demandé par le propriétaire le 31/12/2026 : le monde, les biomes et les espèces au bon endroit, et un éditeur lisible. *Fait le 1/1/2027, à regarder par lui : [chaque arbre dans son
   climat](Docs/Art/UNIVERS.md#semer), [des régions humides et sèches](Docs/MONDE.md#climat) où les forêts entrent dans les terres, la vraie planète dans la fenêtre de l’éditeur, une planète d’accueil choisie parmi 3 000, et une
   nouvelle partie qui s’ouvre, un matin, sur son premier troupeau, né au milieu des terres les plus vertes. Les défis gardent leur ancien climat : leur donner la pluie demande de régler leur difficulté à nouveau. Avec son accord, la branche rejoint `main` : elle y corrige aussi deux arrêts du jeu à la création

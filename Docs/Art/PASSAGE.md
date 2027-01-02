@@ -3,7 +3,7 @@
 Tous les modèles de la [refonte 3D](UNIVERS.md) se font dans Blender : animaux, arbres, petites plantes, pierres, et n'importe quel objet avec ses textures. **Une seule commande les contrôle et les met à jour dans
 Unreal**, sans rien exporter ni importer à la main. Les fichiers `.blend` sont la source : la commande les lit et ne les réécrit jamais.
 
-**État au 1/1/2027 : la commande est en service, et [un arbre, une fleur ou une pierre y passent de la même façon](#decors).** Les 35 pièces d'animaux et les trois exemples sont des formes provisoires. Les arbres sont des
+**État au 1/1/2027 : la commande est en service, et [un arbre, une fleur ou une pierre y passent de la même façon](#decors).** Les 37 pièces d'animaux et les trois exemples sont des formes provisoires. Les arbres sont des
 modèles finis, validés par le propriétaire : [quatre par essence](UNIVERS.md#variantes), et un grand chêne en plus. Ce sont [les arbres du jeu](UNIVERS.md#semer). Les petites plantes, les pierres et les fonds marins du jeu
 en viennent aussi, depuis le 1/1/2027.
 
@@ -29,7 +29,8 @@ Sans ouvrir Unreal, la même chose depuis la racine du projet :
 | Fichier de `Tools/Art/Blender` | Contenu | Modèles dans Unreal |
 |---|---|---|
 | `animaux/troncs.blend` | 5 troncs | `SK_Trunk_*`, six par tronc |
-| `animaux/queues.blend`, `tetes.blend` | 5 queues, 12 têtes | `SK_Tail_*`, `SK_Head_*` |
+| `animaux/queues.blend` | 5 queues | `SK_Tail_*` |
+| `animaux/tetes.blend`, `sens.blend` | 12 têtes, 2 oreilles | `SK_Head_*`, deux par tête : fermée, puis ouverte pour ses oreilles (`_At0`) ; `SK_Sense_*`, un par côté |
 | `animaux/membres.blend`, `pieds.blend` | 4 membres, 8 mains et pieds | `SK_Limb_*`, `SK_End_*`, un par côté |
 | `animaux/bouchons.blend` | 1 bouchon, pour une place de membre vide | `SK_Cap_*`, trois par côté |
 | `animaux/gabarit.blend` | Le corps de repos, ses os, ses raccords. **Ne pas y toucher** : toutes les pièces sont faites dessus | `SK_Mannequin`, et le squelette commun à toutes les pièces |
@@ -156,7 +157,7 @@ Les règles de la peau sont dans [UNIVERS.md, section 4](UNIVERS.md#des-pièces-
 - **Une pièce est un objet de la collection « Pièces »**, avec son squelette. X vers le museau, Z vers le haut. On la range où l'on veut dans la scène, sans la tourner ni l'agrandir.
 - **Une pièce de plus** : dupliquer un objet et son squelette, changer le nom, retoucher. Le nom commence par la famille ; Unreal reçoit `SK_` et ce nom.
 - **Ne pas bouger le bord ouvert.** C'est le raccord avec la pièce voisine, et il est contrôlé au dixième de millimètre. Pour l'oublier : en mode Édition, Alt+clic sur le bord, puis H.
-- **Huit os par sommet au plus**, pris parmi ceux du gabarit. Les os eux-mêmes ne se déplacent pas.
+- **Huit os par sommet au plus**, pris parmi ceux du gabarit. Les os eux-mêmes ne se déplacent pas, sauf [les places d'une tête](#places).
 - **40 000 triangles au plus**, mèches comprises ([budget](UNIVERS.md#6-budget-et-ordre)).
 - Les modificateurs sont appliqués par la commande, sans toucher au fichier.
 
@@ -164,13 +165,24 @@ Les règles de la peau sont dans [UNIVERS.md, section 4](UNIVERS.md#des-pièces-
 |---|---|---|
 | `Trunk_` | Croupe, nuque et seize flancs | Toutes les mèches, une sur deux (`_Half`), une sur quatre (`_Quarter`) : le jeu choisit selon la longueur du corps. Puis les trois mêmes, places vides fermées d'avance (`_At16`) |
 | `Tail_` | Croupe | Un modèle |
-| `Head_` | Nuque | Un modèle |
+| `Head_` | Nuque | La tête fermée, et la même [ouverte là où une oreille se pose](#places) (`_At0`) |
+| `Sense_`, oreille | Une place de la tête, du côté gauche | Les deux côtés |
 | `Limb_` | Flanc et cheville, du côté gauche | Le côté gauche (`_L`), et le droit en miroir (`_R`) |
 | `End_`, main ou pied | Cheville, du côté gauche | Les deux côtés |
 | `Cap_`, bouchon | Flanc, du côté gauche | Les deux côtés, trois modèles chacun |
 
 **Fermer d'avance d'autres troncs.** `_At16` porte des pattes aux places 1 et 6, comptées de 0 à l'arrière à 7 devant : c'est un quadrupède ordinaire. Pour une autre disposition courante, ajouter ses places à **Closed Trunks** dans
 `DA_BlenderModels`, `146` par exemple, et relancer la commande. Le jeu s'en sert dès que le modèle existe. Sinon il porte le tronc ouvert et ses bouchons, comme avant.
+
+<a id="places"></a>
+
+**Les places d'une tête.** Une oreille, une antenne ou un œil de plus se posent sur la tête aux os `sense_1_0` à `sense_1_7`, du côté gauche ([pourquoi](UNIVERS.md#places-de-la-tete)).
+
+- **Modeler la tête fermée**, sans rien prévoir : la commande ouvre la peau et la coud à l'oreille.
+- **Déplacer une place** : sélectionner le squelette, mode Édition, faire glisser l'os sur la peau. Sa longueur donne la largeur de la place, son axe X montre le museau. Supprimer l'os supprime la place.
+- L'oreille d'un animal va à la place 0. Les autres sont, dans l'ordre : front, tempe, gorge, sommet, dessus du museau, côté du museau, menton.
+- **Faire une oreille** : partir de celles de `sens.blend`. Elle est faite à la place 0 du corps de repos ; son bord ouvert, 18 sommets, ne bouge pas.
+- **Ouvrir d'autres places** : ajouter leurs numéros à **Open Heads** dans `DA_BlenderModels`, `01` par exemple pour des oreilles et des antennes, et relancer la commande. Chaque entrée fait une version de plus de chaque tête.
 
 La matière d'une face dit ce qu'elle est. Les couleurs vues dans Blender ne servent qu'à travailler : celles du jeu sont dans Unreal.
 
@@ -229,6 +241,8 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 | « plus de huit os » | *Weights > Limit Total*, à 8 |
 | « ne suit aucun os » | Lui donner un poids, ou *Weights > Transfer Weights* depuis une pièce voisine |
 | « l'os … a bougé », « os inconnu du gabarit » | Reprendre le squelette d'une autre pièce de la famille |
+| « la place … est à … cm de la peau », « est sur une arête » | Ramener l'os `sense_1_…` sur la peau, là où elle est à peu près plate, ou le raccourcir |
+| « la peau ne s'ouvre pas », « deux places s'y touchent » | Écarter ces places l'une de l'autre, de l'œil ou de la bouche, ou les rétrécir |
 | « ne touche pas la peau » | Rapprocher le pied de la mèche : il doit être à moins de 3 cm de la peau |
 | « matière inconnue » | Choisir une matière du fichier |
 | « ses faces sont à l'envers » | *Mesh > Normals > Recalculate Outside* |
@@ -253,9 +267,9 @@ Ces coordonnées se lisent en mode Édition : panneau N, onglet *Item*, bouton *
 
 | Asset | Rôle |
 |---|---|
-| `Content/Art/DA_BlenderModels` | Dossiers, troncs fermés d'avance (`ClosedTrunks`), finesse des images peintes (`PictureDetail`, 256 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender**, carte à ouvrir ensuite (`Stage`) |
+| `Content/Art/DA_BlenderModels` | Dossiers, troncs fermés d'avance (`ClosedTrunks`), têtes ouvertes d'avance (`OpenHeads`), finesse des images peintes (`PictureDetail`, 256 pixels par mètre) et taille de la plus grande (`LargestPicture`, 2048), bouton **Update From Blender**, carte à ouvrir ensuite (`Stage`) |
 | `Content/Tests/L_ModelStage`, `BP_ModelStage` | La [scène d'essai](#scene). Ni livrée ni traduite, comme tout ce dossier |
-| `Content/Art/IP_AnimalPiece`, `IP_Tree` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, Nanite, collisions. Les changer refait les modèles au passage suivant. `IP_Tree` sert à tout ce qui n'est pas un animal. Pour une pièce d'animal, c'est la commande qui coche Nanite : l'import ne sait le faire que pour un modèle sans os |
+| `Content/Art/IP_AnimalPiece`, `IP_Tree` | Les réglages d'import d'Unreal (*Interchange Pipeline*) : normales, tangentes et poids gardés tels quels, points d'attache, Nanite, collisions. Les changer refait les modèles au passage suivant. `IP_Tree` sert à tout ce qui n'est pas un animal. Pour une pièce d'animal, c'est la commande qui coche Nanite : l'import ne sait le faire que pour un modèle sans os |
 | `Content/Materials/M_CreatureHide` | La matière provisoire des animaux : des couleurs simples, et celle du pelage de chaque animal dans une foule. Couleurs et motifs du jeu : lot A5 |
 | `Content/Foliage/M_Foliage` | La matière de tout le reste : les couleurs du jeu, ou celles de Blender (`FromBlender`) avec leurs images, le vent, et la lumière du ciel comme les autres matières de la planète. L'améliorer les améliore tous |
 | `Content/Meshes/Animals`, `Content/Meshes/Trees` | Les modèles. Ne pas les retoucher dans Unreal : la commande les réécrit. Seuls restent la matière et les réglages Nanite choisis sur un modèle |
@@ -284,10 +298,11 @@ Pour qui écrit une matière ou un composant. **Nanite jette les couleurs de som
 | UV2.y | 0 | 0 au milieu de sa largeur, 1 aux bords |
 | UV3 | Œil : place vue de face, 0 au centre de la pupille, 1 au bord. Sinon 0 | 0 |
 
-- **Le débord.** Chaque raccord se prolonge d'une bande de peau de 6 cm, 3 à la cheville, qui passe sous la pièce voisine, avec les os, la normale et la couleur du raccord (`margin`).
+- **Le débord.** Chaque raccord se prolonge d'une bande de peau de 6 cm, 3 à la cheville, qui passe sous la pièce voisine, avec les os, la normale et la couleur du raccord (`margin`). Celle d'une oreille plonge tout droit dans la tête, comme
+  une racine : l'oreille ne connaît pas la tête qui la porte, et ne doit ressortir de la peau d'aucune.
 - **Une normale est déplacée par Unreal comme un point**, ce qui est faux dès que les os étirent la peau. Pour les mèches, la commande en tient compte d'avance. Sur la peau nue, l'écart ne se voit pas ([regardé de près](UNIVERS.md#lessai)).
 - **Tout ce qui n'est pas un animal** suit la [convention de la flore](FLORE.md#couleur-des-sommets). UV0 pose l'image de Blender. Sur une feuille semée qui en porte une, UV1 dit la place en travers et le long de la feuille, que lit le vent.
-- **Os** : les noms d'`evo_skin.py`, un membre portant toujours le numéro 0. Tous sont accrochés à `root`, immobile, l'axe X le long de l'os. Blender compte Y vers la gauche en mètres, Unreal vers la droite en centimètres.
+- **Os** : les noms d'`evo_skin.py`, un membre portant toujours le numéro 0. Tous sont accrochés à `root`, immobile, l'axe X le long de l'os. Les places d'une tête sont des points d'attache du même nom, `sense_1_0` à gauche, `sense_-1_0` à droite, `sense_0_0` au milieu ; leur échelle dit la taille de la place. Blender compte Y vers la gauche en mètres, Unreal vers la droite en centimètres.
 
 <a id="fonctionnement"></a>
 
@@ -304,7 +319,7 @@ Pour qui écrit une matière ou un composant. **Nanite jette les couleurs de som
 | `Tools/Art/Blender/passage` | Rôle |
 |---|---|
 | `passage.py` | Lancé par la commande : lit un fichier, écrit les modèles et le compte rendu |
-| `evo_piece.py`, `evo_guide.py` | Pièces d'animaux : contrôle, mèches, débord, troncs fermés, miroir ; le gabarit |
+| `evo_piece.py`, `evo_guide.py` | Pièces d'animaux : contrôle, mèches, débord, troncs fermés, têtes ouvertes, miroir ; le gabarit |
 | `evo_model.py` | Tout le reste, d'un arbre à une pierre : formes, feuilles semées, couronne, ce que lit le vent. Aucune famille n'y est nommée |
 | `evo_wear.py` | Leurs matières et leurs images. Ce qu'Unreal sait lire passe tel quel, Blender peint le reste |
 | `evo_fbx.py` | L'export de Blender, puis nos tangentes à la place des siennes |
@@ -319,4 +334,4 @@ Pour qui écrit une matière ou un composant. **Nanite jette les couleurs de som
 ## Vérifier
 
 `Evolution.Modeles` ([lancer les tests](../TESTS.md#lancer)) joue la commande sur des copies : os, poids, normales et tangentes gardés, mèches à leur forme une fois portées, raccords fermés à chaque place et débord sous la voisine,
-troncs fermés d'avance, couleur de chaque animal dans une foule, côté droit en miroir, retouche, relance sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender, une feuille cède au vent et une forme fermée n'y bouge pas, et seul ce qui est vert prend la couleur du lieu. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`. `Evolution.Modeles.Scene` ouvre la [scène d'essai](#scene) : taille, couleur, matière et vent du jeu, lumières, cadrage.
+troncs fermés d'avance, places des têtes déplacées ou mal posées, couleur de chaque animal dans une foule, côté droit en miroir, retouche, relance sans changement, réglages et refus. Des objets de familles inconnues y passent aussi : chaque point doit montrer dans Unreal la couleur qu'il a dans Blender, une feuille cède au vent et une forme fermée n'y bouge pas, et seul ce qui est vert prend la couleur du lieu. **Après un changement de version de Blender ou d'Unreal, le lancer suffit** : il dit ce qui a bougé. L'animal assemblé y est comparé à celui de Blender, point par point. Quand la carte graphique est disponible, ses deux images sont dans `Saved/Automation/Modeles/animal`. `Evolution.Modeles.Scene` ouvre la [scène d'essai](#scene) : taille, couleur, matière et vent du jeu, lumières, cadrage.

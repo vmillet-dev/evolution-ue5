@@ -9,7 +9,8 @@ Nanite thins out from afar:
   two to three times shorter, and make its tail half as thick. Every lock is drawn the other way round beforehand, and those bones give it back its shape;
 - a margin under the neighbour at each collar. Nanite thins out each piece on its own: without it, a line would open between two of them;
 - the other versions of a trunk, with fewer locks, for the short bodies that squeeze it; the same with its empty places closed beforehand, so that an ordinary animal
-  has nothing more to draw there; and the right side of what goes on both.
+  has nothing more to draw there; and the right side of what goes on both;
+- a head again, its skin open where an ear comes, and sewn to the collar that all of them share. Its shape stays free: a place for a sense is a bone laid on its skin.
 
 What a vertex holds: see `put`. Section 4 of Docs/Art/UNIVERS.md; Docs/Art/PASSAGE.md.
 """
@@ -20,6 +21,7 @@ import unicodedata
 import bmesh
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
@@ -28,11 +30,12 @@ import evo_guide as G
 PIECES = "Pièces"  # the collection of a file that holds them
 SKIN, LOCK, HORN, EYE, VEIL, WET = range(6)
 MATTERS = dict(peau=SKIN, meche=LOCK, corne=HORN, oeil=EYE, voile=VEIL, truffe=WET)  # names of the materials, without accents nor plurals
-BOTH_SIDES = ("Limb", "End", "Cap")
+BOTH_SIDES = ("Limb", "End", "Cap", "Sense")
 # Of a trunk, for bodies long and short: one lock out of so many, and how much of its length these bodies leave it (None: what an ordinary one does).
 VERSIONS = dict.fromkeys(("Trunk", "Cap"), (("", 1, 0.85), ("_Half", 2, 0.5), ("_Quarter", 4, None)))
 FLANK = "flanc"  # the collars of a trunk for a limb: « flanc 1 gauche », from the rear
 MARGIN, DEPTH = 0.06, 0.05  # how far a skin goes on under its neighbour, and how much lower it ends (share of that)
+OPENING, GRAIN = 1.2, 0.2  # how far around the collar of a sense the skin of a head is taken away, to be sewn to it, and how fine it is made there first (shares of its size)
 INFLUENCES = 8
 CLOSE = 1e-4  # a vertex this near its place is at its place: a tenth of a millimetre
 
@@ -281,7 +284,7 @@ class Piece:
         """Splits the piece: its skin, with the exact numbers of its collars; its locks, each with its root; the rest, planted as it is."""
         guide = self.guide.bones
         # Always in the order of the guide: rounded in the same order, the weights of both sides of a collar stay the same.
-        keep = [b for b in guide["names"] if b in self.rig["names"]]
+        keep = [b for b in guide["names"] if b in self.rig["names"] and not (self.family == "Head" and b.startswith(G.SENSE_BONE))]
         at = [self.rig["names"].index(b) for b in keep]
         self.bones, self.sizes = (keep, self.rig["place"][at].copy(), self.rig["axes"][at].copy()), self.rig["size"][at]
         full = np.zeros((len(self.v), len(keep)))
@@ -305,6 +308,7 @@ class Piece:
         self.skin = Surface(v, t, n, w)
         self.planted = [(k, *self.cut(self.matter == k, full)[:4]) for k in (HORN, EYE, VEIL, WET) if (self.matter == k).any()]
         self.locks = self.root(*self.cut(self.matter == LOCK, full)[:3]) if (self.matter == LOCK).any() else None
+        self.places = self.find_places() if self.family == "Head" else {}
 
     def cut(self, faces, full):
         """Some of the triangles on their own: vertices, triangles, normals (a vertex with a sharp edge is split), weights, and which vertex of the piece each one was."""
@@ -353,21 +357,117 @@ class Piece:
         across /= np.maximum(most(across), 1e-9)[who]
         return dict(v=v, t=t, n=n, who=who, at=at, w=w, along=along, across=across)
 
+    # -------------------------------------------------------------- the places for a sense on a head
+    def find_places(self):
+        """Where a sense may stand on this head: for each place, its middle, its axes and its size. The file has a bone for each of them, laid on the skin of the left side.
+        The right side mirrors it, and a single one in the middle stands above it, or under the head. Each sinks until its collar lies on the skin."""
+        out, ring = {}, place_ring(self.guide.sense, self.guide)
+        for name, at, axes, size in zip(*(self.rig[k] for k in ("names", "place", "axes", "size"))):
+            if not name.startswith(f"{G.SENSE_BONE}_1_"):
+                continue
+            k, size = name.split("_")[2], size[0]
+            far = np.linalg.norm(self.skin.near(at[None])[0][0] - at)
+            if far > 0.06:
+                self.refuse(f"la place « {name} » est à {far * 100:.0f} cm de la peau : poser son os dessus, vers {where(at)}")
+                continue
+            for side in (1, -1, 0):
+                turn = np.array([1, side or 1, 1])
+                c, F = at * turn, axes * turn * np.array([[1], [side or 1], [1]])
+                if not side:
+                    up = 1 if axes[0][2] > 0 else -1
+                    hit = self.skin.tree.ray_cast((at[0], 0, 3 * up), (0, 0, -up))
+                    if hit[0] is None:
+                        continue
+                    c = np.array(hit[0])
+                    x = unit(self.skin.near(c[None])[1][0] * [1, 0, 1])
+                    y = unit(np.cross([1.0, 0, 0], x))
+                    F = np.array([x, y, np.cross(x, y)])
+                for _ in range(3):
+                    high = self.skin.near(c + ring[0] @ F * size)[3]
+                    c = c - F[0] * high.mean()
+                if side == 1 and np.abs(high).max() > 0.4 * size:
+                    self.refuse(f"la place « {name} » est sur une arête : son raccord s'écarte de la peau de {np.abs(high).max() * 100:.1f} cm, vers {where(at)}")
+                out[f"{G.SENSE_BONE}_{side}_{k}"] = c, F, size
+        return out
+
+    def open(self, used):
+        """The same head with its skin open at these places on both sides ("0": one of each pair), and sewn to the collar where the piece of a sense goes on from it."""
+        out, names = copy.copy(self), [f"{G.SENSE_BONE}_{side}_{k}" for k in used for side in (1, -1)]
+        # A bone more for each.
+        was = self.bones[0]
+        keep = [b for b in self.guide.bones["names"] if b in was or b in names]
+        of = np.array([was.index(b) if b in was else -1 for b in keep])
+        more = [self.places.get(b) for b in keep]
+        out.bones = keep, *(np.array([m[j] if m else self.bones[j + 1][i] for i, m in zip(of, more)]) for j in (0, 1))
+        out.sizes = np.array([[m[2]] * 3 if m else self.sizes[i] for i, m in zip(of, more)])
+        wide = lambda w: np.where(of >= 0, w[:, of], 0.0)
+        v, t = finer(self.skin.v, self.skin.t, [(self.places[name][0], self.places[name][2]) for name in names])
+        _, n, w, _ = self.skin.near(v[len(self.skin.v) :])
+        n, w, out.collars = np.concatenate([self.skin.n, n]), wide(np.concatenate([self.skin.w, w])), list(self.collars)
+        out.planted = [(*x[:4], wide(x[4])) for x in self.planted]
+        gone = np.zeros(len(self.locks["at"]) if self.locks else 0, bool)
+        ring, normal = place_ring(self.guide.sense, self.guide)
+        for name in names:
+            c, F, size = self.places[name]
+            t, loop, angle = hole(v, t, n, c, F, size)
+            row = np.arange(len(ring)) + len(v)
+            # Both edges go round the same way: a triangle each time one of them gets ahead.
+            spin = np.arctan2(ring[:, 2], ring[:, 1])
+            first = int(np.argmin(np.abs(np.angle(np.exp(1j * (spin - angle[0]))))))
+            row, spin = np.roll(row, -first), np.roll(spin, -first)
+            a, b = np.append(angle, angle[0] + 2 * np.pi), np.unwrap(np.append(spin, spin[0]))
+            b += 2 * np.pi * np.round((angle[0] - b[0]) / (2 * np.pi))
+            i, j, sewn = 0, 0, []
+            while i < len(loop) or j < len(row):
+                if j == len(row) or (i < len(loop) and a[i + 1] <= b[j + 1]):
+                    sewn.append((loop[i], loop[(i + 1) % len(loop)], row[j % len(row)]))
+                    i += 1
+                else:
+                    sewn.append((loop[i % len(loop)], row[(j + 1) % len(row)], row[j]))
+                    j += 1
+            v, n, t = np.concatenate([v, c + ring @ F * size]), np.concatenate([n, normal @ F]), np.concatenate([t, sewn])
+            w = np.concatenate([w, np.tile(np.array([b == name for b in keep], float), (len(ring), 1))])
+            collar = copy.copy(self.guide.sense)
+            collar.v, collar.n, collar.bones, collar.w = v[-len(ring) :], n[-len(ring) :], [name], np.ones((len(ring), 1))
+            out.collars.append((collar, np.arange(len(v) - len(ring), len(v))))
+            if self.locks:
+                q = (self.locks["at"] - c) @ F.T / size
+                gone |= (np.hypot(q[:, 1], q[:, 2]) < OPENING) & (np.abs(q[:, 0]) < 1.5)
+        e, count = edges(t)
+        if set(e[count == 1].ravel().tolist()) != {k for _, row in out.collars for k in row.tolist()}:
+            raise ValueError("deux places s'y touchent : les écarter, ou raccourcir leurs os")
+        used_, back = np.unique(t, return_inverse=True)
+        out.skin = Surface(v[used_], back.reshape(-1, 3), n[used_], w[used_])
+        out.collars = [(c, np.searchsorted(used_, row)) for c, row in out.collars]
+        if self.locks:
+            out.locks = dict(self.locks, w=wide(self.locks["w"]), gone=gone)
+        return out
+
     # -------------------------------------------------------------- what Unreal draws
-    def models(self, ordinary, closed=(), cap=None):
+    def models(self, ordinary, closed=(), cap=None, opened=()):
         """Every model made from this piece: name, what it holds, bones. ordinary: what the bones of an ordinary body do to a piece (animal.py). closed: places in use of the
-        trunks whose empty ones are to be closed with this cap, such as "16"."""
-        for places in (None, *(closed if cap and self.family == "Trunk" else ())):
-            piece = self.shut(cap, places) if places else self
+        trunks whose empty ones are to be closed with this cap, such as "16". opened: places for a sense in use of the heads to open there, such as "0"."""
+        again = (closed if cap else ()) if self.family == "Trunk" else opened if self.places else ()
+        for places in (None, *again):
+            try:
+                piece = self if places is None else self.shut(cap, places) if self.family == "Trunk" else self.open(places)
+            except ValueError as why:
+                self.refuse(f"ouverte aux places « {places} » : {why}")
+                continue
             for suffix, one_in, squeeze in VERSIONS.get(self.family, (("", 1, None),)):
                 kept = None
                 if piece.locks:
                     kept = spread(piece.locks["at"] / [one_in, 1, 1])
                     kept = kept[: int(np.ceil(len(kept) / one_in))]
+                    if "gone" in piece.locks:
+                        kept = kept[~piece.locks["gone"][kept]]
                 name, made = self.name + suffix + (f"_At{places}" if places else ""), piece.model(kept, piece.stretch(ordinary[self.family], squeeze))
-                yield name + ("_L" if self.both else ""), [made], self.bones
+                if self.places:
+                    made["places"] = {name_: (c, F, size / self.guide.wide) for name_, (c, F, size) in self.places.items()}
+                made["sizes"] = piece.sizes
+                yield name + ("_L" if self.both else ""), [made], piece.bones
                 if self.both:
-                    yield name + "_R", [mirrored(made)], mirrored_bones(self.bones)
+                    yield name + "_R", [mirrored(made)], mirrored_bones(piece.bones)
 
     def stretch(self, ordinary, squeeze):
         """What the bones of an ordinary body do to the shapes around them, one matrix a bone. squeeze: how much of its length it leaves a trunk, if not that of an ordinary one."""
@@ -414,7 +514,9 @@ class Piece:
         near = s.v[touch][np.linalg.norm(s.v[touch][:, None] - ring[None], axis=2).argmin(0)]
         out *= -np.sign(((near - ring) * out).sum())
         far = min(MARGIN, 0.25 * np.linalg.norm(ring - ring.mean(0), axis=1).mean())
-        v, n, w = np.concatenate([ring, ring + (out - normal * DEPTH) * far]), np.tile(normal, (2, 1)), np.tile(s.w[row], (2, 1))
+        # That of an ear goes straight down, like a root: around it, the skin of a head falls away more or less.
+        ahead, low = (0.2, 1.0) if collar.name == G.SENSE else (1.0, DEPTH)
+        v, n, w = np.concatenate([ring, ring + (out * ahead - normal * low) * far]), np.tile(normal, (2, 1)), np.tile(s.w[row], (2, 1))
         a = np.arange(size)
         b = (a + 1) % size
         t = np.concatenate([np.stack([a, b, b + size], 1), np.stack([a, b + size, a + size], 1)])
@@ -482,6 +584,68 @@ class Piece:
             out.locks["t"] = np.concatenate([x["t"] + k for x, k in zip(parts, vertices)])
             out.locks["who"] = np.concatenate([x["who"] + k for x, k in zip(parts, locks)])
         return out
+
+
+def place_ring(collar, guide):
+    """The collar of a sense in the frame of its place, one unit wide, and its normals, in the order that goes round from the first axis to the second."""
+    i = guide.bones["names"].index(collar.bones[0])
+    F = guide.bones["axes"][i]
+    return (collar.v - guide.bones["place"][i]) @ F.T / guide.wide, collar.n @ F.T
+
+
+def finer(v, t, spots):
+    """The same surface in smaller triangles around some spots (middle and size). Its vertices keep their numbers, the new ones come after them, and its open edges do not change."""
+    b = bmesh.new()
+    row = [b.verts.new(x) for x in v.tolist()]
+    for f in t.tolist():
+        b.faces.new([row[k] for k in f])
+    spots = [(Vector(c), size) for c, size in spots]
+    for _ in range(8):
+        long = []
+        for e in b.edges:
+            if len(e.link_faces) == 2:
+                far, middle = e.calc_length(), (e.verts[0].co + e.verts[1].co) / 2
+                if any(far > GRAIN * size and (middle - c).length < 1.6 * size + far / 2 for c, size in spots):
+                    long.append(e)
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(b, edges=long, cuts=1)
+        bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 3])
+    b.verts.index_update()
+    v, t = np.array([x.co[:] for x in b.verts]), np.array([[x.index for x in f.verts] for f in b.faces])
+    b.free()
+    return v, t
+
+
+def hole(v, t, n, c, F, size):
+    """Takes away the skin around a place of a head: the triangles that are left, and the vertices of the edge of the hole in order, each with its angle around the place."""
+    q = (v - c) @ F.T / size
+    near, before = np.hypot(q[:, 1], q[:, 2]), edges(t)
+    for wider in np.linspace(OPENING, 1.3 * OPENING, 7):
+        gone = ((near < wider) & (np.abs(q[:, 0]) < 1.5) & (n @ F[0] > 0))[t].any(1)
+        if not gone.any():
+            continue
+        # A fold may come back under the place: only the skin that holds together there goes.
+        part = loose(len(v), t[gone])
+        heart = part[t[gone][np.argmin(np.linalg.norm(v[t[gone]].mean(1) - c, axis=1))][0]]
+        gone[gone] = part[t[gone][:, 0]] == heart
+        e, count = edges(t[~gone])
+        rim = e[(count == 1) & np.isin(e @ [len(v), 1], before[0][before[1] == 2] @ [len(v), 1])]
+        if len(rim) and (np.unique(rim, return_counts=True)[1] == 2).all():
+            beside = {}
+            for a, b in rim.tolist():
+                beside.setdefault(a, []).append(b), beside.setdefault(b, []).append(a)
+            loop = [int(rim[0][0])]
+            while len(loop) < 2 or loop[-1] != loop[0]:
+                loop.append(next((x for x in beside[loop[-1]] if x not in loop[-2:-1]), loop[0]))
+            loop = np.array(loop[:-1])
+            angle = np.unwrap(np.arctan2(q[loop, 2], q[loop, 1]))
+            if len(loop) == len(rim) and abs(angle[-1] - angle[0]) > np.pi:
+                if angle[-1] < angle[0]:
+                    loop = loop[::-1]
+                    angle = np.unwrap(np.arctan2(q[loop, 2], q[loop, 1]))
+                return t[~gone], loop, np.maximum.accumulate(angle)
+    raise ValueError(f"la peau ne s'ouvre pas vers {where(c)}, trop près d'une autre place, d'un œil ou de la bouche : y déplacer l'os « {G.SENSE_BONE} », ou le raccourcir")
 
 
 # ------------------------------------------------------------------ what a vertex holds

@@ -115,9 +115,14 @@ namespace EvoBlenderModelsPrivate
 		if (bPieces)
 		{
 			Root->SetStringField(TEXT("guide"), FPaths::GetPath(Job.File) / Guide);
-			TArray<TSharedPtr<FJsonValue>> Closed;
-			for (const FString& Places : Settings.ClosedTrunks) { Closed.Add(MakeShared<FJsonValueString>(Places)); }
-			Root->SetArrayField(TEXT("closed"), Closed);
+			auto SetPlaces = [&Root](const TCHAR* Field, const TArray<FString>& All)
+			{
+				TArray<TSharedPtr<FJsonValue>> Values;
+				for (const FString& Places : All) { Values.Add(MakeShared<FJsonValueString>(Places)); }
+				Root->SetArrayField(Field, Values);
+			};
+			SetPlaces(TEXT("closed"), Settings.ClosedTrunks);
+			SetPlaces(TEXT("opened"), Settings.OpenHeads);
 		}
 		else
 		{

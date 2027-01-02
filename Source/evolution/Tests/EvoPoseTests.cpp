@@ -4,16 +4,24 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Async/ParallelFor.h"
 #include "Creatures/EvoCreatureLook.h"
 #include "Creatures/EvoCreatureVisualSet.h"
 #include "Creatures/EvoSkinCrowd.h"
 #include "Engine/SkeletalMesh.h"
 #include "Charter/EvoBodyQuantities.h"
 #include "Charter/EvoFormCatalog.h"
+#include "Engine/World.h"
+#include "Genetics/EvoBodyGraph.h"
 #include "Genetics/EvoGenomeConfig.h"
+#include "Planet/EvoPlanet.h"
 #include "Simulation/EvoSimulation.h"
 #include "Simulation/EvoSpeciesArchetype.h"
 #include "Tests/EvoTestPose.h"
+#if WITH_EDITOR
+#include "Rendering/SkeletalMeshLODModel.h"
+#include "Rendering/SkeletalMeshModel.h"
+#endif
 #include <limits>
 
 BEGIN_DEFINE_SPEC(FEvoPoseSpec, "Evolution.Creatures.Poses", EvoTest::Quick)
@@ -80,6 +88,261 @@ BEGIN_DEFINE_SPEC(FEvoPoseSpec, "Evolution.Creatures.Poses", EvoTest::Quick)
 			}
 		}
 	}
+
+#if WITH_EDITOR
+	/** What a model made in Blender puts on an animal: its skin and the roots of its locks, as the graphics card moves them. What a vertex holds: evo_piece.py, put. */
+	struct FHide
+	{
+		struct FPoint
+		{
+			FVector3f At, Normal;
+			uint16 Bones[MAX_TOTAL_INFLUENCES];
+			float Weights[MAX_TOTAL_INFLUENCES];
+			bool bCovered;
+		};
+		TArray<FPoint> Skin, Roots;
+		TArray<FIntVector> Triangles;
+		/** Where it ends, and another piece goes on. */
+		TArray<int32> Rim;
+		FString Name;
+
+		explicit FHide(const USkeletalMesh& Mesh) : Name(Mesh.GetName())
+		{
+			const FSkeletalMeshLODModel& Model = Mesh.GetImportedModel()->LODModels[0];
+			// A vertex is there several times, once for each place it has in the drawing of the coat.
+			TMap<FIntVector, int32> Known;
+			TArray<int32> Same;
+			for (const FSkelMeshSection& Section : Model.Sections)
+			{
+				for (const FSoftSkinVertex& From : Section.SoftVertices)
+				{
+					const int32 Matter = FMath::RoundToInt32(From.UVs[1].X * 5.f);
+					FPoint Point = { From.Position, FVector3f(From.TangentZ) };
+					for (int32 K = 0; K < MAX_TOTAL_INFLUENCES; ++K)
+					{
+						Point.Bones[K] = Section.BoneMap[From.InfluenceBones[K]];
+						Point.Weights[K] = From.InfluenceWeights[K] / static_cast<float>(MAX_uint16);
+					}
+					Point.bCovered = From.UVs[2].X > 0.5f;
+					if (Matter == 1 && From.UVs[1].Y < 0.01f) { Roots.Add(Point); }
+					int32& Index = Same.Add_GetRef(INDEX_NONE);
+					if (Matter == 0)
+					{
+						Index = Known.FindOrAdd(FIntVector(FMath::RoundToInt32(From.Position.X * 500.f), FMath::RoundToInt32(From.Position.Y * 500.f), FMath::RoundToInt32(From.Position.Z * 500.f)), Skin.Num());
+						if (Index == Skin.Num()) { Skin.Add(Point); }
+					}
+				}
+			}
+			for (int32 Index = 0; Index + 2 < Model.IndexBuffer.Num(); Index += 3)
+			{
+				const FIntVector T(Same[Model.IndexBuffer[Index]], Same[Model.IndexBuffer[Index + 1]], Same[Model.IndexBuffer[Index + 2]]);
+				if (T.X != INDEX_NONE) { Triangles.Add(T); }
+			}
+			// Each collar goes on under its neighbour: without those margins, the only ones that touch an open edge, the skin ends where the next piece begins.
+			const TArray<int32> Ends = FindEdge();
+			const TSet<int32> Hidden(Ends);
+			Triangles.RemoveAll([&Hidden](const FIntVector& T) { return Hidden.Contains(T.X) || Hidden.Contains(T.Y) || Hidden.Contains(T.Z); });
+			Rim = FindEdge();
+			// Turned the way of their normals, whichever way the importer winds them.
+			for (FIntVector& T : Triangles)
+			{
+				const FVector3f Face = (Skin[T.Y].At - Skin[T.X].At) ^ (Skin[T.Z].At - Skin[T.X].At);
+				if ((Face | (Skin[T.X].Normal + Skin[T.Y].Normal + Skin[T.Z].Normal)) < 0.f) { Swap(T.Y, T.Z); }
+			}
+		}
+
+		TArray<int32> FindEdge() const
+		{
+			TMap<FIntPoint, int32> Edges;
+			for (const FIntVector& T : Triangles)
+			{
+				for (int32 K = 0; K < 3; ++K) { ++Edges.FindOrAdd(FIntPoint(FMath::Min(T[K], T[(K + 1) % 3]), FMath::Max(T[K], T[(K + 1) % 3]))); }
+			}
+			TSet<int32> Out;
+			for (const auto& [Edge, Count] : Edges) { if (Count == 1) { Out.Append({ Edge.X, Edge.Y }); } }
+			return Out.Array();
+		}
+
+		static void Carry(const TArray<FPoint>& Points, const TArray<FMatrix3x4>& Bones, TArray<FVector3f>& OutAt)
+		{
+			OutAt.SetNumUninitialized(Points.Num());
+			for (int32 Index = 0; Index < Points.Num(); ++Index)
+			{
+				const FPoint& Point = Points[Index];
+				float M[3][4] = {};
+				for (int32 K = 0; K < MAX_TOTAL_INFLUENCES; ++K)
+				{
+					for (int32 N = 0; N < 12 && Point.Weights[K] > 0.f; ++N) { M[N / 4][N % 4] += Point.Weights[K] * Bones[Point.Bones[K]].M[N / 4][N % 4]; }
+				}
+				for (int32 Row = 0; Row < 3; ++Row) { OutAt[Index][Row] = M[Row][0] * Point.At.X + M[Row][1] * Point.At.Y + M[Row][2] * Point.At.Z + M[Row][3]; }
+			}
+		}
+	};
+
+	/** One piece on an animal, in one pose. */
+	struct FMoved
+	{
+		const FHide* Hide = nullptr;
+		TArray<FVector3f> At, Roots;
+
+		/** Ajar: how much the mouth is open and the eyes closed (0 to 1). */
+		void Move(const FEvoSkinPiece& Piece, const FEvoSkinPiece::FRow& Row, const FEvoSkinPose& Pose, float Ajar)
+		{
+			const FReferenceSkeleton& Skeleton = Piece.Mesh->GetSkinnedAsset()->GetRefSkeleton();
+			TArray<FMatrix3x4> Bones;
+			Bones.SetNumZeroed(Skeleton.GetNum());
+			Piece.Binding->Write(Pose, Row.Limb, Row.Place, Bones, Row.Seat.GetPtrOrNull());
+			for (int32 Bone = 0; Bone < Bones.Num() && Ajar > 0.f; ++Bone)
+			{
+				const FString Name = Skeleton.GetBoneName(Bone).ToString();
+				const float Turn = Name == TEXT("jaw") ? 25.f : Name.StartsWith(TEXT("lid")) ? (Name.EndsWith(TEXT("0")) ? 35.f : -15.f) : 0.f;
+				if (Turn == 0.f) { continue; }
+				// Around the hinge of the jaw, or the middle of the eye: the nose, or the edge of the lid, goes down.
+				const FTransform& Rest = Skeleton.GetRefBonePose()[Bone];
+				const FVector Hinge = Rest.GetLocation();
+				const FTransform Around = FTransform(-Hinge) * FTransform(FQuat(Name == TEXT("jaw") ? FVector::RightVector : Rest.GetUnitAxis(EAxis::Y), FMath::DegreesToRadians(Turn * Ajar))) * FTransform(Hinge);
+				const FMatrix44f Turned(FTransform3f(Around).ToMatrixWithScale());
+				const FMatrix3x4 Was = Bones[Bone];
+				for (int32 R = 0; R < 3; ++R)
+				{
+					for (int32 C = 0; C < 4; ++C) { Bones[Bone].M[R][C] = Was.M[R][0] * Turned.M[C][0] + Was.M[R][1] * Turned.M[C][1] + Was.M[R][2] * Turned.M[C][2] + (C == 3 ? Was.M[R][3] : 0.f); }
+				}
+			}
+			FHide::Carry(Hide->Skin, Bones, At);
+			FHide::Carry(Hide->Roots, Bones, Roots);
+		}
+	};
+
+	/** What is wrong with a skin made of pieces side by side: points of an edge that meet no neighbour, widest gap between two that meet, and how much of what must be covered
+	 *  is far from any lock. Body: radius of the trunk. */
+	struct FSeams
+	{
+		int32 Open = 0;
+		float Gap = 0.f;
+		int32 Skin = 0, Bare = 0;
+
+		FSeams(const TArray<FMoved>& Pieces, float Body)
+		{
+			auto Cell = [](const FVector3f& P, float Size) { return FIntVector(FMath::FloorToInt32(P.X / Size), FMath::FloorToInt32(P.Y / Size), FMath::FloorToInt32(P.Z / Size)); };
+			auto Around = [&Cell](const auto& Map, const FVector3f& P, float Size, auto&& Do)
+			{
+				const FIntVector At = Cell(P, Size);
+				for (int32 K = 0; K < 27; ++K) { if (const auto* Found = Map.Find(At + FIntVector(K % 3 - 1, K / 3 % 3 - 1, K / 9 - 1))) { for (const auto& One : *Found) { Do(One); } } }
+			};
+			constexpr float Near = 0.5f;
+			const float Far = 0.5f * Body;
+			TMap<FIntVector, TArray<TPair<int32, FVector3f>>> Edges, Roots;
+			for (int32 I = 0; I < Pieces.Num(); ++I)
+			{
+				for (const int32 Point : Pieces[I].Hide->Rim) { Edges.FindOrAdd(Cell(Pieces[I].At[Point], Near)).Add({ I, Pieces[I].At[Point] }); }
+				for (const FVector3f& Root : Pieces[I].Roots) { Roots.FindOrAdd(Cell(Root, Far)).Add({ I, Root }); }
+			}
+			FCriticalSection Lock;
+			ParallelFor(Pieces.Num(), [&](int32 I)
+			{
+				const FMoved& Piece = Pieces[I];
+				int32 Alone = 0, Num = 0, Naked = 0;
+				float Widest = 0.f;
+				for (const int32 Point : Piece.Hide->Rim)
+				{
+					float Nearest = Near;
+					Around(Edges, Piece.At[Point], Near, [&](const TPair<int32, FVector3f>& One) { if (One.Key != I) { Nearest = FMath::Min(Nearest, FVector3f::Dist(One.Value, Piece.At[Point])); } });
+					Alone += Nearest >= Near;
+					Widest = FMath::Max(Widest, Nearest);
+				}
+				for (int32 Point = 0; Point < Piece.At.Num(); Point += 5)
+				{
+					if (!Piece.Hide->Skin[Point].bCovered) { continue; }
+					bool bNear = false;
+					Around(Roots, Piece.At[Point], Far, [&](const TPair<int32, FVector3f>& One) { bNear |= FVector3f::DistSquared(One.Value, Piece.At[Point]) < Far * Far; });
+					++Num;
+					Naked += !bNear;
+				}
+				FScopeLock Guard(&Lock);
+				Open += Alone;
+				Gap = FMath::Max(Gap, Widest);
+				Skin += Num;
+				Bare += Naked;
+			});
+		}
+	};
+
+	/** Share of an animal, looked at from six sides, where its skin shows its inside: some of it is turned inside out, or there is a hole. OutWhere: the piece that shows the most. */
+	static float FindInside(const TArray<FMoved>& Pieces, FString& OutWhere)
+	{
+		FBox3f Box(ForceInit);
+		for (const FMoved& Piece : Pieces) { for (const FVector3f& P : Piece.At) { Box += P; } }
+		constexpr int32 Side = 200;
+		const float Cell = Box.GetSize().GetMax() / Side;
+		/** What is the nearest to whoever looks, from one end of an axis and from the other. */
+		struct FSpot { float High = -UE_BIG_NUMBER, Low = UE_BIG_NUMBER; int16 HighPiece = INDEX_NONE, LowPiece = INDEX_NONE; bool bHighInside = false, bLowInside = false; };
+		TArray<FSpot> Spots[3];
+		ParallelFor(3, [&](int32 Axis)
+		{
+			const int32 U = (Axis + 1) % 3, V = (Axis + 2) % 3;
+			Spots[Axis].SetNum(Side * Side);
+			for (int32 I = 0; I < Pieces.Num(); ++I)
+			{
+				for (const FIntVector& T : Pieces[I].Hide->Triangles)
+				{
+					FVector3f P[3];
+					for (int32 K = 0; K < 3; ++K) { P[K] = (Pieces[I].At[T[K]] - Box.Min) / Cell; }
+					const float Area = (P[1][U] - P[0][U]) * (P[2][V] - P[0][V]) - (P[1][V] - P[0][V]) * (P[2][U] - P[0][U]);
+					if (FMath::Abs(Area) < 1e-6f) { continue; }
+					auto First = [&P](int32 K) { return FMath::Max(FMath::CeilToInt32(FMath::Min3(P[0][K], P[1][K], P[2][K]) - 0.5f), 0); };
+					auto Last = [&P](int32 K) { return FMath::Min(FMath::FloorToInt32(FMath::Max3(P[0][K], P[1][K], P[2][K]) - 0.5f), Side - 1); };
+					for (int32 Y = First(V); Y <= Last(V); ++Y)
+					{
+						for (int32 X = First(U); X <= Last(U); ++X)
+						{
+							const float B = ((X + 0.5f - P[0][U]) * (P[2][V] - P[0][V]) - (Y + 0.5f - P[0][V]) * (P[2][U] - P[0][U])) / Area;
+							const float C = ((P[1][U] - P[0][U]) * (Y + 0.5f - P[0][V]) - (P[1][V] - P[0][V]) * (X + 0.5f - P[0][U])) / Area;
+							if (B < 0.f || C < 0.f || B + C > 1.f) { continue; }
+							const float Depth = P[0][Axis] + B * (P[1][Axis] - P[0][Axis]) + C * (P[2][Axis] - P[0][Axis]);
+							FSpot& Spot = Spots[Axis][Y * Side + X];
+							if (Depth > Spot.High) { Spot.High = Depth; Spot.HighPiece = static_cast<int16>(I); Spot.bHighInside = Area < 0.f; }
+							if (Depth < Spot.Low) { Spot.Low = Depth; Spot.LowPiece = static_cast<int16>(I); Spot.bLowInside = Area > 0.f; }
+						}
+					}
+				}
+			}
+		});
+		int32 Seen = 0, Inside = 0;
+		TMap<int32, int32> By;
+		for (const TArray<FSpot>& Way : Spots)
+		{
+			for (const FSpot& Spot : Way)
+			{
+				if (Spot.HighPiece == INDEX_NONE) { continue; }
+				Seen += 2;
+				Inside += Spot.bHighInside + Spot.bLowInside;
+				if (Spot.bHighInside) { ++By.FindOrAdd(Spot.HighPiece); }
+				if (Spot.bLowInside) { ++By.FindOrAdd(Spot.LowPiece); }
+			}
+		}
+		By.ValueSort(TGreater<int32>());
+		OutWhere = By.IsEmpty() ? FString() : Pieces[By.begin()->Key].Hide->Name;
+		return static_cast<float>(Inside) / FMath::Max(Seen, 1);
+	}
+
+	/** A body at random with that many pairs of limbs, each on its own: anywhere along the trunk, from a bud to a whole limb. */
+	FEvoGenome MakeLimbs(int32 Index, int32 Pairs) const
+	{
+		FString Kind;
+		FEvoGenome G = MakeExtreme(5 * Index + 1, Kind);
+		FRandomStream Random(Index * 7919 + 5);
+		G.BodyGraph = EvoBodyGraph::MakeLegacy(Config().BodyGraph, Pairs, true, false);
+		for (int32 I = 0; I < G.BodyGraph.NumPairs; ++I)
+		{
+			FEvoAppendageGene& Pair = G.BodyGraph.Pairs[I];
+			EvoBodyGraph::PlaceOnTrunk(G.BodyGraph, Pair, Random.FRandRange(-0.45f, 0.45f));
+			Pair.Growth = Random.FRand() < 0.3f ? Random.FRandRange(0.05f, 1.f) : 1.f;
+			Pair.Robustness = Random.FRand();
+		}
+		Config().Sanitize(G);
+		return G;
+	}
+#endif
 
 	/** What is wrong with the numbers of a body (empty: nothing). */
 	FString FindBadNumber(const FEvoGenome& Genome, const FEvoPhenotype& P) const
@@ -162,10 +425,11 @@ void FEvoPoseSpec::Define()
 
 	Describe(TEXT("La peau entière"), [this]()
 	{
-		It(TEXT("n'écrase et n'étire aucun morceau du tronc plus que les autres"), [this]()
+		It(TEXT("n'écrase et n'étire aucun morceau du tronc plus que les autres, garde de quoi fermer un corps sans queue, et emmène ses membres quand il s'enfonce"), [this]()
 		{
-			float Least = 1.f;
-			FString Who;
+			float Least = 1.f, Flat = UE_BIG_NUMBER;
+			double Farthest = 0.;
+			FString Who, Whose, Whom;
 			LookAtSkins([&](const FSkinned& One)
 			{
 				float Short = UE_BIG_NUMBER, Long = 0.f;
@@ -177,8 +441,22 @@ void FEvoPoseSpec::Define()
 					Long = FMath::Max(Long, Along);
 				}
 				if (Short / Long < Least) { Least = Short / Long; Who = One.Name; }
+				// Without any length the skin of a tail is a disc, as wide as its widest part.
+				for (int32 Bone = 0; Bone < EvoMannequin::TailBones; ++Bone)
+				{
+					const FMatrix3x4& M = One.Wearer.Skin.Spine[Bone];
+					if (const float Along = FVector3f(M.M[0][0], M.M[1][0], M.M[2][0]).Size() / Long; Along < Flat) { Flat = Along; Whose = One.Name; }
+				}
+				for (const FEvoLimbMark& Mark : One.Pose.Marks)
+				{
+					double Away = UE_BIG_NUMBER;
+					for (const FEvoSkeletonBead& Bead : MakeArrayView(One.Pose.Beads).Slice(One.Pose.SpineFirst, One.Pose.SpineNum)) { Away = FMath::Min(Away, FVector::Dist(Bead.Center, Mark.Root) / Bead.Extent.GetMax()); }
+					if (Away > Farthest) { Farthest = Away; Whom = One.Name; }
+				}
 			});
 			TestTrue(FString::Printf(TEXT("Au pire, %s : le tronc est %.1f fois plus étiré à un endroit qu'à un autre"), *Who, 1.f / FMath::Max(Least, 1e-6f)), Least > 0.04f);
+			TestTrue(FString::Printf(TEXT("Au pire, %s : sa queue a %.3f fois l'étirement de son tronc"), *Whose, Flat), Flat > 0.01f);
+			TestTrue(FString::Printf(TEXT("Au pire, %s : un membre part à %.2f rayon de la colonne"), *Whom, Farthest), Farthest < 1.5);
 		});
 
 		It(TEXT("tient tout entière dans les limites de ses pièces : aucune ne disparaît tant qu'une partie de l'animal se voit"), [this]()
@@ -233,6 +511,70 @@ void FEvoPoseSpec::Define()
 			TestTrue(TEXT("Des membres sont regardés"), Num > 1000);
 			TestTrue(FString::Printf(TEXT("Un membre et son tronc s'écartent de %.4f cm au plus"), Worst), Worst < 0.01f);
 		});
+
+#if WITH_EDITOR
+		It(TEXT("reste fermée, à l'endroit et couverte de ses mèches : cent animaux au hasard, de zéro à huit paires de membres, dans tous leurs gestes"), [this]()
+		{
+			AEvoPlanet* Planet = Game->GetWorld()->SpawnActor<AEvoPlanet>(LoadClass<AEvoPlanet>(nullptr, TEXT("/Game/Blueprints/BP_Planet.BP_Planet_C")));
+			FEvoSkinCrowd Crowd;
+			if (!TestNotNull(TEXT("La planète"), Planet)) { return; }
+			if (!Crowd.Prepare(*Planet)) { AddInfo(TEXT("Sans pièces d'animaux, rien à regarder : lancer .\\Tools\\Models.ps1 une fois.")); return; }
+			TArray<TUniquePtr<FHide>> Hides;
+			for (const FEvoSkinPiece& Piece : Crowd.GetPieces()) { Hides.Add(MakeUnique<FHide>(*CastChecked<USkeletalMesh>(Piece.Mesh->GetSkinnedAsset()))); }
+
+			struct FWorst { int32 Animals = 0, Open = 0; float Gap = 0.f, Inside = 0.f; double Skin = 0., Bare = 0.; FString Who; };
+			FWorst Found[EvoMannequin::NumPlaces + 1];
+			TSet<int32> Seen;
+			const UEvoCreatureVisualSet& Set = *Sim().GetArchetype(0)->Visuals;
+			FEvoCreatureLook Measures;
+			Measures.Read(Set, Config());
+			for (int32 Animal = 0; Animal < 100; ++Animal)
+			{
+				const FEvoGenome Genome = MakeLimbs(Animal, Animal % (EvoMannequin::NumPlaces + 1));
+				const FEvoPhenotype P = Sim().ComputePhenotype(Genome, 0);
+				FEvoSkinWearer& Wearer = Crowd.Dress(Animal, Animal * 7919 + 1, P.Body, FLinearColor::Gray);
+				FWorst& Mine = Found[Wearer.Plan.Places.Num()];
+				++Mine.Animals;
+				for (int32 Pose = 0; Pose < 3 * static_cast<int32>(EvoProbe::EAction::Count); ++Pose)
+				{
+					FEvoSkeletonInput In = EvoProbe::MakeInput(Set, Config(), Genome, P, static_cast<EvoProbe::EAction>(Pose / 3), 0.35f * (Pose % 3), true);
+					In.SpineStep = 0.15f;
+					FEvoSkeletonPose Posed;
+					EvoSkeleton::Build(Set.Skeleton, In, Posed);
+					Wearer.Pose(Posed, P.Body, FTransform::Identity, Set.Skeleton.GirthScale, Measures.Measure(P.Body, 1.f), 1);
+					TArray<FMoved> Moved;
+					Moved.SetNum(Wearer.Worn.Num());
+					ParallelFor(Moved.Num(), [&](int32 Index)
+					{
+						const FEvoSkinPiece& Piece = Crowd.GetPieces()[Wearer.Worn[Index].Piece];
+						Moved[Index].Hide = Hides[Wearer.Worn[Index].Piece].Get();
+						// Its mouth opens and its eyes close too, as no gesture of the game does yet.
+						Moved[Index].Move(Piece, Piece.Rows[Wearer.Worn[Index].Row], Wearer.Skin, 0.5f * (Pose % 3));
+					});
+					const float Body_ = 0.5f * (Wearer.Skin.Spine[EvoMannequin::TailBones + 8].M[1][1] + Wearer.Skin.Spine[EvoMannequin::TailBones + 8].M[2][2]) * EvoMannequin::BodyRadius;
+					const FSeams Seams(Moved, Body_);
+					Mine.Open += Seams.Open;
+					Mine.Gap = FMath::Max(Mine.Gap, Seams.Gap);
+					FString Where;
+					if (const float Inside = FindInside(Moved, Where); Inside > Mine.Inside) { Mine.Inside = Inside; Mine.Who = FString::Printf(TEXT("l'animal %d, %s, %s"), Animal, EvoProbe::GetActionName(static_cast<EvoProbe::EAction>(Pose / 3)), *Where); }
+					Mine.Skin += Seams.Skin;
+					Mine.Bare += Seams.Bare;
+				}
+				for (const FEvoSkinWearer::FWorn& Worn : Wearer.Worn) { Seen.Add(Worn.Piece); }
+			}
+			for (int32 Pairs = 0; Pairs <= EvoMannequin::NumPlaces; ++Pairs)
+			{
+				const FWorst& One = Found[Pairs];
+				if (!One.Animals) { continue; }
+				AddInfo(FString::Printf(TEXT("%d paires, %d animaux : écart aux raccords %.4f cm au plus, %.2f %% de peau vue à l'envers au pire (%s), %.2f %% de peau loin d'une mèche"), Pairs, One.Animals, One.Gap, 100.f * One.Inside, *One.Who, 100. * One.Bare / One.Skin));
+				TestEqual(FString::Printf(TEXT("%d paires : points d'un bord sans voisin"), Pairs), One.Open, 0);
+				TestTrue(FString::Printf(TEXT("%d paires : 2 %% au plus de peau vue à l'envers (%.2f %%)"), Pairs, 100.f * One.Inside), One.Inside < 0.02f);
+				TestTrue(FString::Printf(TEXT("%d paires : aucune plaque de peau nue (%.2f %%)"), Pairs, 100. * One.Bare / One.Skin), One.Bare < 0.01 * One.Skin);
+			}
+			AddInfo(FString::Printf(TEXT("%d modèles portés sur %d"), Seen.Num(), Crowd.GetPieces().Num()));
+			Crowd.Clear();
+		});
+#endif
 
 		It(TEXT("donne à chaque paire de membres une place à elle, dans l'ordre du corps, là où elle quitte le tronc"), [this]()
 		{

@@ -441,6 +441,19 @@ def eyes(S):
     return out
 
 
+def jaw(S):
+    """Where the jaw turns, and its tip."""
+    line = S["look"]["mouth"]["line"] if S["look"].get("mouth") else ((0.2, -0.16), (0.62, -0.2))  # a beak has no lips
+    return from_head(S, (min(0.0, line[0][0] - 0.15), 0, line[0][1] + 0.15)), from_head(S, (line[-1][0], 0, line[-1][1] - 0.06))
+
+
+def under_lips(S, q):
+    """How much of these points of a head (in its frame) hangs from the jaw: all that is under the lips, from a little before its hinge."""
+    (x, _, z), tip = to_head(S, np.array(jaw(S)))
+    line = np.array([(x, z), *(S["look"]["mouth"]["line"] if S["look"].get("mouth") else [(tip[0], tip[2] + 0.06)])])
+    return smooth(0.03, -0.03, q[:, 2] - np.interp(q[:, 0], line[:, 0], line[:, 1])) * smooth(x - 0.05, x + 0.3, q[:, 0])
+
+
 def lip_line(H, x):
     m = np.array(H["mouth"]["line"], float)
     return np.interp(x, m[:, 0], m[:, 1])

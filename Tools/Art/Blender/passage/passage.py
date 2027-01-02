@@ -2,8 +2,8 @@
 
     blender --background --factory-startup FILE.blend --python passage.py -- request.json
 
-It reads the file and never writes it. request.json: `kind` (pieces or guide for the animals, models for all the rest), `guide` (gabarit.blend) and `closed` for the
-pieces, `detail` and `largest` (pictures of the models), `material`, `prefix`, `settings` (a mark of those that only Unreal reads) and `out`, the folder where it leaves
+It reads the file and never writes it. request.json: `kind` (pieces or guide for the animals, models for all the rest), `guide` (gabarit.blend), `closed` and `opened`
+for the pieces, `detail` and `largest` (pictures of the models), `material`, `prefix`, `settings` (a mark of those that only Unreal reads) and `out`, the folder where it leaves
 one file a model or a picture, and what it says: report.json, with what was made, what was refused and why.
 """
 
@@ -61,7 +61,11 @@ def pieces(request, report):
         ordinary = ordinary or animal.ordinary()
         if made.family == "Trunk" and request["closed"]:
             cap = cap or closing(request, report)
-        yield from made.models(ordinary, request["closed"], cap)
+        versions = list(made.models(ordinary, request["closed"], cap, request["opened"]))
+        if made.wrong:  # one of them could not be made: none goes
+            report["refused"].append(dict(name=o.name, reasons=made.wrong))
+            continue
+        yield from versions
 
 
 def models(request, report):

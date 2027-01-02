@@ -59,7 +59,7 @@ void FEvoSkinCrowd::Clear()
 	}
 	Pieces.Reset();
 	Models.Reset();
-	for (TArray<FString>* Family : { &Trunks, &Tails, &Heads, &Limbs, &Feet })
+	for (TArray<FString>* Family : { &Trunks, &Tails, &Heads, &Limbs, &Feet, &Ears })
 	{
 		Family->Reset();
 	}
@@ -79,7 +79,8 @@ bool FEvoSkinCrowd::Prepare(AEvoPlanet& Planet)
 	IAssetRegistry::GetChecked().GetAssetsByPath(Folder, Found);
 	Found.Sort([](const FAssetData& A, const FAssetData& B) { return A.AssetName.LexicalLess(B.AssetName); });
 	TArray<USkinnedAsset*> Loaded;
-	const TPair<const TCHAR*, TArray<FString>*> Families[] = { { TEXT("Trunk"), &Trunks }, { TEXT("Tail"), &Tails }, { TEXT("Head"), &Heads }, { TEXT("Limb"), &Limbs }, { TEXT("End"), &Feet }, { TEXT("Cap"), nullptr } };
+	const TPair<const TCHAR*, TArray<FString>*> Families[] = { { TEXT("Trunk"), &Trunks }, { TEXT("Tail"), &Tails }, { TEXT("Head"), &Heads }, { TEXT("Limb"), &Limbs }, { TEXT("End"), &Feet }, { TEXT("Cap"), nullptr },
+		{ TEXT("Sense"), &Ears } };
 	for (const FAssetData& One : Found)
 	{
 		// SK_Trunk_Plain_Quarter: its family, its kind, its version.
@@ -122,7 +123,7 @@ bool FEvoSkinCrowd::Prepare(AEvoPlanet& Planet)
 		Mesh->SetTransformProvider(Piece.Bones);
 		Mesh->RegisterComponent();
 	}
-	if (Trunks.IsEmpty() || Tails.IsEmpty() || Heads.IsEmpty() || Limbs.IsEmpty() || Feet.IsEmpty())
+	if (Trunks.IsEmpty() || Tails.IsEmpty() || Heads.IsEmpty() || Limbs.IsEmpty() || Feet.IsEmpty() || Ears.IsEmpty())
 	{
 		UE_LOG(LogEvolution, Warning, TEXT("Pieces of animals are missing in %s: run .\\Tools\\Models.ps1 once."), Folder);
 		Clear();
@@ -133,7 +134,27 @@ bool FEvoSkinCrowd::Prepare(AEvoPlanet& Planet)
 
 // ------------------------------------------------------------------------------------------------ Dressing
 
-void FEvoSkinCrowd::PutOn(FEvoSkinWearer& Wearer, const FString& Model, int32 Limb, int32 Place)
+USkeletalMesh* FEvoSkinCrowd::GetModel(const FString& Name) const
+{
+	const int32* Index = Models.Find(Name);
+	return Index ? Cast<USkeletalMesh>(Pieces[*Index].Mesh->GetSkinnedAsset()) : nullptr;
+}
+
+void FEvoSkinCrowd::PutEars(FEvoSkinWearer& Wearer, const FString& Head, const FString& Ear, int32 Place)
+{
+	for (const bool bLeft : { true, false })
+	{
+		const FString Name = TEXT("Sense_") + Ear + (bLeft ? TEXT("_L") : TEXT("_R"));
+		const USkeletalMesh* const On = GetModel(Head);
+		const USkeletalMesh* const Sense = GetModel(Name);
+		if (FMatrix3x4 Seat; On && Sense && FEvoSkinBinding::FindSeat(*On, *Sense, Place, bLeft, Seat))
+		{
+			PutOn(Wearer, Name, INDEX_NONE, 0, Seat);
+		}
+	}
+}
+
+void FEvoSkinCrowd::PutOn(FEvoSkinWearer& Wearer, const FString& Model, int32 Limb, int32 Place, const TOptional<FMatrix3x4>& Seat)
 {
 	const int32* Index = Models.Find(Model);
 	if (!Index)
@@ -146,6 +167,7 @@ void FEvoSkinCrowd::PutOn(FEvoSkinWearer& Wearer, const FString& Model, int32 Li
 	Row.Wearer = &Wearer;
 	Row.Limb = Limb;
 	Row.Place = Place;
+	Row.Seat = Seat;
 	Row.Track = Piece.Bones->AllocateTrack(EPreviousBoneTransformUpdateMode::DuplicateCurrentToPrevious).Index;
 	Row.Id = Piece.Mesh->AddInstance(FTransform::Identity, Row.Track);
 	Piece.Mesh->SetCustomData(Row.Id, MakeArrayView(&Wearer.Coat.R, 3));
@@ -193,7 +215,10 @@ FEvoSkinWearer& FEvoSkinCrowd::Dress(int32 Id, int32 Lineage, const FEvoBodyPlan
 	const uint32 Kind = MurmurFinalize32(static_cast<uint32>(Lineage) + 1u);
 	const FString Foot = Pick(Feet, Kind >> 16), Limb = Pick(Limbs, Kind >> 12), Version = Plan.Squeeze > 0.7f ? TEXT("") : Plan.Squeeze > 0.35f ? TEXT("_Half") : TEXT("_Quarter");
 	PutOn(Wearer, TEXT("Tail_") + Pick(Tails, Kind >> 4));
-	PutOn(Wearer, TEXT("Head_") + Pick(Heads, Kind >> 8));
+	// Its skin is open where its ears come. Not all the ways to wear them have theirs (DA_BlenderModels): on a whole head they are planted.
+	const FString Head = TEXT("Head_") + Pick(Heads, Kind >> 8), Open = Head + TEXT("_At0");
+	PutOn(Wearer, Models.Contains(Open) ? Open : Head);
+	PutEars(Wearer, Head, Pick(Ears, Kind >> 20), 0);
 	for (int32 Pair = 0; Pair < Plan.Places.Num(); ++Pair)
 	{
 		for (int32 Left = 0; Left < 2; ++Left)
@@ -280,7 +305,7 @@ void FEvoSkinCrowd::Write(uint32 Frame)
 		for (int32 Row = Blocks[Index].Y; Row < FMath::Min(Blocks[Index].Y + BlockSize, Piece.Rows.Num()); ++Row)
 		{
 			Piece.Room[Row]->SetRevisionNumber(Frame);
-			Piece.Binding->Write(Piece.Rows[Row].Wearer->Skin, Piece.Rows[Row].Limb, Piece.Rows[Row].Place, Piece.Room[Row]->GetTransforms());
+			Piece.Binding->Write(Piece.Rows[Row].Wearer->Skin, Piece.Rows[Row].Limb, Piece.Rows[Row].Place, Piece.Room[Row]->GetTransforms(), Piece.Rows[Row].Seat.GetPtrOrNull());
 		}
 	});
 	for (FEvoSkinPiece& Piece : Pieces)

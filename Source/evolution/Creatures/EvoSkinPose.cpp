@@ -1,9 +1,11 @@
 // Evolution — a posed body as the bones of its skin. The reference is in Tools/Art/Blender/univers: `spine` and `bones` (evo_skin.py), `joints` (evo_look.py), `sit` (evo_pieces.py).
 
 #include "Creatures/EvoSkinPose.h"
+#include "Algo/AnyOf.h"
 #include "Algo/IndexOf.h"
 #include "Creatures/EvoCreatureSkeleton.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
 #include "Genetics/EvoGenome.h"
 
 namespace EvoSkinPosePrivate
@@ -137,6 +139,22 @@ namespace EvoSkinPosePrivate
 				{
 					Chest = Lengths.Last();
 				}
+			}
+			// Without legs nor tail, a body stops short at its rump: the skin of its tail needs some length to close it there, in a round end.
+			if (Rump <= 0.f && Points.Num() > 1)
+			{
+				const float Long = Radii[0];
+				const FVector3f Back = (Points[0] - Points[1]).GetSafeNormal() * Long;
+				for (float& Length : Lengths)
+				{
+					Length += Long;
+				}
+				Rump += Long;
+				Chest += Long;
+				Points.Insert({ Points[0] + Back, Points[0] + 0.5f * Back }, 0);
+				Radii.Insert({ 0.1f * Long, 0.85f * Long }, 0);
+				Depths.Insert({ Depths[0], Depths[0] }, 0);
+				Lengths.Insert({ 0.f, 0.5f * Long }, 0);
 			}
 		}
 		float Length() const { return Lengths.Last(); }
@@ -433,12 +451,14 @@ FEvoSkinBinding::FEvoSkinBinding(const USkeletalMesh& Piece)
 		FBone& Bone = Bones.AddDefaulted_GetRef();
 		Bone.Root = FVector3f(Skeleton.GetRefBonePose()[Index].GetLocation());
 		static const TCHAR* const Limb[] = { TEXT("thigh"), TEXT("shin"), TEXT("cannon"), TEXT("palm") };
+		// None of them moves on its own yet: the jaw stays closed, the lids open.
+		static const TCHAR* const Head[] = { TEXT("skull"), TEXT("muzzle"), TEXT("jaw"), TEXT("eye"), TEXT("lid"), TEXT("sense"), TEXT("organ") };
 		if (Kind == TEXT("spine"))
 		{
 			Bone.Part = EPart::Spine;
 			Bone.Index = static_cast<uint8>(FCString::Atoi(*Number));
 		}
-		else if (Kind == TEXT("skull") || Kind == TEXT("muzzle") || Kind == TEXT("eye"))
+		else if (Algo::AnyOf(Head, [&Kind](const TCHAR* One) { return Kind == One; }))
 		{
 			Bone.Part = EPart::Head;
 		}
@@ -453,7 +473,27 @@ FEvoSkinBinding::FEvoSkinBinding(const USkeletalMesh& Piece)
 	}
 }
 
-void FEvoSkinBinding::Write(const FEvoSkinPose& Pose, int32 Limb, int32 Place, TArrayView<FMatrix3x4> Out) const
+bool FEvoSkinBinding::FindSeat(const USkeletalMesh& Head, const USkeletalMesh& Sense, int32 Place, bool bLeft, FMatrix3x4& Out)
+{
+	const USkeletalMeshSocket* There = Head.FindSocket(*FString::Printf(TEXT("sense_%d_%d"), bLeft ? 1 : -1, Place));
+	// The one of the right is its mirror, and its bones keep their names.
+	const int32 Here = Sense.GetRefSkeleton().FindBoneIndex(TEXT("sense_1_0"));
+	if (!There || Here == INDEX_NONE)
+	{
+		return false;
+	}
+	const FMatrix44f Seat(FTransform3f(Sense.GetRefSkeleton().GetRefBonePose()[Here].Inverse() * There->GetSocketLocalTransform()).ToMatrixWithScale());
+	for (int32 Row = 0; Row < 3; ++Row)
+	{
+		for (int32 Column = 0; Column < 4; ++Column)
+		{
+			Out.M[Row][Column] = Seat.M[Column][Row];
+		}
+	}
+	return true;
+}
+
+void FEvoSkinBinding::Write(const FEvoSkinPose& Pose, int32 Limb, int32 Place, TArrayView<FMatrix3x4> Out, const FMatrix3x4* Seat) const
 {
 	using namespace EvoMannequin;
 	const int32 Shift = Place > 0 ? BonesPerPlace * Place : 0;
@@ -472,6 +512,14 @@ void FEvoSkinBinding::Write(const FEvoSkinPose& Pose, int32 Limb, int32 Place, T
 			break;
 		case EPart::Head:
 			To = Pose.Head;
+			for (int32 Row = 0; Row < 3 && Seat; ++Row)
+			{
+				const float* const H = Pose.Head.M[Row];
+				for (int32 Column = 0; Column < 4; ++Column)
+				{
+					To.M[Row][Column] = H[0] * Seat->M[0][Column] + H[1] * Seat->M[1][Column] + H[2] * Seat->M[2][Column] + (Column == 3 ? H[3] : 0.f);
+				}
+			}
 			break;
 		case EPart::Limb:
 			To = Pose.Limbs[Limb].Bones[Bone.Index];

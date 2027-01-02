@@ -100,6 +100,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Pieces of animals")
 	TArray<FString> ClosedTrunks = { TEXT("16") };
 
+	/** Heads also made with their skin open where a sense stands, on both sides: the skin of an ear goes on from there. Each entry gives the places in use, from 0 to 7: "0" is a
+	 *  pair of ears. What stands on a place that is not open is planted in the skin. */
+	UPROPERTY(EditAnywhere, Category = "Pieces of animals")
+	TArray<FString> OpenHeads = { TEXT("0") };
+
 	/** Pixels a metre of the pictures that Blender paints for a model. Those that somebody put in a material keep their own size. */
 	UPROPERTY(EditAnywhere, Category = "Pictures", meta = (ClampMin = "16", ClampMax = "4096"))
 	int32 PictureDetail = 256;

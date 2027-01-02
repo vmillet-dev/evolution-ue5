@@ -31,19 +31,21 @@ import evo_skin as X
 from evo_kit import unit
 
 ANIMALS = os.path.normpath(os.path.join(HERE, "..", "animaux"))
-FILES = dict(Trunk="troncs", Tail="queues", Head="tetes", Limb="membres", End="pieds", Cap="bouchons")
+FILES = dict(Trunk="troncs", Tail="queues", Head="tetes", Limb="membres", End="pieds", Cap="bouchons", Sense="sens")
 CAP, CLOSED = "Cap_Plain", ("16",)  # what closes the empty places of a trunk, and the trunks closed beforehand: those of an ordinary quadruped (DA_BlenderModels)
+OPENED = ("0",)  # the heads opened beforehand, by the places for a sense in use: a pair of ears (DA_BlenderModels)
 F = np.array([1.0, -1, 1])  # Unreal counts Y to the right
 leg = lambda at, **more: dict(at=at, **more)
 WHO = dict(
     quadruped=dict(
         genes=A.genome(body=0.32, neck=0.42, tail=0.55, leglen=0.55, size=0.5, fur=0.45),
-        wears=dict(head="grazer", ends="paw", pairs=[leg(0.34, end="paw", claw=0.5), leg(-0.34, end="paw", claw=0.5)]),
+        wears=dict(head="grazer", ears="lance", pairs=[leg(0.34, end="paw", claw=0.5), leg(-0.34, end="paw", claw=0.5)]),
     ),
     mosaic=dict(
         genes=A.genome(body=0.6, neck=0.2, tail=0.5, leglen=0.45, size=0.5, fur=0.45),
         wears=dict(
             head="climber",
+            ears="round",
             trunk="ridge",
             tail="stout",
             pairs=[
@@ -58,9 +60,9 @@ WHO = dict(
 )
 
 
-def worn(who, closed=()):
+def worn(who, closed=(), seats=None):
     """The body, and what it wears: for each piece, its name, its version, its side, and what its bones do to it (places of the still body to places of this one).
-    closed: places in use of the trunks whose empty ones are closed beforehand."""
+    closed: places in use of the trunks whose empty ones are closed beforehand. seats: the places for a sense on its head (see `evo_piece.find_places`), once it has been read."""
     a = WHO[who]
     wears = dict(a["wears"])
     plan, head, trunk, tail = wears["pairs"], wears["head"], wears.get("trunk", "plain"), wears.get("tail", "plain")
@@ -70,13 +72,22 @@ def worn(who, closed=()):
         ends={i: P.ENDS[p.get("end", "paw")] | hold[i] for i, p in enumerate(plan)},
     )  # fmt: skip
     places = P.sit(S)
-    B, spine = X.bones(S), X.spine(P.dummy())
+    B, still = X.bones(S), P.dummy()
+    spine, first = X.spine(still), X.senses(still)["sense_1_0"]
     at = {n: i for i, n in enumerate(B["names"])}
     out = []
+
+    def follow(place, axes):
+        """What a point and some axes of the still head become on this body: it is rigid."""
+        i = at["skull"]
+        size = B["size"][i][0] / P.HEAD
+        return B["place"][i] + (place - still["skull"]) * size @ B["axes"][i], axes @ B["axes"][i], np.full(3, size)
 
     def put(name, k=0, side=1, n=0):
         def move(bone, place, axes, size):
             """The bone of a piece on this body: its place, its axes, its scale. place, axes, size: those it has in the piece, already on its side."""
+            if bone.startswith(G.SENSE_BONE):
+                return follow(place, axes)
             new, shift = P.renamed(bone, k, n), np.array([P.PITCH * k * P.GAP, 0, 0])
             if bone.startswith("spine"):
                 j = int(new[6:])
@@ -89,11 +100,26 @@ def worn(who, closed=()):
 
         out.append((name, side, move))
 
+    def stand_on(name, k, side):
+        """The same for what stands on a place for a sense: modelled on the first one of the still body, it goes to that place of this head, and follows it."""
+        turn, flip = np.array([1, side, 1]), np.array([[1], [side], [1]])
+        here, F_ = first[0] * turn, first[1] * turn * flip
+        c, to, wide = seats[f"{G.SENSE_BONE}_{side}_{k}"] if seats else (here, F_, 1.0)
+
+        def move(bone, place, axes, size):
+            p, a, ratio = follow(c + (place - here) @ F_.T @ to * wide, axes @ F_.T @ to)
+            return p, a, ratio * wide
+
+        out.append((name, side, move))
+
     squeeze = np.mean([B["size"][at[f"spine_{X.TAIL + i}"]][0] / (B["size"][at[f"spine_{X.TAIL + i}"]][1:].mean() / P.R * P.GAP) for i in range(2, X.TRUNK - 2)])
     version = "" if squeeze > 0.7 else "_Half" if squeeze > 0.35 else "_Quarter"
     used = "".join(str(k) for k in sorted(places.values()))
     shut = used in closed
-    put(f"Trunk_{trunk.capitalize()}{version}{'_At' + used if shut else ''}"), put(f"Tail_{tail.capitalize()}"), put(f"Head_{head.capitalize()}")
+    ears = wears.get("ears")
+    put(f"Trunk_{trunk.capitalize()}{version}{'_At' + used if shut else ''}"), put(f"Tail_{tail.capitalize()}"), put(f"Head_{head.capitalize()}{'_At0' if ears else ''}")
+    for side in (1, -1) if ears else ():
+        stand_on(f"Sense_{ears.capitalize()}{'_L' if side > 0 else '_R'}", 0, side)
     for n, L in enumerate(S["limbs"]):
         spot, p, letter = (places[L["pair"]], L["side"], n), plan[L["pair"]], "_L" if L["side"] > 0 else "_R"
         put(f"Limb_{p.get('limb', 'plain').capitalize()}{letter}", *spot), put(f"End_{p.get('end', 'paw').capitalize()}{letter}", *spot)
@@ -106,7 +132,7 @@ def worn(who, closed=()):
 
 def scale(S, name):
     """How large a piece is on this body, next to the one it is modelled on: the head has a size of its own."""
-    return S["s"] / P.HEAD if name.startswith("Head") else S["radius"] / P.R
+    return S["s"] / P.HEAD if name.startswith(("Head", "Sense")) else S["radius"] / P.R
 
 
 def ordinary():
@@ -144,7 +170,7 @@ def load(names, folder=ANIMALS):
     pieces = read({"_".join(n.split("_")[:2]) for n in names} | {CAP}, folder, G.Guide(os.path.join(folder, "gabarit.blend")))
     for piece in pieces.values():
         assert not piece.wrong, piece.wrong
-        out.update({name: (made, (*bones, piece.sizes)) for name, (made,), bones in piece.models(body, CLOSED, pieces[CAP])})
+        out.update({name: (made, (*bones, made["sizes"])) for name, (made,), bones in piece.models(body, CLOSED, pieces[CAP], OPENED)})
     return out
 
 
@@ -230,6 +256,7 @@ def main(OUT, WHO="quadruped", IMAGE=0, WIDTH=900, HEIGHT=640, SAMPLES=48, FILES
     os.makedirs(OUT, exist_ok=True)
     S, wears = worn(WHO, CLOSED)
     models = load({name for name, *_ in wears}, FILES_FROM)
+    S, wears = worn(WHO, CLOSED, next(made["places"] for name, (made, _) in models.items() if name.startswith("Head")))
     parts, said = [], []
     for i, (name, side, move) in enumerate(wears):
         made, bones = models[name]

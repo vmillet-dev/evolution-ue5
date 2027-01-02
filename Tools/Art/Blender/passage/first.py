@@ -1,11 +1,12 @@
 """Evolution: the first version of the files that hold the models of the game, made once from the sketches of the overhaul (../univers). Where a file exists, nothing is
 done: from then on it is the source, and whoever works on it in Blender is never overwritten.
 
-    blender --background --factory-startup --python first.py -- [name ...]       names: gabarit, troncs, queues, tetes, membres, pieds, bouchons, chene; all by default
+    blender --background --factory-startup --python first.py -- [name ...]       names: gabarit, troncs, queues, tetes, membres, pieds, bouchons, sens, chene; all by default
 
 These pieces are placeholders: they carry the measures and the tools of the next steps, not the look of the game. Their skin is lighter than that of the sketches.
 """
 
+import itertools
 import os
 import sys
 
@@ -24,7 +25,7 @@ import evo_skin as X
 from evo_kit import unit
 
 ANIMALS, TREES = (os.path.normpath(os.path.join(HERE, "..", d)) for d in ("animaux", "arbres"))
-FILES = dict(troncs="trunk", queues="tail", tetes="head", membres="limb", pieds="end", bouchons="cap")
+FILES = dict(troncs="trunk", queues="tail", tetes="head", membres="limb", pieds="end", bouchons="cap", sens="sense")
 SHARE = 0.25  # of the triangles of the sketches
 NOTE = """Ce fichier est la source des modèles du jeu : aucun script ne le réécrit.
 
@@ -33,12 +34,14 @@ Après une retouche : enregistrer, puis lancer  .\\Tools\\Models.ps1  depuis la 
 {}
 Le guide complet : Docs/Art/PASSAGE.md
 """
-PIECE_NOTE = """- Une pièce = un objet de la collection « Pièces ». Son nom commence par sa famille : Trunk_, Tail_, Head_, Limb_, End_ (main ou pied), Cap_ (bouchon).
+PIECE_NOTE = """- Une pièce = un objet de la collection « Pièces ». Son nom commence par sa famille : Trunk_, Tail_, Head_, Limb_, End_ (main ou pied), Cap_ (bouchon), Sense_ (oreille).
   Une copie renommée donne une pièce de plus dans Unreal.
 - On peut ranger les pièces où l'on veut dans la scène. En mode Édition, ne pas bouger le bord ouvert : c'est le raccord avec la pièce voisine.
 - Une mèche est une petite forme plantée dans la peau. On peut la tirer, la copier, la supprimer. Son pied doit toucher la peau.
 - Les matières disent ce qu'est chaque face : Peau, Mèches, Corne, Œil, Voile, Truffe.
-- Un membre, un pied et un bouchon ne se font que du côté gauche : la commande fait le droit.
+- Un membre, un pied, un bouchon et une oreille ne se font que du côté gauche : la commande fait le droit.
+- Une tête a huit places pour ses sens : les os « sense_1_0 » à « sense_1_7 », posés sur sa peau du côté gauche, l'axe vers le dehors. Déplacer un os déplace la place,
+  l'allonger l'agrandit. La commande ouvre la peau là où une oreille se pose.
 """
 GUIDE_NOTE = """Le gabarit : le corps de repos, ses os et ses raccords. Toutes les pièces sont faites dessus, et toutes en dépendent : ne pas y toucher.
 """
@@ -141,6 +144,8 @@ def rings():
         np.add.at(w, (np.arange(len(ring))[:, None], p["which"][ring]), p["w"][ring])
         on = w.sum(0) > 0
         out[name] = p["v"][ring], p["n"][ring], np.array(p["bones"])[on].tolist(), w[:, on]
+    v, n = P.sense_ring(*X.senses(P.dummy())["sense_1_0"])
+    out["sens"] = v, n, ["sense_1_0"], np.ones((len(v), 1))
     return out
 
 
@@ -167,6 +172,7 @@ def guide():
     ring("croupe", "Trunk Tail", *of["croupe"])
     ring("nuque", "Trunk Head", *of["nuque"])
     ring("cheville", "Limb End", *of["cheville"])
+    ring(G.SENSE, "Sense", *of["sens"])
     v, n, bones, w = of["flanc"]
     for k in range(P.PLACES):
         for side, word in ((1, "gauche"), (-1, "droit")):
@@ -213,7 +219,7 @@ def planted(family, label, S):
     out = []
     if family == "head":
         parts, C = K.Parts(), LK.palette(S["genes"])
-        LK.head_organs(parts, S, C)
+        LK.head_organs(parts, dict(S, look=dict(S["look"], ear=None)), C)  # its ears are pieces of their own
         for v, t, a, slot in zip(parts.v, parts.t, parts.a, parts.m):
             matter = {0: E.HORN, 1: E.VEIL, 2: E.WET, 3: E.VEIL}[int(slot[0])]
             out.append((v, t - t.min(), matter, "skull" if matter == E.VEIL else "muzzle", a["paint"]))
@@ -224,6 +230,22 @@ def planted(family, label, S):
             color = np.where((v[:, :1] > 0), color, LK.col("#241712"))
             out.append((c + v * r @ np.array([look, np.cross(up, look), up]), t, E.EYE, f"eye_{side}", color))
     return out
+
+
+def lay(skin, F, at, wide, taken):
+    """Lays a place for a sense on the skin of a head, as near as can be: where its collar lies flat, out of the folds and away from the other places. Its middle, axes and size."""
+    best = 9, at, F, wide
+    for share, far, turn in itertools.product((1, 0.8, 0.6, 0.45, 0.33), (0, 0.4, 0.8, 1.2, 1.7), np.arange(8) * np.pi / 4):
+        size, c = wide * share, at + (F[1] * np.cos(turn) + F[2] * np.sin(turn)) * far * wide
+        hit = skin.tree.ray_cast((c + F[0] * 0.6).tolist(), (-F[0]).tolist())[0]
+        if hit is None or any(np.linalg.norm(np.array(hit) - d) < 1.3 * (size + r) for d, r in taken):
+            continue
+        x = skin.near(np.array(hit)[None])[1][0]
+        z = unit(F[2] - x * (F[2] @ x))
+        turned = np.array([x, np.cross(z, x), z])
+        bumps = np.ptp(skin.near(P.sense_ring(np.array(hit), turned, size)[0])[3]) / size
+        best = min(best, (max(bumps, 0.3) + 0.15 * far + 0.5 * (1 - share), np.array(hit), turned, size), key=lambda one: one[0])
+    return best[1:]
 
 
 def piece(family, label, p, organs, mats, where, bones_in, shift, given):
@@ -237,7 +259,7 @@ def piece(family, label, p, organs, mats, where, bones_in, shift, given):
     skin, p = E.Surface(p["v"][used], t.reshape(-1, 3), p["n"][used], full[used]), dict(p, v=p["v"][used])
     edge = np.concatenate(around(skin.t))
     away = np.linalg.norm(p["v"][edge][:, None] - given[None], axis=2).min(1) > E.CLOSE
-    v, t, _, w = slim(skin, (np.array(rest["axes"]), np.array(rest["size"])), SHARE, edge, [edge[away]], 0.04)
+    v, t, _, w = slim(skin, (np.array(rest["axes"]), np.array(rest["size"])), 1 if family == "sense" else SHARE, edge, [edge[away]], 0.04)
     B = LK.where(S, v, K.vertex_normals(v, t))
     brown, pale = LK.col("#8d5a34"), LK.col("#e9cfa4")
     rows = [(v, t, E.SKIN, trimmed(w), np.tile(brown * 0.6, (len(v), 1)))]
@@ -256,12 +278,27 @@ def piece(family, label, p, organs, mats, where, bones_in, shift, given):
                 names.append(b)
                 for k in rest:
                     rest[k].append(q["rest"][k][q["bones"].index(b)])
+    if family == "head":  # its eyes, and the places for a sense on its own skin: those of the right mirror them
+        all_, taken = X.bones(S), [(c, r) for c, r, *_ in LK.eyes(S)]
+        for i, name in enumerate(all_["names"]):
+            if name.startswith(("eye", "sense_1")):
+                names.append(name)
+                for k in rest:
+                    rest[k].append(all_[k][i])
+                if name.startswith("sense"):
+                    rest["place"][-1], rest["axes"][-1], wide = lay(skin, all_["axes"][i], all_["place"][i], all_["size"][i][0], taken)
+                    rest["size"][-1] = np.full(3, wide)
+                    taken.append((rest["place"][-1], wide))
     size = len(names)
     for q in organs:
         w = np.zeros((len(q["v"]), size))
         np.add.at(w, (np.arange(len(w))[:, None], np.array([names.index(b) for b in q["bones"]])[q["which"]]), q["w"])
         horn = q["material"] == X.HORN
         rows.append((q["v"], q["t"], E.HORN if horn else E.VEIL, w, np.tile(LK.col("#3a2a20" if horn else "#b5764f"), (len(w), 1))))
+    if family == "sense":  # its hollow shows another skin, laid on its own
+        front, back = np.unique(p["hollow"], return_inverse=True)
+        edge_ = np.isin(front, np.concatenate(around(p["hollow"])))
+        rows.append((p["v"][front] + p["n"][front] * np.where(edge_, 2e-4, 2e-3)[:, None], back.reshape(-1, 3), E.VEIL, full[front], np.tile(LK.col("#dba68c"), (len(front), 1))))
     for v, t, matter, bone, color in planted(family, label, S):
         w = np.zeros((len(v), size))
         w[:, names.index(bone)] = 1

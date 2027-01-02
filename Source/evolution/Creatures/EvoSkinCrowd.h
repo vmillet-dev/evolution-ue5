@@ -53,6 +53,8 @@ struct FEvoSkinPiece
 		int32 Track = INDEX_NONE;
 		int32 Limb = INDEX_NONE;
 		int32 Place = 0;
+		/** Where it stands on the head, when it stands there. */
+		TOptional<FMatrix3x4> Seat;
 	};
 
 	UPROPERTY(Transient)
@@ -93,7 +95,10 @@ struct FEvoSkinCrowd
 	const TArray<FEvoSkinPiece>& GetPieces() const { return Pieces; }
 
 private:
-	void PutOn(FEvoSkinWearer& Wearer, const FString& Model, int32 Limb = INDEX_NONE, int32 Place = 0);
+	void PutOn(FEvoSkinWearer& Wearer, const FString& Model, int32 Limb = INDEX_NONE, int32 Place = 0, const TOptional<FMatrix3x4>& Seat = {});
+	/** A pair of ears on a place of the head. */
+	void PutEars(FEvoSkinWearer& Wearer, const FString& Head, const FString& Ear, int32 Place);
+	USkeletalMesh* GetModel(const FString& Name) const;
 	void TakeOff(FEvoSkinWearer& Wearer);
 
 	UPROPERTY(Transient)
@@ -102,7 +107,7 @@ private:
 	/** Models by name, without "SK_". */
 	TMap<FString, int32> Models;
 	/** What an animal may wear, by family. */
-	TArray<FString> Trunks, Tails, Heads, Limbs, Feet;
+	TArray<FString> Trunks, Tails, Heads, Limbs, Feet, Ears;
 	TMap<int32, TUniquePtr<FEvoSkinWearer>> Wearers;
 	/** Of the frame, kept from one to the next for its memory: a piece, and the first of a block of its rows. */
 	TArray<FIntPoint> Blocks;

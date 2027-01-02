@@ -13,7 +13,7 @@ import os
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import io_scene_fbx.encode_bin as binary
 import io_scene_fbx.parse_fbx as reader
@@ -130,7 +130,8 @@ def put_right(path, levels, note):
 
 
 def write(path, name, levels, bones=None, material=None, note=""):
-    """One model: its levels of detail, nearest first, and its bones. levels: see `mesh`, with which and w (bones and weights of each vertex), and places (its sockets). note: what else the
+    """One model: its levels of detail, nearest first, and its bones. levels: see `mesh`, with which and w (bones and weights of each vertex), and places (its sockets: where each
+    one is, and for a model with bones its axes and its size). note: what else the
     asset depends on. It is written in the file: when it changes, the file does, and Unreal imports the model again."""
     scene = bpy.context.scene
     scene.unit_settings.system, scene.unit_settings.scale_length = "METRIC", 1 / CM
@@ -149,10 +150,13 @@ def write(path, name, levels, bones=None, material=None, note=""):
         scene.collection.objects.link(o)
         o.parent = group
         made.append(o)
-        for key, place in level.get("places", {}).items():  # Unreal makes a socket of what hangs from a mesh under such a name
+        for key, place in level.get("places", {}).items():  # Unreal makes a socket of what hangs from a mesh, or from its root, under such a name
             e = bpy.data.objects.new("SOCKET_" + key, None)
             scene.collection.objects.link(e)
-            e.parent, e.location = o, Vector(place) * CM
+            if rig:
+                place, axes, size = place
+                e.rotation_euler, e.scale = Matrix(np.array(axes).T.tolist()).to_euler(), (size,) * 3
+            e.parent, e.location = rig or o, Vector(place) * CM
             made.append(e)
         if rig:
             for b, key in enumerate(bones[0]):

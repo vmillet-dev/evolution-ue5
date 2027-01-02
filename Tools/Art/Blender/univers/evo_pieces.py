@@ -16,6 +16,7 @@ evo_skin.py, their heads and their coat those of evo_look.py. Section 4 of Docs/
 """
 
 import itertools
+import math
 
 import numpy as np
 
@@ -40,7 +41,8 @@ ENDS = dict(  # by number of separate digits; claw, thumb and webbing are set by
     five=dict(digits=5, length=1.9, thick=0.24, spread=0.34),
     fin=dict(digits=5, length=2.3, thick=0.2, spread=0.32),
 )
-FAMILIES = dict(trunk=TRUNKS, cap=("plain",), tail=TAILS, head=HEADS, limb=LIMBS, end=tuple(ENDS))
+EARS = dict(lance=dict(long=0.8, wide=0.27, point=0.95, lean=(-0.55, 0.3)), round=dict(long=0.55, wide=0.34, point=0.05, lean=(-0.3, 0.15)))  # what stands on a place for a sense
+FAMILIES = dict(trunk=TRUNKS, cap=("plain",), tail=TAILS, head=HEADS, limb=LIMBS, end=tuple(ENDS), sense=tuple(EARS))
 
 # ------------------------------------------------------------------ the dummy: straight, with the proportions of an ordinary animal. Bones give the real sizes
 STEP = 0.036  # the grid shared by all the pieces: the same field gives the same vertices
@@ -181,9 +183,14 @@ def weights(S, B, v, t, family):
         far = v[:, 0] - NAPE
     else:
         far = np.maximum(hole(v) * WIDE, tube(v))
-        shin, u = np.zeros_like(W), shaft(S, v, "plain")[1] - ANKLE
+        shin, (leg, u) = np.zeros_like(W), shaft(S, v, "plain")
         shin[:, name["cannon_0"]] = 1
-        near = smooth(0.3, 0.05, np.abs(u))[:, None]
+        near = smooth(0.3, 0.05, np.abs(u - ANKLE))[:, None]
+        if family == "end":  # a digit may stand as high as the ankle, close to the leg: it follows the hand alone
+            own, limb = smooth(0.14, 0.04, leg)[:, None], [name[b] for b in ("thigh_0", "shin_0", "cannon_0")]
+            W[:, name["palm_0"]] += (W[:, limb] * (1 - own)).sum(1)
+            W[:, limb] *= own
+            near = near * own
         W = shin * near + W * (1 - near)
     near = smooth(0.24, 0.04, far)[:, None]
     return W if family == "end" else spine * near + W * (1 - near)
@@ -241,6 +248,13 @@ def make(family, label):
         v, t, c = surface(body, (centre(0) * GAP - 0.8, -0.2, -1.6), (centre(0) * GAP + 0.8, 1.7, 0.8))
         out = tube(c)
         keep = ((hole(c) > 0) & (out > -0.02) | (out > 0.05)) & (shaft(S, c, label)[1] < ANKLE)
+    elif family == "sense":
+        v, t, n, along, hollow = ear(label)
+        B = X.bones(S)
+        W = np.zeros((len(v), len(B["names"])))
+        for bone, w in (("sense_1_0", smooth(0.3, 0.05, along)), ("organ_0", smooth(0.05, 0.3, along) * smooth(0.75, 0.35, along)), ("organ_1", smooth(0.35, 0.75, along))):
+            W[:, B["names"].index(bone)] = w
+        return dict(trim(S, v, t, n, W, X.FLESH), hollow=hollow)
     else:
         digits = X.digit_bones(E)
 
@@ -255,6 +269,47 @@ def make(family, label):
         v, t, c = surface(body, ends.min(0) - 0.4, ends.max(0) + 0.4)
         keep = shaft(S, c, "plain")[1] > ANKLE
     return trim(S, v, t, K.vertex_normals(v, t), weights(S, X.bones(S), v, t, family), X.FLESH, keep)
+
+
+RING, TURN = 18, 0.25  # vertices of the collar of a sense, and how much its normals lean outwards: as the skin does on a skull
+
+
+def sense_ring(c, F, size):
+    """The collar of a sense on a place of the head: a flat ring around it, its normals, in order."""
+    a = np.arange(RING) * 2 * np.pi / RING
+    round_ = np.stack([0 * a, np.cos(a), np.sin(a)], 1)
+    return c + round_ @ F * size, (round_ * math.sin(TURN) + [math.cos(TURN), 0, 0]) @ F
+
+
+def ear(label):
+    """An ear, from its collar on the first place for a sense: a leaf of skin with two faces, the hollow one ahead. One closed surface: a ring at its base, then flatter and
+    flatter to its tip. Returns vertices, triangles, normals, how far along it each vertex is, and the triangles of its hollow."""
+    S, o = dummy(), EARS[label]
+    c, F, size = X.senses(S)["sense_1_0"]
+    rows, a = 13, np.arange(RING) * 2 * np.pi / RING
+    t = np.linspace(0, 0.985, rows)[1:]
+    # Across (F[1]), and ahead (F[2]): half of each section is the back of the ear, the other half its hollow.
+    wide = o["wide"] * HEAD * (0.42 + 0.58 * np.sin(np.pi * np.clip(t * 0.62 + 0.14, 0, 1))) * np.maximum(1 - t ** (1.6 + 2.4 * (1 - o["point"])), 0) ** (0.42 + 0.3 * o["point"]) * 0.62
+    flat = smooth(0.0, 0.3, t)
+    v = [sense_ring(c, F, size)[0]]
+    for u, w, f in zip(t, wide, flat):
+        across, ahead = np.cos(a), np.sin(a)
+        hollow = np.where(ahead > 0, -0.34, 1.0) * f + (1 - f)  # the front face sinks into the back one
+        thick = (size * 0.8 * (1 - f) + 0.34 * w * f) * ahead * hollow - 0.42 * w * f * (1 - across**2) * (ahead != 0)
+        up = o["long"] * HEAD * (u - 0.1 * u * u)
+        bend = np.array([0, o["lean"][1], o["lean"][0]]) * o["long"] * HEAD * u**1.4
+        v.append(c + (np.stack([0 * a + up, across * (size * (1 - f) + w * f), thick], 1) + bend) @ F)
+    v = np.concatenate(v)
+    i, j = np.meshgrid(np.arange(rows - 1), np.arange(RING), indexing="ij")
+    p, q = (i * RING + j).ravel(), (i * RING + (j + 1) % RING).ravel()
+    t = np.concatenate([np.stack([p, q, q + RING], 1), np.stack([p, q + RING, p + RING], 1)])
+    last = (rows - 1) * RING
+    t = np.concatenate([t, [[last, last + k, last + k + 1] for k in range(1, RING - 1)]])
+    n = K.vertex_normals(v, t)
+    n[:RING] = sense_ring(c, F, size)[1]
+    along = np.repeat(np.linspace(0, 1, rows), RING)
+    ahead = np.tile(np.sin(a), rows)
+    return v, t, n, along, t[(ahead[t] > -0.1).all(1) & (along[t].min(1) > 0.12)]
 
 
 # ------------------------------------------------------------------ the collars
@@ -278,12 +333,14 @@ JOINTS = dict(
     head=[("nape", 0, 1)],
     limb=[("flank", 0, 1), ("ankle", 0, 1)],
     end=[("ankle", 0, 1)],
+    sense=[("sense", 0, 1)],
 )
 
 
 def collars():
-    """The four collars, taken from plain pieces. In the game: a file that is given, and that nobody edits."""
-    out = {}
+    """The collars, taken from plain pieces, and the ring of a sense. In the game: a file that is given, and that nobody edits."""
+    v, n = sense_ring(*X.senses(dummy())["sense_1_0"])
+    out = dict(sense=dict(v=v, n=n, w=np.ones((RING, 1)), bones=[["sense_1_0"]] * RING))
     trunk, cap, limb = make("trunk", "plain"), make("cap", "plain"), make("limb", "plain")
     for name, p, mine in (
         ("rump", trunk, lambda v: v[:, 0] < RUMP + 0.1),
@@ -361,6 +418,14 @@ def plant(p, family, label):
     S = dummy(label if family == "head" else "grazer", label if family == "end" else "paw")
     S["limbs"] = [dict(S["limbs"][0], toes=S["limbs"][0]["feet"])] if family in ("limb", "end") else []
     p["B"] = LK.where(S, p["v"], p["n"])
+    if family == "sense":  # bare, but for the locks around its base: they lie down over its collar towards the nape, and climb along its front
+        c, F, size = X.senses(S)["sense_1_0"]
+        of, out = np.arange(RING, 2 * RING), sense_ring(0, F, 1)[0]
+        B = {k: (x[of] if np.ndim(x) else x) for k, x in p["B"].items()}
+        way = 0.5 * out - 0.8 * F[2] + F[0] * np.maximum(B["n"] @ F[2], 0)[:, None]
+        B["flow"] = unit(way - B["n"] * (way * B["n"]).sum(1, keepdims=True))
+        p["roots"] = dict(v=p["v"][of], n=p["n"][of], way=B["flow"], which=p["which"][of], w=p["w"][of], bones=p["bones"], rest=p["rest"], B=B, a=np.full(RING, 0.62 * size))
+        return
     if family == "end":  # bare, and all of it the far end of the limb
         p["B"].update(limb=np.zeros(len(p["v"]), int), leg=np.maximum(p["B"]["leg"], 0.86))
         return

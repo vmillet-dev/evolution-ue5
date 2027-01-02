@@ -5,7 +5,7 @@ shares the vertices of a piece between them, `organs` makes claws, hooves, webs,
 The rules are those of a skeletal mesh of Unreal: every bone hangs from a still root and has one place, one rotation and three
 scales; a vertex follows eight bones at most, with weights that never change; nothing else moves it.
 
-Not here yet: jaw that opens, lids, lips, gliding membrane.
+The jaw, the lids, the places for a sense and what stands on them have their bones, that follow the head: their gestures are to come. Not here yet: lips, gliding membrane.
 Lengths are in girths. X forward, Y left, Z up. Axes are given as rows.
 """
 
@@ -27,6 +27,9 @@ FLESH, HORN, VEIL = range(3)
 NONE = 1e-3  # size of what is missing
 NAPE = 0.9  # length of the neck that shows under which it fills up, in body radii
 SKULL = np.array([1.35, 0.47, 0.47])  # room the head takes at the end of the neck, in head scales
+# Places for a sense on the head, as many as the genome has slots: an ear, a feeler, one more eye. Where each of them is, as FEvoSenseSlotGene counts (along the head, 0 at
+# its back and 1 at its tip; around it, 0 under and 1 on top), and how wide, in head scales. Each is there three times: on the left (1), on the right (-1), in the middle (0).
+SENSES = ((0.16, 0.68, 0.11), (0.4, 0.84, 0.1), (0.16, 0.4, 0.11), (0.4, 0.16, 0.08), (0.04, 0.86, 0.1), (0.72, 0.84, 0.07), (0.84, 0.46, 0.07), (0.62, 0.14, 0.07))
 
 
 # ------------------------------------------------------------------ the body
@@ -179,6 +182,34 @@ def spine(S):
     return dict(place=on(at, P), axes=np.stack([x, y, np.cross(x, y)], 1), size=np.stack([step, radius, radius * depth], 1), at=at)
 
 
+def senses(S):
+    """The places for a sense on a head: for each, where its middle is on the skin, its axes (out of the skin, then to its left, then towards the nose) and its size."""
+    H, out, far = S["look"], {}, np.linspace(1.3, 0, 1301)[:, None]
+    mouth = H["mouth"]["line"] if H.get("mouth") else ((0.1, -0.12), (0.62, -0.1))
+    tip, low = max(x for x, _ in mouth), mouth[-1][1]
+    depth = lambda q: LK.head_distance(S, LK.from_head(S, q)) / S["s"]
+    seen = []
+    for k, (u, high, size) in enumerate(SENSES):
+        x = -0.62 + (tip + 0.6) * u
+        heart = np.array([x, 0, np.interp(x, [-0.2, tip], [0.05, 0.55 * low])])
+        for side in (1, 0):
+            turn = (1 - high) * math.pi if side else math.pi * (high < 0.5)
+            ray = heart + far * np.array([0, math.sin(turn), math.cos(turn)])
+            c = ray[int(np.argmax(depth(ray) < 0))]
+            e = np.eye(3) * 0.03
+            n = unit(depth(c + e) - depth(c - e)) * [1, side, 1]
+            # A narrow head, or an eye too near: a smaller place.
+            size_ = min(size, *[np.linalg.norm(c - d) - r - 0.02 for d, r in seen if side], c[1] - 0.02 if side else 9, np.linalg.norm(c - H["eyes"]["at"]) - 1.7 * H["eyes"]["r"])
+            if side:
+                seen.append((c, size_))
+            for s in (1, -1) if side else (0,):
+                mirror = np.array([1, s or 1, 1])
+                x_, z = n * mirror, np.array([1.0, 0, 0]) if abs(n[0]) < 0.9 else np.array([0, 0, 1.0])
+                z = unit(z - x_ * (z @ x_))
+                out[f"sense_{s}_{k}"] = LK.from_head(S, c * mirror), np.array([x_, np.cross(z, x_), z]) @ S["axes"], max(size_, 0.04) * S["s"]
+    return out
+
+
 def between(B, x):
     """Place, axes and size of a point of the spine between two of its bones."""
     i = int(np.clip(math.floor(x), 0, SPINE - 2))
@@ -201,6 +232,17 @@ def bones(S):
     add("muzzle", LK.from_head(S, (0.3, 0, -0.1)), S["axes"], S["s"])
     for c, r, look, up, side in LK.eyes(S):
         add(f"eye_{side}", c, [look, np.cross(up, look), up], r)
+    # The jaw turns on its hinge, under the ear; the lids, upper then lower, on the middle of their eye. What stands on a place for a sense has two bones of its own.
+    hinge, chin = LK.jaw(S)
+    add("jaw", hinge, along(hinge, chin, S["axes"][2]), [np.linalg.norm(chin - hinge), 0.2 * S["s"], 0.2 * S["s"]])
+    for c, r, look, up, side in LK.eyes(S):
+        for k in range(2):
+            add(f"lid_{side}_{k}", c, [look, np.cross(up, look), up], r)
+    for name, (c, F, size) in (places := senses(S)).items():
+        add(name, c, F, size)
+    c, F, size = places["sense_1_0"]
+    for k in range(2):
+        add(f"organ_{k}", c + F[0] * size * (0.35 + 3.0 * k), F, [3.0 * size, size, size])
     # Limbs: three bones, a palm, digits, claws
     for n, (L, E) in enumerate(zip(S["limbs"], S["ends"])):
         o, F, r, side, P = E["parts"], E["axes"], E["size"], L["side"], L["path"]
@@ -305,12 +347,16 @@ def flesh(S, B, v, t):
     M[:, 0] = np.maximum(M[:, 0], (1 - ahead) * (dh < 0.4 * r))
     M[M < 0.02] = 0
     M /= M.sum(1, keepdims=True)
-    # Skull, muzzle and the rim of the eyes share the head.
-    eyes = [smooth(1.8, 1.2, np.linalg.norm(v - c, axis=1) / rad) for c, rad, *_ in LK.eyes(S)]
-    rest, muzzle = 1 - np.clip(eyes[0] + eyes[1], 0, 1), smooth(0.45, 0.8, q[:, 0])
-    M = np.concatenate([M, (M[:, 1] * rest * muzzle)[:, None], *[(M[:, 1] * e)[:, None] for e in eyes]], 1)
-    M[:, 1] *= rest * (1 - muzzle)
-    groups += ["muzzle", "eye_1", "eye_-1"]
+    # Skull, muzzle, jaw and lids share the head: a lid holds its half of the rim of its eye, the jaw all that is under the lips.
+    share = {}
+    for c, rad, _, up, side in LK.eyes(S):
+        rim, above = smooth(1.8, 1.2, np.linalg.norm(v - c, axis=1) / rad), smooth(-0.15, 0.15, (v - c) @ up / rad)
+        share[f"lid_{side}_0"], share[f"lid_{side}_1"] = rim * above, rim * (1 - above)
+    rest, jaw, muzzle = 1 - np.clip(sum(share.values()), 0, 1), LK.under_lips(S, q), smooth(0.45, 0.8, q[:, 0])
+    share.update(jaw=rest * jaw, muzzle=rest * (1 - jaw) * muzzle)
+    M = np.concatenate([M, M[:, 1:2] * np.stack(list(share.values()), 1)], 1)
+    M[:, 1] *= rest * (1 - jaw) * (1 - muzzle)
+    groups += list(share)
     e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
     e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0)
     start, count = np.searchsorted(e[:, 0], np.arange(len(v))), np.bincount(e[:, 0], minlength=len(v))[:, None]

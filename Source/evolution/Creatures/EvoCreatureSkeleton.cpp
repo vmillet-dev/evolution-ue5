@@ -260,6 +260,12 @@ void EvoSkeleton::Build(const FEvoSkeletonLook& Look, const FEvoSkeletonInput& I
 	{
 		const FVector Down(0.f, 0.f, -Sink);
 		for (FEvoSkeletonBead& Bead : Out.Beads) { Bead.Center += Down; }
+		for (FEvoLimbMark& Mark : Out.Marks)
+		{
+			Mark.Root += Down;
+			Mark.Joint += Down;
+			Mark.Tip += Down;
+		}
 		Out.Trunk.Origin += Down;
 		Out.Head.Origin += Down;
 		Out.Tail.Origin += Down;
